@@ -50,17 +50,23 @@ const {
 	jsonLd,
 	content,
 } = Astro.props;
-const [settingsResult, menuResult] = await Promise.all([
-	getSiteSettingsWithCacheHint(),
-	getMenuWithCacheHint("primary"),
-]);
+let settingsResult: any = { data: undefined, cacheHint: undefined };
+let menuResult: any = { data: undefined, cacheHint: undefined };
+try {
+	[settingsResult, menuResult] = await Promise.all([
+		getSiteSettingsWithCacheHint(),
+		getMenuWithCacheHint("primary"),
+	]);
+} catch (e) {
+	console.error("[Base] site settings/menu load failed", e);
+}
 if (Astro.cache?.enabled) {
-	Astro.cache.set(settingsResult.cacheHint);
-	Astro.cache.set(menuResult.cacheHint);
+	if (settingsResult?.cacheHint) Astro.cache.set(settingsResult.cacheHint);
+	if (menuResult?.cacheHint) Astro.cache.set(menuResult.cacheHint);
 }
 
 const { siteTitle, siteTagline, siteLogo } = resolveBlogSiteIdentity(
-	settingsResult.data,
+	settingsResult?.data,
 );
 const titleIncludesSiteName =
 	title === siteTitle ||
