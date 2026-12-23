@@ -2,7 +2,7 @@ import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 export default defineConfig({
 	worker: {
-		name: "optikalbahari-emdashcms",
+		name: "optikalbahari-emdash",
 		compatibilityDate: "2026-02-24",
 		compatibilityFlags: ["nodejs_compat"],
 		entrypoint: "./src/worker.ts",
@@ -25,7 +25,7 @@ export default defineConfig({
 				name: "optikalbahari-emdashcms-media",
 			}),
 			EMDASH_ROOMS: bindings.durableObject({
-				worker: "optikalbahari-emdashcms",
+				worker: "optikalbahari-emdash",
 				exportName: "EmDashRoom",
 			}),
 			// Sandboxed plugins require Worker Loader, available on Workers paid plans. Uncomment to enable:
