@@ -28,6 +28,9 @@ export default defineConfig({
 				worker: "optikalbahari-emdash",
 				exportName: "EmDashRoom",
 			}),
+			SESSION: bindings.kv({
+				id: "99cfd0f15dbc4dcfb078178633219e2f",
+			}),
 			// Sandboxed plugins require Worker Loader, available on Workers paid plans. Uncomment to enable:
 			// LOADER: bindings.workerLoader(),
 		},
