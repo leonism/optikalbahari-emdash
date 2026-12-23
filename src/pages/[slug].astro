@@ -1,0 +1,106 @@
+---
+import { getEmDashEntry, getSeoMeta, decodeSlug, getSiteSettings } from "emdash";
+import { Image, PortableText } from "emdash/ui";
+import Base from "../layouts/Base.astro";
+import { formatDate } from "../utils/locale";
+import { getReadingTime } from "../utils/reading-time";
+import { resolveBlogSiteIdentity } from "../utils/site-identity";
+import "../styles/prose.css";
+import { absoluteUrl, articleSchema, breadcrumbSchema, orgSchema, webPageSchema, websiteSchema } from "../utils/seo";
+
+const slug = decodeSlug(Astro.params.slug);
+const reserved = new Set(["posts","pages","category","tag","search","api","rss.xml","404","sitemap.xml","sitemap-images.xml","robots.txt","llms.txt","llms-full.txt"]);
+if (!slug || reserved.has(slug)) return Astro.rewrite("/404");
+
+// Try page first, then post.
+let entry: any = null;
+let collection: "pages" | "posts" = "pages";
+let err: unknown = null;
+let cacheHint: unknown = undefined;
+
+{
+	const r = await getEmDashEntry("pages", slug);
+	err = r.error; cacheHint = r.cacheHint; entry = r.entry;
+}
+if (err) throw err;
+if (!entry) {
+	const r = await getEmDashEntry("posts", slug);
+	if (r.error) throw r.error;
+	cacheHint = r.cacheHint; entry = r.entry; collection = "posts";
+}
+if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
+if (!entry) return Astro.rewrite("/404");
+
+const { siteTitle } = resolveBlogSiteIdentity(await getSiteSettings());
+function getImageUrl(img: unknown): string | undefined {
+	if (!img || typeof img !== "object") return undefined;
+	const image = img as Record<string, unknown>;
+	if (typeof image.src === "string" && image.src) return image.src.startsWith("http") ? image.src : `${Astro.url.origin}${image.src}`;
+	const meta = image.meta as Record<string, unknown> | undefined;
+	const storageKey = (typeof meta?.storageKey === "string" ? meta.storageKey : undefined) || (typeof image.id === "string" ? image.id : undefined);
+	if (storageKey) return `${Astro.url.origin}/_emdash/api/media/file/${storageKey}`;
+	return undefined;
+}
+const featuredImageUrl = getImageUrl(entry.data.featured_image) || getImageUrl((entry.data as any).og_image);
+const seo = getSeoMeta(entry, { siteTitle, siteUrl: Astro.url.origin, path: Astro.url.pathname.replace(/\/$/, "") || "/", defaultOgImage: featuredImageUrl });
+const title = (entry.data as any).seo_title || seo.title;
+const description = (entry.data as any).seo_description || seo.description;
+const canonical = (entry.data as any).canonical_url || absoluteUrl(`/${slug}/`);
+const robots = (entry.data as any).robots || seo.robots;
+const ogTitle = (entry.data as any).og_title || (entry.data as any).seo_title || seo.ogTitle;
+const ogImage = getImageUrl((entry.data as any).og_image) || seo.ogImage || featuredImageUrl;
+const imageAlt = (entry.data as any).og_image?.alt || (entry.data as any).featured_image?.alt || entry.data.title;
+const publishedAt = entry.data.publishedAt ?? null;
+const readingTime = collection === "posts" ? getReadingTime(entry.data.content) : null;
+const publishDate = publishedAt ? formatDate(publishedAt, "long") : null;
+const ld = [
+  orgSchema(),
+  websiteSchema(),
+  collection === "posts"
+    ? articleSchema({ title, description, url: canonical, image: ogImage, published: publishedAt?.toISOString?.() ?? null, modified: entry.data.updatedAt?.toISOString?.() ?? null, author: (entry.data as any).author_name || undefined })
+    : webPageSchema({ title, description, url: canonical, image: ogImage }),
+  breadcrumbSchema([{ name: "Home", url: absoluteUrl("/") }, { name: entry.data.title, url: canonical }]),
+];
+---
+<Base
+	title={title}
+	pageTitle={ogTitle}
+	description={description}
+	image={ogImage}
+	imageAlt={imageAlt}
+	canonical={canonical}
+	robots={robots}
+	type={collection === "posts" ? "article" : "website"}
+	publishedTime={publishedAt?.toISOString?.() ?? null}
+	modifiedTime={entry.data.updatedAt?.toISOString?.() ?? null}
+	jsonLd={ld}
+	content={{ collection, id: entry.data.id, slug }}
+>
+	<article class="band page">
+		<div class="frame page__layout">
+			<header class="page__header">
+				{collection === "posts" && <p class="eyebrow">{publishDate}{readingTime ? ` · ${readingTime} min read` : ""}</p>}
+				<h1 class="page__title" {...entry.edit.title}>{entry.data.title}</h1>
+				{entry.data.excerpt && <p class="intro__lead" {...entry.edit.excerpt}>{entry.data.excerpt}</p>}
+			</header>
+			{entry.data.featured_image && (
+				<div class="post-hero__media" {...entry.edit.featured_image}>
+					<Image image={entry.data.featured_image} sizes="(min-width: 1264px) 1136px, 92vw" priority />
+				</div>
+			)}
+			<div class="prose page__body" {...entry.edit.content}>
+				<PortableText value={entry.data.content} />
+			</div>
+		</div>
+	</article>
+</Base>
+
+<style>
+	.page { padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) clamp(4rem, 3rem + 4vw, 7rem); }
+	.page__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-8); }
+	.page__title { font-size: var(--font-size-display); line-height: 1.05; max-width: 22ch; }
+	.post-hero__media { border-radius: var(--radius-xl); overflow: hidden; }
+	@media (min-width: 960px) {
+		.page__layout { grid-template-columns: minmax(0, var(--content-width)); justify-content: center; }
+	}
+</style>

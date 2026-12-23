@@ -1,0 +1,98 @@
+---
+import {
+	getEmDashEntry,
+	getSeoMeta,
+	decodeSlug,
+	getSiteSettings,
+} from "emdash";
+import { PortableText } from "emdash/ui";
+import Base from "../../layouts/Base.astro";
+import { resolveBlogSiteIdentity } from "../../utils/site-identity";
+import "../../styles/prose.css";
+import { absoluteUrl, breadcrumbSchema, orgSchema, webPageSchema, websiteSchema } from "../../utils/seo";
+
+const slug = decodeSlug(Astro.params.slug);
+
+if (!slug) {
+	return Astro.rewrite("/404");
+}
+
+const { entry: page, error, cacheHint } = await getEmDashEntry("pages", slug);
+if (error) throw error;
+
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+
+if (!page) {
+	return Astro.rewrite("/404");
+}
+const { siteTitle } = resolveBlogSiteIdentity(await getSiteSettings());
+const seo = getSeoMeta(page, {
+	siteTitle,
+	siteUrl: Astro.url.origin,
+	path: Astro.url.pathname.replace(/\/$/, ""),
+});
+const d:any = page.data as any;
+const title = d.seo_title || seo.title;
+const description = d.seo_description || seo.description;
+const canonical = d.canonical_url || absoluteUrl(Astro.url.pathname);
+const robots = d.robots || seo.robots;
+const ogTitle = d.og_title || d.seo_title || seo.ogTitle;
+const ogImage = (typeof d.og_image?.src==="string"?d.og_image.src:undefined) || seo.ogImage;
+const imageAlt = d.og_image?.alt || d.featured_image?.alt || d.title;
+const ld = [orgSchema(), websiteSchema(), webPageSchema({ title: d.title, description, url: canonical, image: ogImage }), breadcrumbSchema([{name:"Home",url:absoluteUrl("/")},{name:d.title,url:canonical}])];
+---
+
+<Base
+	title={title}
+	pageTitle={ogTitle}
+	description={description}
+	image={ogImage}
+	imageAlt={imageAlt}
+	canonical={canonical}
+	robots={robots}
+	jsonLd={ld}
+	content={{ collection: "pages", id: page.data.id, slug }}
+>
+	<article class="band page">
+		<div class="frame page__layout">
+			<header class="page__header">
+				<h1 class="page__title" {...page.edit.title}>{page.data.title}</h1>
+			</header>
+
+			<div class="prose page__body" {...page.edit.content}>
+				<PortableText value={page.data.content} />
+			</div>
+		</div>
+	</article>
+</Base>
+
+<style>
+	.page {
+		padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) clamp(4rem, 3rem + 4vw, 7rem);
+	}
+
+	.page__layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: var(--spacing-8);
+	}
+
+	.page__title {
+		font-size: var(--font-size-display);
+		line-height: 1.05;
+		max-width: 22ch;
+	}
+
+	@media (min-width: 960px) {
+		.page__layout {
+			grid-template-columns: minmax(14rem, 1fr) minmax(0, var(--content-width));
+			column-gap: clamp(2rem, 1rem + 4vw, 6rem);
+		}
+
+		.page__header {
+			position: sticky;
+			top: calc(var(--nav-height) + var(--spacing-8));
+			align-self: start;
+		}
+	}
+</style>

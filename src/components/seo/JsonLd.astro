@@ -1,0 +1,7 @@
+---
+interface Props { data: unknown | unknown[] }
+const items = Array.isArray(Astro.props.data) ? Astro.props.data : [Astro.props.data];
+---
+{items.filter(Boolean).map((item) => (
+  <script type="application/ld+json" set:html={JSON.stringify(item)} />
+))}

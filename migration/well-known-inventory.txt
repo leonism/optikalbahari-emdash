@@ -1,0 +1,7 @@
+.well-known/agent-card.json	keep/decide
+.well-known/agent-skills/index.json	keep/decide
+.well-known/agent-skills/index.schema.json	keep/decide
+.well-known/api-catalog	keep/decide
+.well-known/http-message-signatures-directory	keep/decide
+.well-known/mcp/server-card.json	keep/decide
+.well-known/oauth-protected-resource	keep/decide

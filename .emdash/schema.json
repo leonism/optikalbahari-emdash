@@ -1,0 +1,308 @@
+{
+  "collections": [
+    {
+      "slug": "pages",
+      "label": "Pages",
+      "labelSingular": "Page",
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview",
+        "search",
+        "seo"
+      ],
+      "hidden": false,
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "unique": false
+        },
+        {
+          "slug": "content",
+          "label": "Content",
+          "type": "portableText",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "subtitle",
+          "label": "Subtitle",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "featured_image",
+          "label": "Featured Image",
+          "type": "image",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "excerpt",
+          "label": "Excerpt",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "seo_title",
+          "label": "SEO Title",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "seo_description",
+          "label": "SEO Description",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "seo_keywords",
+          "label": "SEO Keywords",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "og_title",
+          "label": "OG Title",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "og_description",
+          "label": "OG Description",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "og_image",
+          "label": "OG Image",
+          "type": "image",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "twitter_title",
+          "label": "Twitter Title",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "twitter_description",
+          "label": "Twitter Description",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "canonical_url",
+          "label": "Canonical URL",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "robots",
+          "label": "Robots",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "lang",
+          "label": "Language",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "legacy_path",
+          "label": "Legacy Path",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "author_name",
+          "label": "Author Name",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "comments_enabled",
+          "label": "Comments Enabled",
+          "type": "boolean",
+          "required": false,
+          "unique": false
+        }
+      ]
+    },
+    {
+      "slug": "posts",
+      "label": "Posts",
+      "labelSingular": "Post",
+      "supports": [
+        "drafts",
+        "revisions",
+        "preview",
+        "search",
+        "seo"
+      ],
+      "hidden": false,
+      "fields": [
+        {
+          "slug": "title",
+          "label": "Title",
+          "type": "string",
+          "required": true,
+          "unique": false
+        },
+        {
+          "slug": "featured_image",
+          "label": "Featured Image",
+          "type": "image",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "content",
+          "label": "Content",
+          "type": "portableText",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "excerpt",
+          "label": "Excerpt",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "subtitle",
+          "label": "Subtitle",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "seo_title",
+          "label": "SEO Title",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "seo_description",
+          "label": "SEO Description",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "seo_keywords",
+          "label": "SEO Keywords",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "og_title",
+          "label": "OG Title",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "og_description",
+          "label": "OG Description",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "og_image",
+          "label": "OG Image",
+          "type": "image",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "twitter_title",
+          "label": "Twitter Title",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "twitter_description",
+          "label": "Twitter Description",
+          "type": "text",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "canonical_url",
+          "label": "Canonical URL",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "robots",
+          "label": "Robots",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "lang",
+          "label": "Language",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "legacy_path",
+          "label": "Legacy Path",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "author_name",
+          "label": "Author Name",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "published_at_override",
+          "label": "Published At Override",
+          "type": "string",
+          "required": false,
+          "unique": false
+        },
+        {
+          "slug": "comments_enabled",
+          "label": "Comments Enabled",
+          "type": "boolean",
+          "required": false,
+          "unique": false
+        }
+      ]
+    }
+  ],
+  "version": "4881ba1f0d778e4e"
+}

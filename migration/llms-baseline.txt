@@ -1,0 +1,3 @@
+llms.txt: 3447 bytes, starts: '---\nlayout: null\npermalink: /llms.txt\nsitemap: false\n---\n# O'
+llms-full.txt: 5907 bytes, starts: '# Optikal Bahari | Strategic System Documentation (llms-full'
+Preserve both URLs and content intent. llms-full is strategic long-form doc (versioned in content).
