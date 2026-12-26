@@ -75,7 +75,7 @@ function cloudinaryUrl(src) {
   if (!clean) return "";
   return "https://assets.optikalbahari.com/image/upload/c_fill,g_auto:subject,q_auto:good,e_sharpen:100,w_768,h_432/" + clean.replace(/^assets\//, "");
 }
-function convertBody(body) {
+function convertBody(body, inventory) {
   let unresolved = [];
   let html = body;
   html = html.replace(/\{%\s*include\s+cloudinary\/cloudinary-card-image\.html\s+([\s\S]*?)%\}/g, (_m, attrs) => {
@@ -85,6 +85,22 @@ function convertBody(body) {
     return url ? `![${alt.replace(/\\]/g, "")}](${url})` : "";
   });
   html = html.replace(/\{%\s*include\s+home\/home-cards-[^%]+%\}/g, "");
+  // Resolve static relative_url filters without changing their original paths.
+  html = html.replace(/\{\{\s*["'](\/[^"']+)["']\s*\|\s*relative_url\s*\}\}/g, "$1");
+  // Replace Jekyll category loops with deterministic links from the frozen inventory.
+  html = html.replace(/\{%[-]?\s*for\s+post\s+in\s+site\.categories\.([A-Za-z0-9_-]+)[^%]*%\}[\s\S]*?\{%[-]?\s*endfor\s*[-]?%\}/g, (_m, category) => {
+    const posts = inventory.filter(item => item.type === "post" && csvList(item.categories).some(value => slugify(value) === slugify(category))).slice(0, 3);
+    if (!posts.length) return "";
+    return "\n<ul>\n" + posts.map(item => {
+      const href = "/" + String(item.slug || "").replace(/^\/+|\/+$/g, "") + "/";
+      const title = String(item.title || item.slug || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return '<li><a href="' + href + '">' + title + "</a></li>";
+    }).join("\n") + "\n</ul>\n";
+  });
+  // The legacy testimonial skeleton is only a loading placeholder; real reviews are imported separately.
+  html = html.replace(/\{%\s*for\s+i\s+in\s+\(1\.\.6\)\s*%\}[\s\S]*?\{%\s*endfor\s*%\}/g, "");
+  // Static page-background conditionals only control presentation wrappers.
+  html = html.replace(/\{%[-]?\s*(?:if|unless|else|elsif|endif|endunless)\b[\s\S]*?%\}/g, "");
   for (const m of html.matchAll(/\{%[\s\S]*?%\}|\{\{[\s\S]*?\}\}/g)) unresolved.push(m[0].slice(0, 120));
   // Remove presentation-only Bootstrap wrappers while retaining semantic content.
   html = html.replace(/<\/?(?:div|section|article|span)(?:\s+[^>]*)?>/gi, m => {
@@ -120,7 +136,7 @@ async function main() {
       const raw = await fs.readFile(sourcePath, "utf8");
       const parsed = frontmatter(raw);
       if (parsed.error) throw new Error(parsed.error);
-      const converted = convertBody(parsed.body);
+      const converted = convertBody(parsed.body, inventory);
       const title = String(parsed.data.title || row.title || "").trim();
       const slug = slugify(row.slug || parsed.data.permalink?.replaceAll("/", "") || title);
       if (!title || !slug) throw new Error("missing title or slug");
