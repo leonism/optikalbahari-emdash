@@ -89,6 +89,7 @@ function expandIncludes(body,sourcePath,seen=new Set(),meta={}) {
 }
 function liquidToText(s,sourcePath,meta={}) {
   s=s.replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g,"");
+  s=s.replace(/\{%-?\s*for\s+post\s+in\s+[^%]+-?%\}[\s\S]*?\{%-?\s*endfor\s*-?%\}/g,block=>dynamicPostLinks(block,sourcePath));
   s=expandIncludes(s,sourcePath,new Set(),meta);
   s=s.replace(/\{\{\s*(['"])(.*?)\1\s*\|\s*relative_url\s*\}\}/g,"$2");
   s=s.replace(/\{\{\s*site\.url\s*\}\}/g,"https://www.optikalbahari.com").replace(/\{\{\s*site\.title\s*\}\}/g,"Optikal Bahari").replace(/\{\{\s*site\.author\s*\}\}/g,"Optikal Bahari");
@@ -97,6 +98,8 @@ function liquidToText(s,sourcePath,meta={}) {
   s=s.replace(/\{\{\s*post\.author(?:\s*\|[^}]*)?\s*\}\}/g,String(meta.author||"Optikal Bahari"));
   s=s.replace(/\{\{\s*post\.description(?:\s*\|[^}]*)?\s*\}\}/g,String(meta.description||""));
   s=s.replace(/\{\{\s*post\.background(?:\s*\|[^}]*)?\s*\}\}/g,String(meta.background||""));
+  s=s.replace(/\{\{\s*post\.url(?:\s*\|[^}]*)?\s*\}\}/g,String(meta.permalink||""));
+  s=s.replace(/\{\{\s*post\.date(?:\s*\|[^}]*)?\s*\}\}/g,String(meta.date||""));
   s=s.replace(/\{\{\s*words\s*\|[^}]+\}\}/g,"");
   s=s.replace(/\{\{[^}]+\}\}/g,m=>{diagnostics.push({source:sourcePath,kind:"unresolved_liquid_variable",detail:m.slice(0,100)});return "";});
   s=s.replace(/\{%-?\s*(if|unless|elsif|else|endif|endunless|assign|capture|endcapture|for|endfor|case|when|endcase)\b[^%]*-?%\}/g,"");
