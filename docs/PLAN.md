@@ -260,13 +260,15 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Source-backed dry-run completed: 97/97 content entries prepared (30 posts, 67 pages), 0 source read failures, 0 conversion blockers.
 - [x] Cloudinary image preflight passed: 273 unique URLs checked, 0 failed; 1,046 source image references recorded.
 - [x] Review snapshot reconciled: 515 source records, 2 legacy display exclusions retained as flags.
+- [x] `migration/reviews-collection-schema.json` and `scripts/import-reviews-to-emdash.mjs` implemented with dry-run default, preview-only target guard, idempotent upsert, publish/unpublish handling, and 515-ID verification.
+- [x] Editorial byline finalizer implemented; it verifies/creates the Optikal Bahari guest byline and assigns it to all 97 imported pages/posts without overwriting existing credits.
 - [x] `migration/stage5-output/taxonomy-plan.json`, `import-report.json`, `content-map.json`, `seo-field-map.csv`, `seo-diff-sample.csv`, `cloudinary-url-map.csv`, `image-check.csv`, and `reviews-import.json` generation implemented and CI artifact uploaded.
 - [ ] Taxonomy terms applied to staging and content term associations verified.
 - [ ] Pages and posts imported to staging.
-- [x] Optikal Bahari byline already exists in the seed; importer preserves the source author label in `author_name`.
+- [ ] 97/97 pages/posts have the Optikal Bahari editorial byline assigned and source author labels preserved in `author_name`.
 - [ ] Generated import report reviewed: 0 failed and 0 unresolved blockers.
 - [ ] Cloudinary image URL checks complete (no image re-upload; original delivery domain retained).
-- [ ] Review snapshot reconciled: 515 source records, with legacy exclusion IDs preserved as display flags.
+- [ ] All 515 reviews imported to the hidden collection; displayable reviews published, 2 excluded reviews retained as drafts, and `reviews-import-report.json` verified.
 
 **Actions**
 1. Run the read-only preflight workflow `.github/workflows/stage5-preflight.yml`. It checks out the public Jekyll source read-only, generates dry-run manifests, and uploads the report as a CI artifact. It performs no remote CMS writes.
@@ -274,7 +276,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 3. Confirm staging URL and Access credentials. Apply only to the isolated Workers Preview URL with `--apply --confirm-staging`; production and custom domains are rejected.
 4. Import pages and posts in an idempotent, read-before-write sequence. Existing entries are skipped when fields match; updates require the latest EmDash revision token.
 5. Apply source taxonomy terms before content writes. Preserve author name and source dates. Do not invent authors, metadata, or content.
-6. Generate the review snapshot from all 515 source records. The source's two legacy excluded IDs remain in the dataset with `excludedFromDisplay`; reviews remain external-source snapshots and are not re-attributed to the business as first-party testimonials.
+6. Run `npm run migration:reviews` after pages/posts import. It creates/verifies the hidden reviews collection, imports all 515 source records, publishes only displayable reviews, keeps the two excluded records as drafts, and assigns the editorial byline to all 97 pages/posts. The reviews remain attributed to their Google reviewers and retain their source links.
 7. Check Cloudinary URLs (HEAD, with GET fallback), compare rendered images and alt text, and record failures. Do not bulk re-upload images to R2.
 
 **Validation**
@@ -305,7 +307,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [ ] Top GSC/manual QA checklist completed.
 
 **Actions**
-1. Wait for the staging-scoped Cloudflare Access service token and authenticated Stage 4 smoke test. Do not change the account-wide `All Workers` Access policy.
+1. Complete the preview-scoped Cloudflare Access service-token secret configuration and pass the authenticated Stage 4 smoke test. Do not change the account-wide `All Workers` Access policy.
 2. Complete Stage 5 import into the isolated preview before comparing migrated content.
 3. Run `npm run migration:audit` with `PREVIEW_URL`, `CF_ACCESS_CLIENT_ID`, and `CF_ACCESS_CLIENT_SECRET` supplied as environment variables. The crawler writes CSV and JSON/Markdown evidence to `migration/stage6-output/`.
 4. Compare the old URL baseline, metadata, canonical paths, redirects, sitemap, robots, llms files, .well-known resources, markdown mirrors, image URLs, and internal links.
