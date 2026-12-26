@@ -224,7 +224,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Static parity files in `public/` (`google*.html`, `favicon.ico`, `llms.txt`, `llms-full.txt`, `CNAME` if needed, required `.well-known`).
 - [x] `sw.js` decision implemented (ported or explicit removal note). (explicit drop; see migration/stage4-deploy-notes.md)
 - [ ] Cloudflare Workers adapter/config wired and build-validated. (`@astrojs/cloudflare` + EmDash D1/R2 adapters map `DB`/`MEDIA`; `cf deploy --prebuilt` path documented; active Worker name preserved as `optikalbahari-emdash`; CI build check pending)
-- [x] Mode-based isolated preview configuration added for separate Worker, D1, R2, and KV resources. (preview Worker `optikalbahari-emdash-preview`; first `cf deploy --mode preview` provisions preview D1/R2; isolated preview KV namespace created)
+- [x] Mode-based isolated preview configuration added for separate Worker, D1, R2, and KV resources. (preview Worker `optikalbahari-emdash-preview`; D1 `optikalbahari-emdashcms-preview` and R2 `optikalbahari-emdashcms-media-preview` provisioned in APAC; isolated preview KV namespace created)
 - [ ] Compression/cache behavior verified on preview (HTML/CSS/JS/assets). (preview configuration ready; live `br`/`gzip`, HTML revalidation, immutable caching, and `.well-known` content-type checks remain)
 - [x] `migration/redirect-diff.md` documents any added/changed rule.
 
@@ -232,7 +232,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 1. Copy `_redirects` into `public/_redirects` verbatim. Append only new rules needed by EmDash route differences (document each). Keep current live-domain redirects and slash-normalization rules.
 2. Copy/adapt `_headers` into `public/_headers` (cache rules, CORS for images if needed, `.well-known` content-types, security headers as appropriate). Preserve `/api/reviews/` access policy decision.
 3. Port static files: `google*.html`, `favicon.ico`, `llms.txt`, `llms-full.txt`, `CNAME` (if needed for repo/deploy reference), `.well-known/*` required (`agent-card.json`, `agent-skills/*`, `api-catalog`, `http-message-signatures-directory`, `mcp/server-card.json`, `oauth-protected-resource`), `sw.js` decision (port or intentionally drop with note).
-4. Use Cloudflare Workers for the EmDash runtime. Keep Node/SQLite/local uploads for local development; for `DEPLOY_TARGET=cloudflare`, use `@astrojs/cloudflare` plus EmDash `d1({ binding: "DB" })` and `r2({ binding: "MEDIA" })`. For isolated preview use `npm run build:cf:preview` then `cf deploy --prebuilt --mode preview`; this selects separate Worker, D1, R2, and KV resources plus a preview site URL. The first deploy provisions the preview D1 and R2. For production use `npm run build:cf` then `cf deploy --prebuilt` only at Stage 7. Preserve the existing `optikalbahari-emdash` Worker identity and production bindings; do not deploy preview code to it, rename it, or attach production domains during Stage 4. The legacy Pages project continues serving production until Stage 7.
+4. Use Cloudflare Workers for the EmDash runtime. Keep Node/SQLite/local uploads for local development; for `DEPLOY_TARGET=cloudflare`, use `@astrojs/cloudflare` plus EmDash `d1({ binding: "DB" })` and `r2({ binding: "MEDIA" })`. For isolated preview use `npm run build:cf:preview` then `cf deploy --prebuilt --mode preview`; this selects separate Worker, D1, R2, and KV resources plus a preview site URL. The preview D1 and R2 have already been provisioned separately in APAC. For production use `npm run build:cf` then `cf deploy --prebuilt` only at Stage 7. Preserve the existing `optikalbahari-emdash` Worker identity and production bindings; do not deploy preview code to it, rename it, or attach production domains during Stage 4. The legacy Pages project continues serving production until Stage 7.
 5. Preserve Cloudflare edge compression for text responses and immutable caching for fingerprinted assets. Keep `public/_headers` and `public/_redirects` for static assets, but apply matching legacy redirects and the old HTML security-header policy in Astro middleware because Workers static-asset rules do not apply to Worker-generated SSR responses. Preserve Markdown content negotiation for existing EmDash mirrors.
 
 **Validation**
@@ -458,7 +458,8 @@ Recorded / still pending:
 - [x] D1 prod: `optikalbahari-emdashcms` (`f113a341-19e1-4548-9661-8f06141d6199`, APAC).
 - [x] R2 prod: `optikalbahari-emdashcms-media` (APAC, default jurisdiction).
 - [x] Preview KV namespace provisioned: `optikalbahari-emdash-preview-session` (`0fdc8dd438f04dd29acd8b36518c14e6`).
-- [ ] Preview Worker/D1/R2 deployed (configured names; first `cf deploy --mode preview` provisions them). Never reuse production resources for pre-cutover validation.
+- [x] Preview D1/R2 and KV resources provisioned separately from production.
+- [ ] Preview Worker deployment completed and live HTTP checks captured. Never reuse production resources for pre-cutover validation.
 - [ ] Cloudflare deployment credential configured for the chosen operator path (interactive `cf auth login` locally, or a narrowly scoped API token in CI secrets); never store secret values in the repository.
 - [ ] Secrets/env set: EmDash session/encryption/auth secrets, admin bootstrap, site public URL `https://www.optikalbahari.com`, importer token, analytics/Cloudinary keys as needed.
 - [ ] DNS/domain mapping confirmed in existing zone (www primary, apex redirect).
