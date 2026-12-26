@@ -125,6 +125,41 @@ async function api(method, route, body) {
   return json.data ?? json;
 }
 
+async function ensureReviewsCollection() {
+  const schema = JSON.parse(await fs.readFile(path.join(root, "migration/reviews-collection-schema.json"), "utf8"));
+  let collection;
+  try {
+    collection = await api("GET", "/_emdash/api/schema/collections/reviews?includeFields=true");
+    collection = collection.item || collection;
+  } catch (error) {
+    if (!String(error).includes("HTTP 404")) throw error;
+    await api("POST", "/_emdash/api/schema/collections", {
+      slug: schema.slug, label: schema.label, labelSingular: schema.labelSingular,
+      description: schema.description, hidden: true, routable: false, supports: schema.supports,
+    });
+    collection = await api("GET", "/_emdash/api/schema/collections/reviews?includeFields=true");
+    collection = collection.item || collection;
+  }
+  const existingFields = new Set((collection.fields || []).map(field => field.slug));
+  for (const field of schema.fields) {
+    if (!existingFields.has(field.slug)) {
+      await api("POST", "/_emdash/api/schema/collections/reviews/fields", field);
+    }
+  }
+}
+async function listAllContent(collection) {
+  const first = await api("GET", "/_emdash/api/content/" + collection + "?limit=100&page=1");
+  const items = first.items || first.entries || first.content || [];
+  const total = Number(first.total ?? first.totalCount ?? items.length);
+  for (let page = 2; items.length < total; page++) {
+    const next = await api("GET", "/_emdash/api/content/" + collection + "?limit=100&page=" + page);
+    const batch = next.items || next.entries || next.content || [];
+    if (!batch.length) break;
+    items.push(...batch);
+  }
+  return items;
+}
+
 async function main() {
   if (apply && (!targetUrl || !token)) throw new Error("--apply requires EMDASH_URL and EMDASH_TOKEN");
   const inventory = parseCsv(await fs.readFile(path.join(root, "migration/inventory.csv"), "utf8"));
@@ -213,13 +248,13 @@ async function main() {
   const summary = {
     generatedAt: new Date().toISOString(), sourceDir, mode: apply ? "apply" : "dry-run",
     inventoryCount: records.length, plannedCount: plan.length, failedCount: failures.length,
-    collections: { posts: plan.filter(p => p.collection === "posts").length, pages: plan.filter(p => p.collection === "pages").length },
+    collections: { posts: plan.filter(p => p.collection === "posts").length, pages: plan.filter(p => p.collection === "pages").length, reviews: reviewPlan.length },
     taxonomyTerms: { category: [...taxonomy.category].map(([slug,label]) => ({ slug,label })), tag: [...taxonomy.tag].map(([slug,label]) => ({ slug,label })) },
     unresolvedLiquidCount: plan.reduce((n,p)=>n+p.unresolvedLiquid.length,0),
     reviewCount: reviews.length,
     imageReferenceCount: plan.reduce((n,record)=>n+[...record.data.content.matchAll(/!\[[^\]]*\]\(https?:\/\/[^)]+\)/g)].length,0),
   };
-  await fs.writeFile(path.join(outDir, "import-plan.json"), JSON.stringify({ summary, records: plan, failures }, null, 2) + "\n");
+  await fs.writeFile(path.join(outDir, "import-plan.json"), JSON.stringify({ summary, records: plan, reviews: reviewPlan, failures }, null, 2) + "\n");
   const contentMap = {};
   if (apply && failures.length === 0) {
     // Create missing taxonomy terms first. Existing terms are preserved.
