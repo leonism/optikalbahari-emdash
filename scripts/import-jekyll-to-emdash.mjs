@@ -203,7 +203,7 @@ async function main() {
     }
     // Read existing entries first. The legacy_path field is the stable idempotency key.
     for (const collection of ["pages", "posts"]) {
-      const list = await api("GET", `/_emdash/api/content/${collection}?limit=100&status=all`);
+      const list = await api("GET", `/_emdash/api/content/${collection}?limit=100`);
       const items = list.items || list.entries || list.content || [];
       const index = new Map(items.map(item => [item.data?.legacy_path || item.legacy_path || item.slug, item]));
       for (const record of plan.filter(p => p.collection === collection)) {
