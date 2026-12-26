@@ -25,6 +25,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check out legacy Jekyll source
+        run: git clone --depth=1 https://github.com/leonism/optikalbahari ../optikalbahari
+
+      - name: Run Stage 5 source dry-run
+        run: |
+          node scripts/import-jekyll-to-emdash.mjs
+          node scripts/prepare-stage5-artifacts.mjs
+
       - name: Verify TypeScript and Astro
         run: npm run typecheck
 
@@ -33,6 +41,13 @@ jobs:
 
       - name: Build isolated Cloudflare preview output
         run: npm run build:cf:preview
+
+      - name: Syntax-check migration tooling
+        run: |
+          node --check scripts/import-jekyll-to-emdash.mjs
+          node --check scripts/prepare-stage5-artifacts.mjs
+          node --check scripts/audit-stage6-preview.mjs
+          node -e "JSON.parse(require('node:fs').readFileSync('migration/reviews-collection-schema.json', 'utf8'))"
 
       - name: Verify redirects and static parity
         run: node scripts/verify-stage4-parity.mjs

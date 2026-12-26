@@ -58,9 +58,12 @@ assert.equal(
 assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
 
 const cloudflareConfig = await read("cloudflare.config.ts");
-assert.match(cloudflareConfig, /mode === "preview"/);
+assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*\}\)/);
+assert.doesNotMatch(cloudflareConfig, /mode === "preview"/);
 assert.match(cloudflareConfig, /optikalbahari-emdash-preview/);
 assert.match(cloudflareConfig, /optikalbahari-emdashcms-preview/);
+assert.match(cloudflareConfig, /databaseId: "954f1451-3eb5-46a2-a756-c1ee6b102998"/);
+assert.match(cloudflareConfig, /id: selectedResources\.databaseId/);
 assert.match(cloudflareConfig, /optikalbahari-emdashcms-media-preview/);
 assert.match(cloudflareConfig, /0fdc8dd438f04dd29acd8b36518c14e6/);
 

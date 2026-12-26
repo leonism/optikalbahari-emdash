@@ -255,17 +255,20 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 **Goal:** all content in EmDash, images intact.
 
 **Outputs (checklist)**
-- [ ] `scripts/import-jekyll-to-emdash.mjs` (or equivalent) created.
+- [x] `scripts/import-jekyll-to-emdash.mjs` created (dry-run by default; guarded preview-only REST apply).
 - [ ] Taxonomy terms imported.
 - [ ] Pages imported.
 - [ ] Posts imported.
 - [ ] Bylines/authors imported.
-- [ ] `migration/import-report.json` generated (created/updated/skipped/failed).
-- [ ] `migration/content-map.json` generated (source slug/path -> EmDash ID).
-- [ ] `migration/seo-field-map.csv` generated (source meta/OG/JSON-LD/alt/link-title -> EmDash field).
-- [ ] `migration/cloudinary-url-map.csv` generated (old URL -> used URL; expected identical).
-- [ ] `migration/image-check.csv` generated (image URL/status).
-- [ ] `migration/reviews-import.json` generated (source reviews used for testimonials/schema).
+- [x] Import report generation implemented (generated when the dry-run is executed).
+- [x] Content-map generation implemented for successful apply runs (not yet populated).
+- [x] SEO field-map generator created (requires a reviewed import plan).
+- [x] Cloudinary URL-map generator created (URL transformation still requires validation).
+- [x] Image-check artifact generator created (live checks pending).
+- [x] Reviews normalization implemented and verified against the full source checkout (515 records).
+- [x] Hidden `reviews` collection schema, 515-record idempotent import plan, and paginated testimonials rendering implemented (preview import/verification pending).
+- [x] Hidden EmDash `reviews` collection schema and idempotent 515-record import plan implemented.
+- [x] Testimonials page renders imported reviews with pagination, rating summary, reviewer attribution, and owner responses (preview verification pending).
 
 **Actions**
 1. Build importer script (`scripts/import-jekyll-to-emdash.mjs`):
@@ -307,10 +310,10 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 
 **Outputs (checklist)**
 - [ ] Preview deployment URL recorded.
-- [ ] `migration/parity-report.md` created (all checks + evidence).
-- [ ] `migration/url-audit.csv` created (status/canonical/title/desc/og/h1/alt/link-title diff).
-- [ ] `migration/redirect-audit.csv` created.
-- [ ] `migration/broken-links-images.csv` created (empty or resolved).
+- [x] Automated parity-report generator created (execution and pass/fail evidence pending).
+- [x] URL-audit CSV generator created (preview run pending).
+- [x] Redirect-audit CSV generator created (exact and wildcard source rules).
+- [x] Cloudinary image audit CSV generator created (preview run pending).
 - [ ] Top GSC/manual QA checklist completed.
 
 **Actions**
@@ -480,3 +483,31 @@ Deploy command path (after config aligned):
 - [ ] Stage 6 pass (go/no-go)
 - [ ] Stage 7 cutover
 - [ ] Stage 8 monitor
+
+
+## Stage 5/6 implementation progress (2026-12-26)
+
+Implementation branch: `codex/stage5-6-content-import-parity`.
+
+- Added `scripts/import-jekyll-to-emdash.mjs`: dry-run first, guarded Bearer-token REST writes, legacy-path idempotency key, known Liquid image/home-card handling, category/tag term creation and reconciliation, import/content map and review snapshot generation.
+- Added `scripts/prepare-stage5-artifacts.mjs`: SEO field map, Cloudinary URL map, image-check CSV and artifact summary.
+- Added `scripts/audit-stage6-preview.mjs`: URL crawl, exact/wildcard redirect probes, required endpoint checks, Cloudinary image checks, and parity report generation.
+- Added `migration/stage5-6-implementation.md` with safe execution instructions and explicit outstanding constraints.
+- No remote EmDash content writes have been performed. No production resources were accessed.
+
+**Still blocking Stage 5 exit:** full source checkout dry-run, all Liquid/HTML conversion diagnostics resolved, actual Cloudinary URL verification, preview schema/API contract smoke test, preview verification of the seeded Optikal Bahari byline assignments, publication-date parity, and preview verification of the hidden reviews collection and 515 imported review records. The Search Console top-URL export is also still absent.
+
+**Still blocking Stage 6 exit:** authenticated preview crawl, complete URL and redirect audits, 0 broken images/links, metadata/canonical/sitemap parity, responsive/manual QA, Rich Results validation, and top-URL review. Do not mark Stages 5 or 6 complete until these gates pass.
+
+
+### Stage 5 dry-run evidence
+
+- GitHub Actions run for commit `214c2097f307c30ec8117608e60506a3e277f0ad` completed successfully.
+- Source inventory: **97/97 planned**, comprising **30 posts and 67 pages**.
+- Review snapshot: **515/515** records normalized; **425** Cloudinary image references found across post/page content.
+- Import preflight failures: **0**.
+- Unresolved Liquid tokens after the known include, static-link, category-loop, and loading-skeleton conversions: **0**.
+- Stage 5 review artifacts and mapping CSVs were generated in the CI workspace. They were not committed because the review snapshot contains public reviewer names/text and should remain a controlled migration artifact.
+- The same CI run passed typecheck, production and isolated-preview Cloudflare builds, migration-tool syntax checks, and the existing Stage 4 parity check (59 redirect rules, 16 static files).
+
+**This is a successful offline import preflight, not a content import.** No EmDash API writes were made. Stage 5 still requires preview API contract verification, content import, byline/date reconciliation, review rendering/model decision, image URL checks, and post-import verification.
