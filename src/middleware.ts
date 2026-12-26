@@ -205,6 +205,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
   const headers = new Headers(response.headers);
   appendVaryAccept(headers);
+  const runtimeEnv = (context.locals as any).runtime?.env;
+  const isPreview =
+    typeof runtimeEnv?.EMDASH_SITE_URL === "string" &&
+    runtimeEnv.EMDASH_SITE_URL.length > 0;
+  if (isPreview) headers.set("X-Robots-Tag", "noindex, nofollow");
 
   const contentType = headers.get("content-type") ?? "";
   if (contentType.toLowerCase().includes("text/html")) {
