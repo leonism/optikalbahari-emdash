@@ -10,7 +10,14 @@ function parseLine(line){const a=[];let v="",q=false;for(let i=0;i<line.length;i
 function esc(v){const s=String(v??"");return /[",\r\n]/.test(s)?'"'+s.replaceAll('"','""')+'"':s;}
 function csv(rows,cols){return [cols.join(","),...rows.map(r=>cols.map(c=>esc(r[c])).join(","))].join("\n")+"\n";}
 function decode(s){return(s||"").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">");}
-function meta(html,key,attr){const re=new RegExp("<meta\\b(?=[^>]*\\b"+attr+"=[\\"']"+key+"[\\"'])[^>]*\\bcontent=[\\"']([^\\"']*)[\\"']","i");return decode((html.match(re)||[])[1]||"");}
+function meta(html,key,attrName){
+ const tags=html.match(/<meta\b[^>]*>/gi)||[];
+ for(const item of tags){
+  const attrs=Object.fromEntries([...item.matchAll(/([a-zA-Z:-]+)=["']([^"']*)["']/g)].map(m=>[m[1].toLowerCase(),m[2]]));
+  if((attrs[attrName]||"").toLowerCase()===key.toLowerCase())return decode(attrs.content||"");
+ }
+ return "";
+}
 function tag(html,name){return decode(((html.match(new RegExp("<"+name+"\\b[^>]*>([\\s\\S]*?)</"+name+">","i"))||[])[1]||"").replace(/<[^>]+>/g,"").trim());}
 function canonical(html){const m=html.match(/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*\bhref=["']([^"']*)["']/i);return decode(m?.[1]||"");}
 async function get(url){const c=new AbortController(),t=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{headers,redirect:"manual",signal:c.signal});return{status:r.status,location:r.headers.get("location")||"",contentType:r.headers.get("content-type")||"",body:await r.text()};}finally{clearTimeout(t);}}
