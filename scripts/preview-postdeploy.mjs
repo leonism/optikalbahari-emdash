@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { access } from "node:fs/promises";
+import { access, readFile } from "node:fs/promises";
+import { gzipSync } from "node:zlib";
 import path from "node:path";
 import process from "node:process";
 
@@ -24,6 +25,48 @@ async function exists(file) {
     return true;
   } catch {
     return false;
+  }
+}
+
+
+async function publishArtifacts() {
+  const files = [
+    "migration/stage5-output/taxonomy-plan.json",
+    "migration/stage5-output/import-report.json",
+    "migration/stage5-output/content-map.json",
+    "migration/stage5-output/seo-field-map.csv",
+    "migration/stage5-output/seo-diff-sample.csv",
+    "migration/stage5-output/cloudinary-url-map.csv",
+    "migration/stage5-output/image-check.csv",
+    "migration/stage5-output/reviews-import.json",
+    "migration/stage5-output/reviews-import-plan.json",
+    "migration/stage5-output/reviews-import-report.json",
+    "migration/stage5-output/reviews-content-map.json",
+    "migration/stage5-output/database-migration-report.json",
+    "migration/stage6-output/parity-report.md",
+    "migration/stage6-output/url-audit.csv",
+    "migration/stage6-output/redirect-audit.csv",
+    "migration/stage6-output/broken-links-images.csv",
+    "migration/stage6-output/seo-diff-sample.csv",
+  ];
+
+  for (const relative of files) {
+    const absolute = path.resolve(relative);
+    if (!(await exists(absolute))) {
+      console.log("MIGRATION_ARTIFACT_MISSING " + relative);
+      continue;
+    }
+    const raw = await readFile(absolute);
+    const compressed = gzipSync(raw).toString("base64");
+    const chunkSize = 3000;
+    const chunks = [];
+    for (let offset = 0; offset < compressed.length; offset += chunkSize) {
+      chunks.push(compressed.slice(offset, offset + chunkSize));
+    }
+    console.log("MIGRATION_ARTIFACT_META " + relative + " " + chunks.length + " " + raw.length);
+    chunks.forEach((chunk, index) => {
+      console.log("MIGRATION_ARTIFACT_CHUNK " + relative + " " + (index + 1) + "/" + chunks.length + " " + chunk);
+    });
   }
 }
 
@@ -55,6 +98,8 @@ if (process.env.RUN_STAGING_IMPORT === "1") {
   run("npm", ["run", "migration:audit:offline"]);
   console.log("Running the live Stage 6 preview parity audit.");
   run("npm", ["run", "migration:audit"], { ...process.env, PREVIEW_URL: url.origin });
+  console.log("Publishing generated migration and parity evidence into build logs.");
+  await publishArtifacts();
 } else {
   console.log("RUN_STAGING_IMPORT is not enabled; no content or review data was written.");
 }
