@@ -24,6 +24,11 @@ export default defineConfig({
 		responsiveStyles: true,
 	},
 	vite: {
+		resolve: {
+			alias: isCF ? {} : {
+				"cloudflare:workers": new URL("./src/stubs/cloudflare-workers.ts", import.meta.url).pathname,
+			},
+		},
 		plugins: [tailwindcss()],
 		css: {
 			// Keep light-dark() native so the footer theme switcher works in
