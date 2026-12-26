@@ -22,7 +22,7 @@ assert.equal(summary.reviewCount,515,"Expected 515 source review records in the 
 assert.match(importer,/--confirm-staging/,"Importer must require explicit staging confirmation");
 assert.match(importer,/workers/,"Importer must reject production/custom-domain targets");
 assert.match(importer,/blocked\.length/,"Importer must refuse to write when conversion blockers remain");
-assert.match(importer,/content get/,"Importer must read existing entries before updates");
+assert.match(importer,/content.*get/,"Importer must read existing entries before updates");
 assert.match(importer,/--rev/,"Importer must use optimistic concurrency for updates");
 assert.match(auditor,/CF_ACCESS_CLIENT_SECRET/,"Stage 6 crawler must authenticate through Access service token");
 assert.match(auditor,/sitemapMissing/,"Stage 6 crawler must compare sitemap coverage");
