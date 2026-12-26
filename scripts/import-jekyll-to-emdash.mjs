@@ -172,7 +172,13 @@ async function main(){
   const counts=new Map();for(const e of entries)counts.set(e.slug,(counts.get(e.slug)||0)+1);
   for(const e of entries)if(counts.get(e.slug)>1){e.blocked=true;e.diagnostics.push({kind:"duplicate_slug",detail:"Duplicate source slug "+e.slug});}
   const blocked=entries.filter(e=>e.blocked);
-  const report={generatedAt:new Date().toISOString(),mode:apply?"apply":"dry-run",sourceRoot,inventoryCount:inventory.length,prepared:entries.length,posts:entries.filter(e=>e.collection==="posts").length,pages:entries.filter(e=>e.collection==="pages").length,reviews:reviews.length,reviewsExcludedFromDisplay:reviews.filter(x=>x.excludedFromDisplay).length,created:0,updated:0,skipped:0,failed:failures.length,blocked:blocked.length,blockers:blocked.map(e=>({sourcePath:e.sourcePath,slug:e.slug,diagnostics:e.diagnostics})),failures,warnings:diagnostics,notes:["All review records are preserved; the legacy exclusion list is represented as excludedFromDisplay.","Cloudinary images stay external and are not re-uploaded.","No production/custom-domain URL is accepted."]};
+  if(flag("--check-images")){
+    const unique=[...new Set(images.map(x=>x.url))];let cursor=0;const results=new Map();
+    await Promise.all(Array.from({length:Math.min(8,unique.length)},async()=>{while(true){const i=cursor++;if(i>=unique.length)return;const url=unique[i];let status=0;try{let r=await fetch(url,{method:"HEAD",redirect:"follow"});if(r.status===403||r.status===405)r=await fetch(url,{method:"GET",redirect:"follow"});status=r.status;}catch{}results.set(url,status);}}));
+    for(const image of images)image.status=results.get(image.url)>=200&&results.get(image.url)<400?"ok":"http_"+(results.get(image.url)||0);
+  }
+  const brokenImages=images.filter(x=>x.status!=="pending_http_check"&&x.status!=="ok");
+  const report={generatedAt:new Date().toISOString(),mode:apply?"apply":"dry-run",sourceRoot,inventoryCount:inventory.length,prepared:entries.length,posts:entries.filter(e=>e.collection==="posts").length,pages:entries.filter(e=>e.collection==="pages").length,reviews:reviews.length,reviewsExcludedFromDisplay:reviews.filter(x=>x.excludedFromDisplay).length,created:0,updated:0,skipped:0,failed:failures.length,blocked:blocked.length,brokenImages:brokenImages.length,blockers:blocked.map(e=>({sourcePath:e.sourcePath,slug:e.slug,diagnostics:e.diagnostics})),failures,warnings:diagnostics,notes:["All review records are preserved; the legacy exclusion list is represented as excludedFromDisplay.","Cloudinary images stay external and are not re-uploaded.","No production/custom-domain URL is accepted."]};
   await mkdir(outputDir,{recursive:true});
   await writeFile(path.join(outputDir,"import-report.json"),JSON.stringify(report,null,2)+"\n");
   await writeFile(path.join(outputDir,"content-map.json"),JSON.stringify(entries.map(e=>({sourcePath:e.sourcePath,collection:e.collection,slug:e.slug,oldUrl:e.oldUrl,checksum:e.checksum,blocked:e.blocked})),null,2)+"\n");
@@ -219,6 +225,6 @@ async function main(){
     report.mode="apply";await writeFile(path.join(outputDir,"import-report.json"),JSON.stringify(report,null,2)+"\n");
   }
   console.log(JSON.stringify({mode:report.mode,prepared:report.prepared,posts:report.posts,pages:report.pages,reviews:report.reviews,blocked:report.blocked,failed:report.failed,outputDir},null,2));
-  if(blocked.length||failures.length)process.exitCode=2;
+  if(blocked.length||failures.length||brokenImages.length)process.exitCode=2;
 }
 main().catch(e=>{console.error(e.stack||e);process.exitCode=1;});
