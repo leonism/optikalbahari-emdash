@@ -64,6 +64,9 @@ function frontmatter(raw) {
       data[current] = (data[current] ? String(data[current]) + " " : "") + yamlScalar(v);
     }
   }
+  for (const [key, value] of Object.entries(data)) {
+    if (typeof value === "string" && value.length >= 2 && value.startsWith("'") && value.endsWith("'")) data[key] = value.slice(1, -1).replace(/''/g, "'");
+  }
   return { data, body: raw.slice(end + 4).replace(/^\r?\n/, ""), error: null };
 }
 function csvList(v) { return String(v || "").split(";").map(x => x.trim()).filter(Boolean); }
@@ -123,7 +126,7 @@ async function main() {
       const slug = slugify(row.slug || parsed.data.permalink?.replaceAll("/", "") || title);
       if (!title || !slug) throw new Error("missing title or slug");
       const bg = parsed.data.background || row.background;
-      const featured = imageObject(cloudinaryUrl(bg), title);
+      const featuredUrl = cloudinaryUrl(bg);
       const data = {
         title,
         subtitle: String(parsed.data.subtitle || row.subtitle || ""),
@@ -135,8 +138,7 @@ async function main() {
         author_name: String(parsed.data.author || row.author || "Optikal Bahari"),
         ...(parsed.data.date || row.date ? { published_at_override: String(parsed.data.date || row.date) } : {}),
         comments_enabled: parsed.data.comments !== false,
-        content: converted.body,
-        ...(featured ? { featured_image: featured, og_image: featured } : {}),
+        content: [featuredUrl ? `![${title}](${featuredUrl})` : "", converted.body].filter(Boolean).join("\n\n"),
       };
       const cats = Array.isArray(parsed.data.categories) ? parsed.data.categories : csvList(row.categories);
       const tags = Array.isArray(parsed.data.tags) ? parsed.data.tags : csvList(row.tags);
