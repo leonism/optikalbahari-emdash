@@ -27,6 +27,7 @@ export default defineConfig(({ mode }) => {
     "https://optikalbahari-emdash-preview.gerryleonugroho.workers.dev";
 
   return {
+    accountId: "281c94c282b3dbbc3feaaf8705972800",
     worker: {
       name: workerName,
       compatibilityDate: "2026-02-24",
