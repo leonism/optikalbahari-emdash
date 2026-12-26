@@ -72,6 +72,16 @@ assert.match(middleware, /legacyRedirects/);
 assert.match(middleware, /findLegacyRedirect/);
 assert.match(middleware, /Content-Security-Policy/);
 assert.match(middleware, /markdownRewriteHeader/);
+assert.match(middleware, /X-Robots-Tag/);
+assert.match(middleware, /EMDASH_SITE_URL/);
+
+const productionRobots = await read("migration/robots-production.txt");
+assert.doesNotMatch(productionRobots, /\{\{\s*site\.url\s*\}\}/);
+assert.match(productionRobots, /Sitemap: https:\/\/www\.optikalbahari\.com\/sitemap\.xml/);
+assert.match(productionRobots, /Content-Signal: search=yes,ai-train=no/);
+const robotsRoute = await read("src/pages/robots.txt.ts");
+assert.match(robotsRoute, /EMDASH_SITE_URL/);
+assert.match(robotsRoute, /Disallow: \/\\n/);
 
 const markdownEndpoint = await read("src/pages/[slug]/index.md.ts");
 assert.match(markdownEndpoint, /X-Markdown-Tokens/);
@@ -87,7 +97,8 @@ const requiredFiles = [
   "public/google4916a5a4d16ee0e6.html",
   "public/llms.txt",
   "public/llms-full.txt",
-  "public/robots.txt",
+  "migration/robots-production.txt",
+  "src/pages/robots.txt.ts",
   "public/.well-known/agent-card.json",
   "public/.well-known/agent-skills/index.json",
   "public/.well-known/agent-skills/index.schema.json",
