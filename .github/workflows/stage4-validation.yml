@@ -27,6 +27,10 @@ jobs:
 
       - name: Verify TypeScript and Astro
         run: npm run typecheck
+      - name: Report production dependency advisories
+        run: |
+          npm audit --omit=dev --json > /tmp/npm-audit-production.json || true
+          node -e 'const r=JSON.parse(require("node:fs").readFileSync("/tmp/npm-audit-production.json","utf8")); const v=r.vulnerabilities||{}; const rows=Object.entries(v).map(([name,x])=>({name,severity:x.severity,fixAvailable:x.fixAvailable})); console.log(JSON.stringify({counts:r.metadata?.vulnerabilities,packages:rows},null,2));'
 
       - name: Build Cloudflare Worker output
         run: npm run build:cf
