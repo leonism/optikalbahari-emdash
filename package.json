@@ -18,7 +18,8 @@
     "dev:cf": "DEPLOY_TARGET=cloudflare astro dev",
     "migration:prepare": "node scripts/import-jekyll-to-emdash.mjs",
     "migration:audit": "node scripts/audit-stage6-preview.mjs",
-    "migration:verify": "node --check scripts/import-jekyll-to-emdash.mjs && node --check scripts/audit-stage6-preview.mjs && node scripts/verify-stage5-stage6.mjs"
+    "migration:verify": "node --check scripts/import-jekyll-to-emdash.mjs && node --check scripts/audit-stage6-preview.mjs && node --check scripts/audit-stage6-offline.mjs && node scripts/verify-stage5-stage6.mjs",
+    "migration:audit:offline": "node scripts/audit-stage6-offline.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.0",
