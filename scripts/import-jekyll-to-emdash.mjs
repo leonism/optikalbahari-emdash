@@ -1,0 +1,204 @@
+#!/usr/bin/env node
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { mkdtemp, readFile, writeFile, mkdir, rm, readFileSync } from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import process from "node:process";
+import YAML from "yaml";
+
+const ROOT = process.cwd();
+const argv = process.argv.slice(2);
+const flag = (name) => argv.includes(name);
+const option = (name, fallback) => { const i=argv.indexOf(name); return i < 0 ? fallback : argv[i+1]; };
+const sourceRoot = path.resolve(option("--source", "../optikalbahari"));
+const targetUrl = option("--url", process.env.EMDASH_URL || "");
+const outputDir = path.resolve(option("--output", "migration/stage5-output"));
+const apply = flag("--apply");
+const confirm = flag("--confirm-staging");
+const diagnostics = [];
+
+function parseCsv(input) {
+  const rows=[]; let row=[], field="", quoted=false;
+  for(let i=0;i<input.length;i++){
+    const c=input[i];
+    if(quoted){if(c==='"'&&input[i+1]==='"'){field+='"';i++;}else if(c==='"')quoted=false;else field+=c;}
+    else if(c==='"'&&!field)quoted=true;
+    else if(c===","){row.push(field);field="";}
+    else if(c==="\n"){row.push(field.replace(/\r$/,""));if(row.some(Boolean))rows.push(row);row=[];field="";}
+    else field+=c;
+  }
+  if(field||row.length){row.push(field.replace(/\r$/,""));if(row.some(Boolean))rows.push(row);}
+  const [head,...data]=rows;
+  return data.map(cells=>Object.fromEntries(head.map((key,i)=>[key,cells[i]??""])));
+}
+const escCsv = (v) => {const s=String(v??"");return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+const toCsv = (rows,cols) => [cols.join(","),...rows.map(r=>cols.map(c=>escCsv(r[c])).join(","))].join("\n")+"\n";
+const hash = (v) => createHash("sha256").update(v).digest("hex");
+const slugify = (v) => String(v||"").normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+function assetUrl(source) {
+  let p=String(source||"").trim().replace(/^\/+/,"").replace(/^assets\/img\//,"").replace(/\.(avif|webp|jpe?g|png|gif|svg)$/i,"");
+  if(!p)return "";
+  const prefix=p.startsWith("posts/")?"v1/":"";
+  return "https://assets.optikalbahari.com/image/upload/c_fill,dpr_auto,e_sharpen:100,f_auto,g_auto:subject,q_auto:good/"+prefix+p+"?_a=BACJ3SGT,w_768,h_432";
+}
+function attr(tag,name){const m=tag.match(new RegExp("\\b"+name+"\\s*=\\s*(['\"])(.*?)\\1","is"));return m?.[2]?.replace(/&amp;/g,"&").trim()||"";}
+function parseIncludeArgs(s){const o={};for(const m of s.matchAll(/([a-zA-Z_][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s%]+))/g))o[m[1]]=m[2]??m[3]??m[4]??"";return o;}
+function expandIncludes(body,sourcePath,seen=new Set()){
+  return body.replace(/\{%-?\s*include\s+([\s\S]*?)\s*-?%\}/g,(_all,spec)=>{
+    const file=spec.trim().match(/^([^\s]+\.html)\b/);
+    if(!file){diagnostics.push({source:sourcePath,kind:"unparsed_include",detail:spec.slice(0,100)});return "";}
+    const name=file[1], opts=parseIncludeArgs(spec.slice(name.length));
+    if(/^cloudinary\/cloudinary-(card|thumbnail)-image\.html$/.test(name)){
+      if(!opts.src){diagnostics.push({source:sourcePath,kind:"image_include_missing_src",detail:name});return "";}
+      return "!["+(opts.alt||opts.title||"").replace(/\]/g,"\\]")+"]("+assetUrl(opts.src)+")";
+    }
+    if(/^icons\//.test(name))return "";
+    const base=path.resolve(sourceRoot,"_includes"), filePath=path.resolve(base,name);
+    if(!filePath.startsWith(base+path.sep)){diagnostics.push({source:sourcePath,kind:"unsafe_include",detail:name});return "";}
+    if(seen.has(filePath)){diagnostics.push({source:sourcePath,kind:"recursive_include",detail:name});return "";}
+    try{
+      let nested=readFileSync(filePath,"utf8");
+      nested=nested.replace(/\{\{\s*include\.([a-zA-Z_]\w*)\s*\}\}/g,(_m,k)=>opts[k]||"");
+      if(/^home\/home-cards-glasses\.html$/.test(name)){seen.add(filePath);return expandIncludes(nested,sourcePath,seen);}
+      diagnostics.push({source:sourcePath,kind:"unsupported_include_expanded",detail:name});
+      return expandIncludes(nested,sourcePath,seen);
+    }catch{diagnostics.push({source:sourcePath,kind:"missing_include",detail:name});return "";}
+  });
+}
+function liquidToText(s,sourcePath){
+  s=s.replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g,"");
+  s=expandIncludes(s,sourcePath);
+  s=s.replace(/\{\{\s*(['"])(.*?)\1\s*\|\s*relative_url\s*\}\}/g,"$2");
+  s=s.replace(/\{\{\s*site\.url\s*\}\}/g,"https://www.optikalbahari.com").replace(/\{\{\s*site\.title\s*\}\}/g,"Optikal Bahari");
+  s=s.replace(/\{\{\s*page\.title\s*\}\}/g,"");
+  s=s.replace(/\{\{[^}]+\}\}/g,m=>{diagnostics.push({source:sourcePath,kind:"unresolved_liquid_variable",detail:m.slice(0,100)});return "";});
+  s=s.replace(/\{%-?\s*(if|unless|elsif|else|endif|endunless|assign|capture|endcapture|for|endfor|case|when|endcase)\b[^%]*-?%\}/g,"");
+  s=s.replace(/\{%[^%]*%\}/g,m=>{diagnostics.push({source:sourcePath,kind:"unresolved_liquid_tag",detail:m.slice(0,100)});return "";});
+  return s;
+}
+function htmlToMarkdown(s,sourcePath){
+  s=s.replace(/<!--[\s\S]*?-->/g,"");
+  s=s.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi,(_m,t)=>{diagnostics.push({source:sourcePath,kind:"unsupported_"+t.toLowerCase(),detail:"Script/style omitted; port to Astro component if required"});return "";});
+  s=s.replace(/<form\b[^>]*>[\s\S]*?<\/form>/gi,m=>{diagnostics.push({source:sourcePath,kind:"interactive_form",detail:"Form requires dedicated Astro implementation"});const labels=[...m.matchAll(/<(?:label|button)\b[^>]*>([\s\S]*?)<\/(?:label|button)>/gi)].map(x=>x[1].replace(/<[^>]+>/g," ").trim()).filter(Boolean);return "\n\n"+labels.join(" · ")+"\n\n";});
+  s=s.replace(/<picture\b[^>]*>|<\/picture>|<source\b[^>]*>/gi,"");
+  s=s.replace(/<img\b[^>]*>/gi,tag=>{let src=attr(tag,"src");if(src.startsWith("/assets/img/")||src.startsWith("assets/img/"))src=assetUrl(src);const alt=attr(tag,"alt");return src?"!["+alt.replace(/\]/g,"\\]")+"]("+src+")":"";});
+  s=s.replace(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi,(_m,a,inner)=>{const tag="<a "+a+">",href=attr(tag,"href"),title=attr(tag,"title"),label=inner.replace(/<[^>]+>/g,"").replace(/\s+/g," ").trim();return !label? "":!href?label:"["+label.replace(/\]/g,"\\]")+"]("+href+(title?' "'+title.replace(/"/g,'\\"')+'"':"")+")";});
+  s=s.replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi,(_m,n,x)=>"\n\n"+"#".repeat(Number(n))+" "+x.replace(/<[^>]+>/g,"").trim()+"\n\n");
+  s=s.replace(/<(strong|b)\b[^>]*>([\s\S]*?)<\/\1>/gi,"**$2**").replace(/<(em|i)\b[^>]*>([\s\S]*?)<\/\1>/gi,"*$2*");
+  const tick=String.fromCharCode(96);s=s.replace(/<code\b[^>]*>([\s\S]*?)<\/code>/gi,(_m,x)=>tick+x+tick);
+  s=s.replace(/<blockquote\b[^>]*>/gi,"\n> ").replace(/<\/blockquote>/gi,"\n");
+  s=s.replace(/<li\b[^>]*>/gi,"\n- ").replace(/<\/li>/gi,"\n");
+  s=s.replace(/<br\s*\/?>/gi,"\n").replace(/<\/(p|div|section|article|header|footer|ul|ol|table|tr|td|th)>/gi,"\n\n");
+  s=s.replace(/<(p|div|section|article|header|footer|ul|ol|table|tr|td|th)\b[^>]*>/gi,"\n").replace(/<[^>]+>/g,"");
+  return s.replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").replace(/[ \t]+\n/g,"\n").replace(/\n{3,}/g,"\n\n").trim();
+}
+function parseFrontmatter(raw,sourcePath){
+  const m=raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
+  if(!m)return {meta:{},body:raw};
+  try{return {meta:YAML.parse(m[1])||{},body:raw.slice(m[0].length)};}
+  catch(e){diagnostics.push({source:sourcePath,kind:"frontmatter_parse_error",detail:String(e)});return {meta:{},body:raw.slice(m[0].length)};}
+}
+function list(v){return Array.isArray(v)?v.map(String):typeof v==="string"?v.split(/[;,]/).map(x=>x.trim()).filter(Boolean):[];}
+function iso(v){if(!v)return "";const d=new Date(v);return Number.isNaN(d.getTime())?"":d.toISOString();}
+function cli(args,input){return execFileSync("npx",["emdash",...args],{cwd:ROOT,env:process.env,input,encoding:"utf8",stdio:["pipe","pipe","pipe"],maxBuffer:20*1024*1024}).trim();}
+function json(raw){try{return JSON.parse(raw);}catch{return null;}}
+function revision(o){return o?._rev||o?.rev||o?.entry?._rev||o?.data?._rev||null;}
+
+async function main(){
+  if(apply){
+    if(!confirm)throw Error("Remote writes require --apply --confirm-staging.");
+    if(!/^https:\/\/[a-z0-9-]+-preview\.[a-z0-9-]+\.workers\.dev$/i.test(targetUrl))throw Error("Only the isolated Workers Preview URL is allowed. Production/custom domains are refused.");
+    if(!process.env.EMDASH_TOKEN&&!process.env.EMDASH_HEADERS)throw Error("Set EMDASH_TOKEN or EMDASH_HEADERS in the environment.");
+  }
+  const [invText,configText,reviewsText]=await Promise.all([
+    readFile(path.join(ROOT,"migration/inventory.csv"),"utf8"),
+    readFile(path.join(sourceRoot,"_config.yml"),"utf8"),
+    readFile(path.join(sourceRoot,"_data/reviews.json"),"utf8")
+  ]);
+  const inventory=parseCsv(invText).filter(x=>["post","page"].includes(x.type));
+  const config=YAML.parse(configText)||{};
+  const excluded=new Set(config.reviews?.exclude_review_ids||[]);
+  const reviews=JSON.parse(reviewsText).map(r=>({
+    id:r.reviewId||hash(JSON.stringify(r)).slice(0,24),source:r.reviewOrigin||"Google",
+    author:r.name||"Google reviewer",rating:Number(r.stars??r.rating??0)||null,
+    text:r.text||"",translatedText:r.textTranslated||"",publishedAt:r.publishedAtDate||null,
+    ownerResponse:r.responseFromOwnerText||"",ownerResponseAt:r.responseFromOwnerDate||null,
+    sourceUrl:r.reviewUrl||"",reviewerUrl:r.reviewerUrl||"",reviewerPhotoUrl:r.reviewerPhotoUrl||"",
+    excludedFromDisplay:excluded.has(r.reviewId)
+  }));
+  const entries=[],failures=[],images=[];
+  for(const row of inventory){
+    try{
+      const raw=await readFile(path.join(sourceRoot,row.source_path),"utf8");
+      const parsed=parseFrontmatter(raw,row.source_path),meta=parsed.meta;
+      const body=htmlToMarkdown(liquidToText(parsed.body,row.source_path),row.source_path);
+      const title=String(meta.title||row.title||"").trim(),slug=String(row.slug||slugify(title));
+      const featured=assetUrl(meta.background||row.background);
+      const date=iso(meta.date||row.date);
+      const data={
+        title,content:body,subtitle:String(meta.subtitle||row.subtitle||""),
+        excerpt:String(meta.description||row.description||""),
+        seo_title:String(meta.seo_title||title),
+        seo_description:String(meta.description||row.description||""),
+        seo_keywords:list(meta.keywords||row.keywords).join(", "),
+        og_title:String(meta.og_title||title),
+        og_description:String(meta.og_description||meta.description||row.description||""),
+        ...(featured?{featured_image:{src:featured,alt:title},og_image:{src:featured,alt:title}}:{}),
+        canonical_url:String(meta.canonical||row.canonical||""),
+        lang:String(meta.lang||row.lang||"id-ID"),legacy_path:String(meta.permalink||row.old_url||"/"+slug+"/"),
+        author_name:String(meta.author||row.author||"Optikal Bahari"),
+        comments_enabled:meta.comments===true||String(meta.comments).toLowerCase()==="true",
+        ...(row.type==="post"&&date?{published_at_override:date}:{})
+      };
+      for(const k of Object.keys(data))if(data[k]===""||data[k]===undefined)delete data[k];
+      const diag=diagnostics.filter(d=>d.source===row.source_path&&["unresolved_liquid_variable","unresolved_liquid_tag","unparsed_include","missing_include","recursive_include","interactive_form","unsupported_script","unsupported_style","frontmatter_parse_error"].includes(d.kind));
+      entries.push({collection:row.type==="post"?"posts":"pages",slug,sourcePath:row.source_path,oldUrl:row.old_url,title,data,checksum:hash(JSON.stringify(data)),blocked:diag.length>0,diagnostics:diag});
+      if(featured)images.push({sourcePath:row.source_path,url:featured,kind:"featured",status:"pending_http_check"});
+      for(const m of body.matchAll(/!\[([^\]]*)\]\((https:\/\/assets\.optikalbahari\.com\/[^)]+)\)/g))images.push({sourcePath:row.source_path,url:m[2],kind:"body",status:"pending_http_check"});
+    }catch(e){failures.push({sourcePath:row.source_path,error:String(e)});}
+  }
+  const counts=new Map();for(const e of entries)counts.set(e.slug,(counts.get(e.slug)||0)+1);
+  for(const e of entries)if(counts.get(e.slug)>1){e.blocked=true;e.diagnostics.push({kind:"duplicate_slug",detail:"Duplicate source slug "+e.slug});}
+  const blocked=entries.filter(e=>e.blocked);
+  const report={generatedAt:new Date().toISOString(),mode:apply?"apply":"dry-run",sourceRoot,inventoryCount:inventory.length,prepared:entries.length,posts:entries.filter(e=>e.collection==="posts").length,pages:entries.filter(e=>e.collection==="pages").length,reviews:reviews.length,reviewsExcludedFromDisplay:reviews.filter(x=>x.excludedFromDisplay).length,created:0,updated:0,skipped:0,failed:failures.length,blocked:blocked.length,blockers:blocked.map(e=>({sourcePath:e.sourcePath,slug:e.slug,diagnostics:e.diagnostics})),failures,warnings:diagnostics,notes:["All review records are preserved; the legacy exclusion list is represented as excludedFromDisplay.","Cloudinary images stay external and are not re-uploaded.","No production/custom-domain URL is accepted."]};
+  await mkdir(outputDir,{recursive:true});
+  await writeFile(path.join(outputDir,"import-report.json"),JSON.stringify(report,null,2)+"\n");
+  await writeFile(path.join(outputDir,"content-map.json"),JSON.stringify(entries.map(e=>({sourcePath:e.sourcePath,collection:e.collection,slug:e.slug,oldUrl:e.oldUrl,checksum:e.checksum,blocked:e.blocked})),null,2)+"\n");
+  await writeFile(path.join(outputDir,"reviews-import.json"),JSON.stringify({source:"_data/reviews.json",sourceCount:reviews.length,excludedFromDisplay:report.reviewsExcludedFromDisplay,records:reviews},null,2)+"\n");
+  await writeFile(path.join(outputDir,"seo-field-map.csv"),toCsv([
+    {source:"title",target:"title",notes:"Required title"},{source:"subtitle",target:"subtitle",notes:"Editorial subtitle"},
+    {source:"description",target:"excerpt;seo_description;og_description",notes:"Source description preserved"},
+    {source:"keywords",target:"seo_keywords",notes:"Comma-separated source keywords"},
+    {source:"background",target:"featured_image;og_image",notes:"External Cloudinary image object with alt"},
+    {source:"permalink",target:"legacy_path",notes:"Original path"},{source:"lang",target:"lang",notes:"Source locale"},
+    {source:"author",target:"author_name",notes:"Source byline"},{source:"date",target:"published_at_override",notes:"Original publication date"},
+    {source:"comments",target:"comments_enabled",notes:"Source comments flag"},
+    {source:"body image alt",target:"Portable Text image alt",notes:"Preserved in Markdown image syntax"},
+    {source:"anchor title",target:"Portable Text link annotation title",notes:"Preserved in Markdown link title syntax"}
+  ],["source","target","notes"]));
+  await writeFile(path.join(outputDir,"cloudinary-url-map.csv"),toCsv(images.filter(x=>x.kind==="featured"),["sourcePath","url","kind","status"]));
+  await writeFile(path.join(outputDir,"image-check.csv"),toCsv(images,["sourcePath","url","kind","status"]));
+  if(apply){
+    if(blocked.length||failures.length)throw Error("Refusing import: resolve "+blocked.length+" blocked entries and "+failures.length+" source errors first.");
+    const tmp=await mkdtemp(path.join(os.tmpdir(),"emdash-stage5-"));
+    try{
+      for(const collection of ["pages","posts"]){
+        for(const e of entries.filter(x=>x.collection===collection)){
+          const file=path.join(tmp,collection+"-"+e.slug+".json");await writeFile(file,JSON.stringify(e.data));
+          let current=null;
+          try{const got=json(cli(["content","get",collection,e.slug,"--url",targetUrl,"--json"]));current=got?.entry||got?.item||got;}catch{}
+          if(!current||current.error){cli(["content","create",collection,"--file",file,"--slug",e.slug,"--url",targetUrl,"--json"]);report.created++;}
+          else{
+            const rev=revision(current);if(!rev)throw Error("Existing "+collection+"/"+e.slug+" has no revision token; refusing overwrite.");
+            cli(["content","update",collection,e.slug,"--rev",rev,"--data",JSON.stringify(e.data),"--url",targetUrl,"--json"]);report.updated++;
+          }
+        }
+      }
+    }finally{await rm(tmp,{recursive:true,force:true});}
+    report.mode="apply";await writeFile(path.join(outputDir,"import-report.json"),JSON.stringify(report,null,2)+"\n");
+  }
+  console.log(JSON.stringify({mode:report.mode,prepared:report.prepared,posts:report.posts,pages:report.pages,reviews:report.reviews,blocked:report.blocked,failed:report.failed,outputDir},null,2));
+  if(blocked.length||failures.length)process.exitCode=2;
+}
+main().catch(e=>{console.error(e.stack||e);process.exitCode=1;});
