@@ -60,6 +60,7 @@ assert.ok(pkg.scripts["migration:staging"],"migration:staging script is missing"
 assert.ok(pkg.scripts["migration:migrate-db"],"Staging EmDash D1 migration command is required");
 assert.match(dbMigrator,/954f1451-3eb5-46a2-a756-c1ee6b102998/,"Database migration must target the preview D1 only");
 assert.match(dbMigrator,/--take-over-lock/,"Database migration must use EmDash's supported stale-lock takeover");
+assert.match(dbMigrator,/migrationSet\?\.fingerprint/,"Database migration must validate the EmDash manifest fingerprint field");
 assert.match(dbMigrator,/--expected-target-fingerprint/,"Database migration must pin the reviewed target fingerprint");
 assert.match(dbMigrator,/unknownApplied/,"Database migration must fail closed on unknown migrations");
 assert.match(dbMigrator,/database-migration-report\.json/,"Database migration must preserve a verification report");
