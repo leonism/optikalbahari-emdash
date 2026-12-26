@@ -19,7 +19,14 @@ function meta(html,key,attrName){
  return "";
 }
 function tag(html,name){return decode(((html.match(new RegExp("<"+name+"\\b[^>]*>([\\s\\S]*?)</"+name+">","i"))||[])[1]||"").replace(/<[^>]+>/g,"").trim());}
-function canonical(html){const m=html.match(/<link\b(?=[^>]*\brel=["']canonical["'])[^>]*\bhref=["']([^"']*)["']/i);return decode(m?.[1]||"");}
+function canonical(html){
+ const tags=html.match(/<link\b[^>]*>/gi)||[];
+ for(const item of tags){
+  const attrs=Object.fromEntries([...item.matchAll(/([a-zA-Z:-]+)=["']([^"']*)["']/g)].map(m=>[m[1].toLowerCase(),m[2]]));
+  if((attrs.rel||"").toLowerCase().split(/\s+/).includes("canonical"))return decode(attrs.href||"");
+ }
+ return "";
+}
 async function get(url){const c=new AbortController(),t=setTimeout(()=>c.abort(),timeout);try{const r=await fetch(url,{headers,redirect:"manual",signal:c.signal});return{status:r.status,location:r.headers.get("location")||"",contentType:r.headers.get("content-type")||"",body:await r.text()};}finally{clearTimeout(t);}}
 async function pool(items,fn){const out=new Array(items.length);let n=0;await Promise.all(Array.from({length:Math.min(concurrency,items.length)},async()=>{while(n<items.length){const i=n++;try{out[i]=await fn(items[i]);}catch(e){out[i]={error:String(e)};}}}));return out;}
 async function main(){
