@@ -4,6 +4,7 @@ import react from "@astrojs/react";
 import { defineConfig, fontProviders } from "astro/config";
 import emdash, { local } from "emdash/astro";
 import { sqlite } from "emdash/db";
+import { d1, r2 } from "@emdash-cms/cloudflare";
 import { Features } from "lightningcss";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -36,7 +37,10 @@ export default defineConfig({
 	},
 	integrations: [
 		react(),
-		emdash(isCF ? {} : {
+		emdash(isCF ? {
+			database: d1({ binding: "DB" }),
+			storage: r2({ binding: "MEDIA" }),
+		} : {
 			database: sqlite({ url: "file:./data.db" }),
 			storage: local({
 				directory: "./uploads",
