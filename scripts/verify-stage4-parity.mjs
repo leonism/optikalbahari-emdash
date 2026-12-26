@@ -57,6 +57,17 @@ assert.equal(
 );
 assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
 
+const middleware = await read("src/middleware.ts");
+assert.match(middleware, /legacyRedirects/);
+assert.match(middleware, /findLegacyRedirect/);
+assert.match(middleware, /Content-Security-Policy/);
+assert.match(middleware, /markdownRewriteHeader/);
+
+const markdownEndpoint = await read("src/pages/[slug]/index.md.ts");
+assert.match(markdownEndpoint, /X-Markdown-Tokens/);
+const homepageMarkdownEndpoint = await read("src/pages/index.md.ts");
+assert.match(homepageMarkdownEndpoint, /X-Markdown-Tokens/);
+
 const requiredFiles = [
   "public/_redirects",
   "public/_headers",
@@ -79,5 +90,9 @@ const requiredFiles = [
 for (const file of requiredFiles) await mustExist(file);
 
 console.log(
-  \`Stage 4 parity checks passed: \${rules.length} legacy redirect rules and \${requiredFiles.length} static parity files verified.\`,
+  "Stage 4 parity checks passed: " +
+    rules.length +
+    " legacy redirect rules and " +
+    requiredFiles.length +
+    " static parity files verified.",
 );
