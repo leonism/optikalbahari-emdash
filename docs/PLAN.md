@@ -252,101 +252,87 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 **Rollback:** restore prior `_redirects/_headers` commit.
 
 ## Stage 5 — Content & media migration (idempotent)
-**Goal:** all content in EmDash, images intact.
+**Goal:** all source content and review data represented in EmDash staging, with Cloudinary assets retained externally.
 
 **Outputs (checklist)**
-- [ ] `scripts/import-jekyll-to-emdash.mjs` (or equivalent) created.
-- [ ] Taxonomy terms imported.
-- [ ] Pages imported.
-- [ ] Posts imported.
-- [ ] Bylines/authors imported.
-- [ ] `migration/import-report.json` generated (created/updated/skipped/failed).
-- [ ] `migration/content-map.json` generated (source slug/path -> EmDash ID).
-- [ ] `migration/seo-field-map.csv` generated (source meta/OG/JSON-LD/alt/link-title -> EmDash field).
-- [ ] `migration/cloudinary-url-map.csv` generated (old URL -> used URL; expected identical).
-- [ ] `migration/image-check.csv` generated (image URL/status).
-- [ ] `migration/reviews-import.json` generated (source reviews used for testimonials/schema).
+- [x] `scripts/import-jekyll-to-emdash.mjs` created with dry-run default, staging-only write guard, source frontmatter parsing, Liquid/include handling, Markdown conversion, Cloudinary URL preservation, and read-before-update concurrency.
+- [x] Taxonomy term seed expanded from the frozen source inventory; 4 categories and 10 tags are in the dry-run taxonomy plan; importer creates missing `category` and `tag` terms idempotently on staging.
+- [x] Source-backed dry-run completed: 97/97 content entries prepared (30 posts, 67 pages), 0 source read failures, 0 conversion blockers.
+- [x] Cloudinary image preflight passed: 273 unique URLs checked, 0 failed; 1,046 source image references recorded.
+- [x] Review snapshot reconciled: 515 source records, 2 legacy display exclusions retained as flags.
+- [x] `migration/reviews-collection-schema.json` and `scripts/import-reviews-to-emdash.mjs` implemented with dry-run default, preview-only target guard, idempotent upsert, publish/unpublish handling, and 515-ID verification.
+- [x] Editorial byline finalizer implemented; it verifies/creates the Optikal Bahari guest byline and assigns it to all 97 imported pages/posts without overwriting existing credits.
+- [x] `migration/stage5-output/taxonomy-plan.json`, `import-report.json`, `content-map.json`, `seo-field-map.csv`, `seo-diff-sample.csv`, `cloudinary-url-map.csv`, `image-check.csv`, `reviews-import.json`, `reviews-import-plan.json`, `reviews-import-report.json`, `reviews-content-map.json`, and `database-migration-report.json` generation implemented.
+- [ ] Taxonomy terms applied to staging and content term associations verified.
+- [ ] EmDash 1.8.0 migration manifest applied to preview D1; stale lock handled only through the supported EmDash CLI; `emdash migrate --check` passes.
+- [ ] Pages and posts imported to staging.
+- [ ] 97/97 pages/posts have the Optikal Bahari editorial byline assigned and source author labels preserved in `author_name`.
+- [ ] Generated import report reviewed: 0 failed and 0 unresolved blockers.
+- [ ] Cloudinary image URL checks complete (no image re-upload; original delivery domain retained).
+- [ ] All 515 reviews imported to the hidden collection; displayable reviews published, 2 excluded reviews retained as drafts, and `reviews-import-report.json` verified.
 
 **Actions**
-1. Build importer script (`scripts/import-jekyll-to-emdash.mjs`):
-   - input: source repo path + EmDash URL/token.
-   - reads frontmatter+body.
-   - transforms body:
-     - Cloudinary include -> image block/markdown image with same URL+alt.
-     - Liquid includes (`home-cards-main/benefit/glasses`, etc.) -> explicit EmDash/Astro content blocks or imported equivalent data.
-     - Bootstrap card wrappers -> semantic content (headings/paragraphs/images) or Tailwind-safe markup.
-     - preserve image `alt` and link `title` attributes (source has many titled links).
-     - internal links `/foo/` and `/foo/index.md` preserved or normalized with redirects.
-   - upsert logic: find by slug; create or update only when checksum changed.
-   - writes `migration/import-report.json`.
-2. Import taxonomies/terms first.
-3. Import pages, then posts (preserve publish dates).
-4. Import bylines/authors (`Optikal Bahari`).
-5. Handle reviews/testimoni per chosen model (`_data/reviews.json` contains real Google review data: rating, total count, author, text, date, response, address/geo; use for page content and/or AggregateRating/Review JSON-LD, no invented values).
-6. Cloudinary handling (no reupload):
-   - keep `https://assets.optikalbahari.com/...` URLs unchanged.
-   - map frontmatter `background` and in-body Cloudinary includes to EmDash image objects `{src,alt}`.
-   - preserve transform params (`dpr_auto,f_auto,q_auto,c_*`, `w_*/h_*`, `e_sharpen`, etc.) unless a tested equivalent is required.
-   - record every URL in `migration/cloudinary-url-map.csv` and verify HTTP 200.
+1. Run the read-only preflight workflow `.github/workflows/stage5-preflight.yml`. It checks out the public Jekyll source read-only, generates dry-run manifests, and uploads the report as a CI artifact. It performs no remote CMS writes.
+2. Inspect every blocked conversion diagnostic. The importer refuses `--apply` if a source file is unreadable, a slug collides, or unsupported Liquid/form/script content remains. Port interactive forms or unsupported blocks as dedicated Astro components before importing those entries.
+3. Confirm the preview Access service-token credentials, the `CLOUDFLARE_API_TOKEN` secret with D1 Edit permission, and an EmDash staging API token with content publish, schema, taxonomy, and byline permissions. The post-deploy runner first applies the EmDash migration manifest to the preview D1, then the staging importer applies content only to the isolated Optikal Bahari Workers Preview URL with `--apply --confirm-staging`; production and custom domains are rejected.
+4. Import pages and posts in an idempotent, read-before-write sequence. Existing entries are skipped when fields match; updates require the latest EmDash revision token.
+5. Apply source taxonomy terms before content writes. Preserve author name and source dates. Do not invent authors, metadata, or content.
+6. Run `npm run migration:reviews` after pages/posts import. It creates/verifies the hidden reviews collection, imports all 515 source records, publishes only displayable reviews, keeps the two excluded records as drafts, and assigns the editorial byline to all 97 pages/posts. The reviews remain attributed to their Google reviewers and retain their source links.
+7. Check Cloudinary URLs (HEAD, with GET fallback), compare rendered images and alt text, and record failures. Do not bulk re-upload images to R2.
 
 **Validation**
-- `import-report.json`: 0 failed, counts match inventory.
-- Re-run importer: 0 duplicates created (idempotent).
-- Spot QA hardest 10 posts (heavy card/include markup): body renders, no raw Liquid (`{%`), no broken images.
-- Random 20 URL sample: content title/date/image/body present.
-- `npx emdash content list posts --url http://localhost:4321 --json` count == source post count (minus intentional exclusions, documented).
-- Image check: extract all image URLs from rendered pages; 0 non-200.
+- Dry-run report accounts for all 30 posts and 67 pages; any exclusions have source paths and diagnostics.
+- `import-report.json`: 0 failed and 0 blocked before applying.
+- Re-run importer: 0 duplicate creates; unchanged records are skipped.
+- Spot QA hardest 10 pages/posts: no raw Liquid, correct images and link titles, expected body content.
+- Verify all source URLs resolve to 200 or an explicitly mapped 301 on staging.
+- Verify all external Cloudinary images return 200 and alt text remains present.
 
 **Exit criteria**
-- C6 passes; content counts match inventory.
+- All 30 posts and 67 pages imported or explicitly documented with an approved exclusion; taxonomy terms and byline verified; image checks pass; import report is clean.
 
-**Rollback:** reimport into fresh DB/staging; do not touch prod until Stage 7.
+**Rollback:** stop staging writes; preserve import manifests and re-import into a reset/recreated staging database only after a backup. Never touch production data.
 
 ## Stage 6 — Preview parity audit
-**Goal:** prove no-rank-loss readiness.
+**Goal:** prove no-rank-loss readiness on the deployed staging preview.
 
 **Outputs (checklist)**
-- [ ] Preview deployment URL recorded.
-- [ ] `migration/parity-report.md` created (all checks + evidence).
-- [ ] `migration/url-audit.csv` created (status/canonical/title/desc/og/h1/alt/link-title diff).
-- [ ] `migration/redirect-audit.csv` created.
-- [ ] `migration/broken-links-images.csv` created (empty or resolved).
+- [x] Preview deployment URL recorded in `migration/stage4-deploy-notes.md`.
+- [x] `scripts/audit-stage6-preview.mjs` created for authenticated URL, redirect, metadata, sitemap, endpoint, internal-link, and image checks.
+- [x] `scripts/audit-stage6-offline.mjs` created to validate source coverage, image checks, SEO field mapping, taxonomy plan, and canonical-path differences without preview credentials.
+- [x] `migration/stage6-offline-output/offline-parity-report.md` generated and reviewed in CI. All offline checks passed; 23 legacy canonical-path differences are listed for manual review because the baseline points to other URLs.
+- [ ] `migration/stage6-output/parity-report.md` generated and reviewed.
+- [ ] `migration/stage6-output/url-audit.csv` generated and reviewed.
+- [ ] `migration/stage6-output/redirect-audit.csv` generated and reviewed.
+- [ ] `migration/stage6-output/broken-links-images.csv` empty or all issues resolved.
+- [ ] `migration/stage6-output/seo-diff-sample.csv` populated with rendered title, description, canonical, OG, Twitter, H1, and JSON-LD values.
 - [ ] Top GSC/manual QA checklist completed.
 
 **Actions**
-1. Deploy preview (Cloudflare preview).
-2. Run automated audit:
-   - crawl old URL list -> status/canonical/title/desc/h1/og:image.
-   - diff against `baseline-live.json`.
-   - validate sitemap URLs all 200/canonical.
-   - validate redirects.
-   - validate image URLs.
-3. Manual QA:
-   - top 20 GSC pages
-   - home, contact, lokasi, periksa-mata-gratis, kacamata-cicilan, testimoni, KJP pages
-   - one post per category/tag cluster
-   - mobile nav, WhatsApp CTA, forms
-   - legacy URL forms with `/index.md` suffix and no-trailing-slash variants
-   - `.well-known` endpoints retained by decision.
-4. SEO checks: Rich Results test on sample, structured data parse, robots fetch, sitemap submit in GSC staging property if used.
+1. Complete the preview-scoped Cloudflare Access service-token secret configuration and pass the authenticated Stage 4 smoke test. Do not change the account-wide `All Workers` Access policy.
+2. Complete Stage 5 import into the isolated preview before comparing migrated content.
+3. Run `npm run migration:audit` with `PREVIEW_URL`, `CF_ACCESS_CLIENT_ID`, and `CF_ACCESS_CLIENT_SECRET` supplied as environment variables. The crawler writes CSV and JSON/Markdown evidence to `migration/stage6-output/`.
+4. Compare the old URL baseline, metadata, canonical paths, redirects, sitemap, robots, llms files, .well-known resources, markdown mirrors, image URLs, and internal links.
+5. Manual QA: home, contact, lokasi, periksa-mata-gratis, kacamata-cicilan, testimoni, KJP pages; one post per category/tag; mobile navigation, WhatsApp CTA and forms; `/index.md` and no-trailing-slash variants.
+6. Run Lighthouse and Rich Results checks on representative pages. Compare SEO score with the captured baseline.
+7. Add the Google Search Console top-URLs export when available. The current `migration/gsc-top-urls.csv` is still a header/comment placeholder, so GSC-priority coverage cannot be claimed complete.
 
 **Validation (pass/fail)**
-- 100% old indexed URLs: 200 or intended 301. Zero unexpected 404.
-- 100% canonicals match URL map.
+- 100% old indexed URLs: 200 or intended 301; zero unexpected 404.
+- 100% canonicals match the URL map.
 - 0 missing meta descriptions on indexable pages.
-- OG/Twitter/JSON-LD parity passes on sampled pages (including address/rating/review fields where source has them).
-- 0 broken internal links/images on crawled set (all Cloudinary URLs 200).
-- `sitemap.xml`, `sitemap-images.xml`, `robots.txt`, `llms.txt`, `llms-full.txt` all 200 and parity-checked.
-- Markdown mirror URLs (`/slug/index.md`) return 200 `text/markdown` for sampled pages.
-- Sitemap contains all canonical indexable URLs; no non-canonical/noindex URLs.
-- HTML/CSS/JS compressed in delivery; build output minified.
-- Lighthouse SEO >= 95 on sampled pages (or >= baseline).
+- OG/Twitter/JSON-LD parity passes on samples.
+- 0 broken internal links/images on crawled set; all Cloudinary URLs return 200.
+- Sitemaps, robots, llms, .well-known and sampled Markdown mirrors return expected status/content type.
+- Sitemap contains all canonical indexable URLs and no noindex URLs.
+- HTML/CSS/JS compression and immutable asset caching pass.
+- Lighthouse SEO >= 95 on sampled pages or >= baseline.
+- GSC top-20 manual QA is complete once the export is supplied.
 
 **Exit criteria**
-- Audit report signed off: `migration/parity-report.md` with all checks green.
+- Audit report signed off with all technical checks green. GSC-specific completion is explicitly noted if the export remains unavailable.
 
-**Rollback:** stop; fix on preview only.
-
+**Rollback:** stop; fix on preview only. No production changes.
 ## Stage 7 — Production deploy & cutover
 **Goal:** switch traffic safely.
 
@@ -359,6 +345,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [ ] Domain cutover executed (www/apex as planned).
 - [ ] Sitemaps submitted to GSC/Bing.
 - [ ] `migration/cutover-log.md` recorded (time, DNS change, checks, rollback owner).
+- [ ] Production dependency security audit in `migration/security-dependency-audit.md` remediated or explicitly risk-accepted; no unreviewed high-severity findings.
 
 **Actions**
 1. Confirm deployment target and account:

@@ -1,4 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
+import { env } from "cloudflare:workers";
 import { decodeSlug, getEmDashEntry } from "emdash";
 import legacyRedirects from "../migration/redirects-source.txt?raw";
 
@@ -205,6 +206,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
   const headers = new Headers(response.headers);
   appendVaryAccept(headers);
+  const runtimeEnv = env as unknown as { EMDASH_SITE_URL?: string };
+  const isPreview =
+    typeof runtimeEnv.EMDASH_SITE_URL === "string" &&
+    runtimeEnv.EMDASH_SITE_URL.length > 0;
+  if (isPreview) headers.set("X-Robots-Tag", "noindex, nofollow");
 
   const contentType = headers.get("content-type") ?? "";
   if (contentType.toLowerCase().includes("text/html")) {

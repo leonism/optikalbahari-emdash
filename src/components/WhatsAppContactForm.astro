@@ -1,0 +1,75 @@
+<section class="contact-form" aria-labelledby="whatsapp-contact-heading">
+  <h2 id="whatsapp-contact-heading">Kirim Pesan via WhatsApp</h2>
+  <form id="whatsapp-contact-form">
+    <label for="wa-name">Nama Lengkap</label>
+    <input id="wa-name" name="name" type="text" autocomplete="name" required />
+
+    <label for="wa-needs">Kebutuhan Pelayanan</label>
+    <select id="wa-needs" name="needs" required>
+      <option value="" disabled selected>Pilih salah satu...</option>
+      <option value="Tanya Kacamata">Tanya Frame Kacamata</option>
+      <option value="Ganti Lensa">Ganti Lensa / Resep</option>
+      <option value="Periksa Mata">Jadwal Periksa Mata</option>
+      <option value="Lainnya">Lainnya</option>
+    </select>
+
+    <label for="wa-message">Detail Pesan / Pertanyaan</label>
+    <textarea id="wa-message" name="message" rows="5" required></textarea>
+
+    <button type="submit">Kirim via WhatsApp</button>
+  </form>
+</section>
+
+<script lang="ts">
+  const form = document.querySelector<HTMLFormElement>("#whatsapp-contact-form");
+  form?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    if (!form.reportValidity()) return;
+    const data = new FormData(form);
+    const name = String(data.get("name") || "").trim();
+    const needs = String(data.get("needs") || "").trim();
+    const message = String(data.get("message") || "").trim();
+    const text = "Halo Optikal Bahari, saya " + name + ".\n\nSaya ingin: " + needs + "\n\nDetail:\n" + message;
+    const url = "https://wa.me/6281932235445?text=" + encodeURIComponent(text);
+    window.open(url, "_blank", "noopener,noreferrer");
+  });
+</script>
+
+<style>
+  .contact-form {
+    margin-block: 2rem;
+    padding: clamp(1.25rem, 4vw, 2rem);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface);
+  }
+  .contact-form form { display: grid; gap: .75rem; }
+  .contact-form label { font-weight: 600; }
+  .contact-form input, .contact-form select, .contact-form textarea {
+    width: 100%;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius);
+    padding: .75rem;
+    color: var(--color-text);
+    background: var(--color-bg);
+    font: inherit;
+  }
+  .contact-form button {
+    justify-self: start;
+    border: 0;
+    border-radius: var(--radius-full);
+    padding: .85rem 1.4rem;
+    color: var(--color-on-brand);
+    background: var(--color-brand);
+    font: inherit;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .contact-form button:focus-visible,
+  .contact-form input:focus-visible,
+  .contact-form select:focus-visible,
+  .contact-form textarea:focus-visible {
+    outline: 3px solid var(--color-brand-ring);
+    outline-offset: 2px;
+  }
+</style>
