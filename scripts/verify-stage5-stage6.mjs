@@ -42,6 +42,8 @@ assert.ok(reviewSchema.fields.some(f=>f.slug==="excluded_from_display"&&f.type==
 assert.ok(reviewSchema.fields.some(f=>f.slug==="review_photos"&&f.type==="json"));
 assert.match(auditor,/CF_ACCESS_CLIENT_SECRET/,"Stage 6 crawler must authenticate through Access service token");
 assert.match(auditor,/sitemapMissing/,"Stage 6 crawler must compare sitemap coverage");
+assert.match(auditor,/mappings\.length!==108/,"Stage 6 audit must cover all 108 URL mappings");
+assert.match(auditor,/destinationByOldUrl/,"Sitemap parity must compare canonical destinations for the 97 content records");
 assert.match(auditor,/brokenCount/,"Stage 6 crawler must report broken links/images");
 assert.match(offlineAuditor,/canonicalPathChanges/,"Offline Stage 6 audit must compare canonical paths");
 assert.ok(pkg.scripts["migration:prepare"],"migration:prepare script is missing");
