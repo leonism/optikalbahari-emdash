@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import { access, readFile } from "node:fs/promises";
+
+const read = (path) => readFile(path, "utf8");
+const mustExist = async (path) => access(path);
+
+const sourceRedirects = await read("migration/redirects-source.txt");
+const publicRedirects = await read("public/_redirects");
+assert.equal(
+  publicRedirects,
+  sourceRedirects,
+  "public/_redirects must remain byte-identical to the legacy source snapshot",
+);
+
+const headers = await read("public/_headers");
+assert.match(headers, /Cache-Control: public, max-age=0, must-revalidate/);
+assert.match(headers, /Cache-Control: public, max-age=31536000, immutable/);
+assert.match(headers, /Content-Type: application\/json/);
+assert.match(headers, /Content-Type: application\/linkset\+json/);
+
+const rules = sourceRedirects
+  .split(/\r?\n/)
+  .map((line) => line.trim())
+  .filter((line) => line && !line.startsWith("#"))
+  .map((line) => line.split(/\s+/));
+
+function destinationFor(pathname) {
+  for (const [source, destination] of rules) {
+    const wildcard = source.indexOf("*");
+    if (wildcard === -1 && source === pathname) return destination;
+    if (wildcard === -1) continue;
+
+    const prefix = source.slice(0, wildcard);
+    const suffix = source.slice(wildcard + 1);
+    if (pathname.startsWith(prefix) && pathname.endsWith(suffix)) {
+      const remainder = pathname.slice(
+        prefix.length,
+        suffix ? pathname.length - suffix.length : undefined,
+      );
+      return destination.replace(":splat", remainder);
+    }
+  }
+  return null;
+}
+
+assert.equal(
+  destinationFor("/jenis-tipe-lensa-kacamata-terbaik"),
+  "/jenis-tipe-lensa-kacamata-terbaik/",
+);
+assert.equal(
+  destinationFor("/optik-mata-terdekat"),
+  "/kenapa-optikal-bahari/",
+);
+assert.equal(
+  destinationFor("/posts/posts/page/2/index.html"),
+  "/posts/",
+);
+assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
+
+const requiredFiles = [
+  "public/_redirects",
+  "public/_headers",
+  "public/CNAME",
+  "public/favicon.ico",
+  "public/google0c190acaa31b5633.html",
+  "public/google4916a5a4d16ee0e6.html",
+  "public/llms.txt",
+  "public/llms-full.txt",
+  "public/robots.txt",
+  "public/.well-known/agent-card.json",
+  "public/.well-known/agent-skills/index.json",
+  "public/.well-known/agent-skills/index.schema.json",
+  "public/.well-known/api-catalog",
+  "public/.well-known/http-message-signatures-directory",
+  "public/.well-known/mcp/server-card.json",
+  "public/.well-known/oauth-protected-resource",
+];
+
+for (const file of requiredFiles) await mustExist(file);
+
+console.log(
+  \`Stage 4 parity checks passed: \${rules.length} legacy redirect rules and \${requiredFiles.length} static parity files verified.\`,
+);
