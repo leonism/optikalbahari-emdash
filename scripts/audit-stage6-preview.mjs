@@ -21,7 +21,7 @@ function extract(html){
  const jsonld=[...html.matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1].trim());
  return {title,description:meta(html,"description","name"),canonical,og_title:meta(html,"og:title","property"),og_description:meta(html,"og:description","property"),og_image:meta(html,"og:image","property"),h1,alts,linkTitles,jsonld};
 }
-async function request(url,method="GET"){try{return await fetch(url,{method,redirect:"manual",headers});}catch(e){return {status:0,headers:new Headers(),url,statusText:String(e)};}}
+async function request(url,method="GET"){try{const sameOrigin=new URL(url,base).origin===new URL(base).origin;const requestHeaders=sameOrigin?headers:{"Accept-Encoding":"br, gzip"};return await fetch(url,{method,redirect:"manual",headers:requestHeaders});}catch(e){return {status:0,headers:new Headers(),url,statusText:String(e)};}}
 async function check(url){let r=await request(url,"HEAD");if(r.status===405||r.status===403)r=await request(url);return r;}
 async function pool(items,n,fn){const out=new Array(items.length);let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(true){const x=i++;if(x>=items.length)return;out[x]=await fn(items[x]);}}));return out;}
 const [mapText,baseText,inventoryText]=await Promise.all([readFile(path.join(root,"migration/url-map.csv"),"utf8"),readFile(path.join(root,"migration/baseline-live.json"),"utf8"),readFile(path.join(root,"migration/inventory.csv"),"utf8")]);
