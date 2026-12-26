@@ -257,7 +257,7 @@ async function main() {
   await fs.writeFile(path.join(outDir, "import-plan.json"), JSON.stringify({ summary, records: plan, reviews: reviewPlan, failures }, null, 2) + "\n");
   const contentMap = {};
   if (apply && failures.length === 0) {
-    // Create missing taxonomy terms first. Existing terms are preserved.
+    // Create the hidden review collection and any missing fields before importing its records.\n    await ensureReviewsCollection();\n    // Create missing taxonomy terms first. Existing terms are preserved.
     const termIds = { category: new Map(), tag: new Map() };
     for (const taxonomyName of ["category", "tag"]) {
       const listed = await api("GET", `/_emdash/api/taxonomies/${taxonomyName}/terms?limit=100`);
@@ -275,7 +275,7 @@ async function main() {
       const list = await api("GET", `/_emdash/api/content/${collection}?limit=100`);
       const items = list.items || list.entries || list.content || [];
       const index = new Map(items.map(item => [item.data?.legacy_path || item.legacy_path || item.slug, item]));
-      for (const record of plan.filter(p => p.collection === collection)) {
+      for (const record of collectionRecords) {
         const existing = index.get(record.oldUrl) || index.get(record.slug);
         let item;
         if (existing?.id) {
