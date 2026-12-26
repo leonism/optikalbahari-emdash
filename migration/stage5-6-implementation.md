@@ -9,7 +9,7 @@ The migration pipeline is split into a deterministic plan and an explicitly auth
 - Clone the legacy source repository beside this repository, or set `SOURCE_DIR` to its local checkout.
 - Confirm `migration/inventory.csv` source paths resolve. Some historical inventory paths may contain leading whitespace; the importer trims paths but the source inventory should still be checked against the checkout.
 - Ensure the preview EmDash site has completed first-run setup and its schema is seeded.
-- Create a narrowly scoped EmDash Editor/Admin personal access token with content and taxonomy read/write/publish permissions. Never store it in Git.
+- Create a narrowly scoped EmDash Admin personal access token with content read/write/publish, taxonomy read/write, and `schema:manage` permissions (the importer provisions the hidden reviews collection and fields). Never store it in Git.
 - Keep the target URL on the isolated preview Worker, never production.
 
 ### Safe workflow
@@ -27,7 +27,7 @@ The migration pipeline is split into a deterministic plan and an explicitly auth
 - The source uses Liquid includes, HTML card wrappers, and a Cloudinary Jekyll filter. The importer converts the known Cloudinary card-image include and removes known home-card includes. Known source patterns are converted to static internal links, inventory-backed category links, or removed presentation placeholders. Any remaining Liquid expression is a hard preflight failure, not silently imported. The 97-record CI dry-run now passes with zero unresolved Liquid tokens.
 - The generated Cloudinary URL convention must be checked against live image responses before import.
 - The importer preserves the source date in `published_at_override`. It does not attempt to forge EmDash system timestamps. Publication dates must be reconciled through a supported EmDash workflow before the date-parity gate is signed off.
-- The source review JSON is normalized into `migration/reviews-import.json`; no dedicated reviews collection has been added yet. Reviews must not be dropped or fabricated. Their final model and rendering parity remain a Stage 5 review-data decision.
+- The source review JSON is normalized into `migration/reviews-import.json`, with a hidden `reviews` collection schema in `migration/reviews-collection-schema.json`. The importer creates any missing schema fields, imports all review records idempotently, and the `testimoni` route renders 12 records per page with source links and owner responses. Preview import and rendering verification are still required.
 - The GSC export remains missing. It is not safe to claim top-URL coverage until the real Search Console export is supplied.
 
 ## Stage 6: preview parity audit
