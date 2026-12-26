@@ -195,10 +195,11 @@ async function main(){
     {source:"body image alt",target:"Portable Text image alt",notes:"Preserved in Markdown image syntax"},
     {source:"anchor title",target:"Portable Text link annotation title",notes:"Preserved in Markdown link title syntax"}
   ],["source","target","notes"]));
-  await writeFile(path.join(outputDir,"cloudinary-url-map.csv"),toCsv(images.filter(x=>x.kind==="featured"),["sourcePath","url","kind","status"]));
+  await writeFile(path.join(outputDir,"cloudinary-url-map.csv"),toCsv(images,["sourcePath","url","kind","status"]));
   await writeFile(path.join(outputDir,"image-check.csv"),toCsv(images,["sourcePath","url","kind","status"]));
   if(apply){
-    if(blocked.length||failures.length)throw Error("Refusing import: resolve "+blocked.length+" blocked entries and "+failures.length+" source errors first.");
+    if(!flag("--check-images"))throw Error("Staging apply requires --check-images so every referenced Cloudinary URL is verified first.");
+    if(blocked.length||failures.length||brokenImages.length)throw Error("Refusing import: resolve "+blocked.length+" blocked entries, "+failures.length+" source errors, and "+brokenImages.length+" broken images first.");
     for(const [taxonomy,terms] of Object.entries(taxonomyPlan)){
       const listed=json(cli(["taxonomy","terms",taxonomy,"--url",targetUrl,"--json"]));
       const current=Array.isArray(listed)?listed:(listed?.terms||listed?.items||listed?.data);
