@@ -62,6 +62,10 @@ assert.match(dbMigrator,/--take-over-lock/,"Database migration must use EmDash's
 assert.match(dbMigrator,/--expected-target-fingerprint/,"Database migration must pin the reviewed target fingerprint");
 assert.match(dbMigrator,/unknownApplied/,"Database migration must fail closed on unknown migrations");
 assert.match(dbMigrator,/database-migration-report\.json/,"Database migration must preserve a verification report");
+const postDeploy=read("scripts/preview-postdeploy.mjs");
+assert.match(postDeploy,/RUN_STAGING_IMPORT/,"Content imports must remain explicitly gated");
+assert.match(postDeploy,/migration:audit/,"Live parity audit must run after staging import");
+assert.match(postDeploy,/optikalbahari-emdash-preview/,"Post-deploy actions must reject non-preview URLs");
 const gscRows=gscText.split(/\r?\n/).filter(x=>x.trim()&&!x.startsWith("#")&&!x.startsWith("url,"));
 console.log(JSON.stringify({posts,pages,urlMappings:urls.length,reviewCount:summary.reviewCount,gscExportRows:gscRows.length,checks:"passed"},null,2));
 
