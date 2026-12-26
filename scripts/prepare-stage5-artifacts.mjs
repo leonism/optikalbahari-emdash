@@ -22,7 +22,7 @@ const report={
  failed:plan.summary.failedCount,
  unresolvedLiquid:plan.summary.unresolvedLiquidCount,
  posts:plan.summary.collections.posts,
- pages:plan.summary.collections.pages,
+ pages:plan.summary.collections.pages, reviews:plan.summary.reviewCount,
  taxonomyTerms:plan.summary.taxonomyTerms,
  idempotencyKey:"legacy_path",
  writeMode:"No remote writes performed by this artifact-preparation step.",
