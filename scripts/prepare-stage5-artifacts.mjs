@@ -12,7 +12,7 @@ const csv=(rows,cols)=>[cols.join(","),...rows.map(r=>cols.map(c=>{const s=Strin
 const seo=records.map(r=>({source:r.source,collection:r.collection,slug:r.slug,legacy_path:r.oldUrl,seo_title:r.data.title,seo_description:r.data.seo_description,seo_keywords:r.data.seo_keywords,og_title:r.data.og_title||r.data.title,og_description:r.data.og_description||r.data.seo_description,og_image:r.data.og_image?.src||"",twitter_title:r.data.twitter_title||r.data.title,twitter_description:r.data.twitter_description||r.data.seo_description,lang:r.data.lang,featured_image_alt:r.data.featured_image?.alt||""}));
 await fs.writeFile(path.join(root,"migration/seo-field-map.csv"),csv(seo,Object.keys(seo[0]||{source:""})));
 const images=[];
-for(const r of records){const url=(r.data.content.match(/!\[[^\]]*\]\((https?:\/\/[^)]+)\)/)||[])[1]||"";if(url)images.push({source:r.source,legacy_path:r.oldUrl,url,expected_unchanged:"no",status:"not_checked",note:"Generated from Jekyll background field; verify Cloudinary public ID and transformation before import."});}
+for(const r of records){for(const match of r.data.content.matchAll(/!\[[^\]]*\]\((https?:\/\/[^)]+)\)/g)){const url=match[1];if(url)images.push({source:r.source,legacy_path:r.oldUrl,url,expected_unchanged:"no",status:"not_checked",note:"Generated from Jekyll background or Cloudinary include; verify public ID and transformation before import."});}}
 await fs.writeFile(path.join(root,"migration/cloudinary-url-map.csv"),csv(images,Object.keys(images[0]||{source:""})));
 await fs.writeFile(path.join(root,"migration/image-check.csv"),csv(images.map(x=>({url:x.url,status:x.status,source:x.source,note:x.note})),["url","status","source","note"]));
 const report={
