@@ -61,3 +61,10 @@ The crawler checks every URL-map row, metadata/canonicals, redirect destinations
 - No production Worker, D1, R2, KV, DNS, custom domain, or production content is touched.
 - No account-wide Cloudflare Access policy is changed.
 - If a conversion is ambiguous or loses an interactive component, block that item and implement a dedicated Astro component before proceeding.
+
+
+## CI deployment corrections (2026-12-26)
+
+- Preview Worker builds must use the Stage 4 preview configuration that omits the `EMDASH_ROOMS` Durable Object binding and `EmDashRoom` export. The local development/admin server remains independent and may still use its normal local runtime behavior.
+- The Cloudflare preview build for this branch now completes successfully with that configuration. The Stage 5 source preflight and Stage 4 validation workflow also pass.
+- The Cloudflare production Worker Build integration's PR-preview authentication reference was refreshed to an active Workers Builds token. The production trigger remains restricted to `main`; its deploy command and production Worker resources are unchanged.
