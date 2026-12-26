@@ -18,8 +18,10 @@
     "dev:cf": "DEPLOY_TARGET=cloudflare astro dev",
     "migration:prepare": "node scripts/import-jekyll-to-emdash.mjs",
     "migration:audit": "node scripts/audit-stage6-preview.mjs",
-    "migration:verify": "node --check scripts/import-jekyll-to-emdash.mjs && node --check scripts/audit-stage6-preview.mjs && node --check scripts/audit-stage6-offline.mjs && node scripts/verify-stage5-stage6.mjs",
-    "migration:audit:offline": "node scripts/audit-stage6-offline.mjs"
+    "migration:verify": "node --check scripts/import-jekyll-to-emdash.mjs && node --check scripts/import-reviews-to-emdash.mjs && node --check scripts/audit-stage6-preview.mjs && node --check scripts/audit-stage6-offline.mjs && node scripts/verify-stage5-stage6.mjs",
+    "migration:audit:offline": "node scripts/audit-stage6-offline.mjs",
+    "migration:reviews": "node scripts/import-reviews-to-emdash.mjs",
+    "migration:staging": "npm run migration:prepare -- --source ../optikalbahari --check-images --apply --confirm-staging && npm run migration:reviews -- --apply --confirm-staging"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.0",
