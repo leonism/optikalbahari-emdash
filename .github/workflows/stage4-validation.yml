@@ -47,6 +47,7 @@ jobs:
           node --check scripts/import-jekyll-to-emdash.mjs
           node --check scripts/prepare-stage5-artifacts.mjs
           node --check scripts/audit-stage6-preview.mjs
+          node -e "JSON.parse(require('node:fs').readFileSync('migration/reviews-collection-schema.json', 'utf8'))"
 
       - name: Verify redirects and static parity
         run: node scripts/verify-stage4-parity.mjs
