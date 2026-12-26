@@ -19,7 +19,7 @@ Generated files are written to migration/stage5-output/:
 - seo-diff-sample.csv: source baseline metadata compared with the expected imported SEO fields.
 - cloudinary-url-map.csv: featured image URL mapping.
 - image-check.csv: all featured/body images awaiting HTTP checks.
-- reviews-import.json: all source review records with legacy display exclusions represented explicitly.
+- reviews-import.json: all source review records with legacy display exclusions represented explicitly, plus source languages, reviewer metadata and review-photo URLs.
 - taxonomy-plan.json: category/tag terms derived from the frozen post inventory.
 
 The GitHub Actions workflow .github/workflows/stage5-preflight.yml runs this dry-run against a read-only checkout of the source repository and retains the output as a 14-day CI artifact. It does not authenticate to EmDash or write content.
@@ -28,19 +28,20 @@ The GitHub Actions workflow .github/workflows/stage5-preflight.yml runs this dry
 
 Only after the preflight artifact has zero blocked entries and zero source failures, set:
 
-    export EMDASH_URL="https://<staging-preview-host>.workers.dev"
-    export EMDASH_TOKEN="<scoped-staging-token>"
-    # If Cloudflare Access protects the preview:
-    export EMDASH_HEADERS="CF-Access-Client-Id: <id>
-    CF-Access-Client-Secret: <secret>"
+    export EMDASH_URL="https://optikalbahari-emdash-preview.gerryleonugroho.workers.dev"
+    export EMDASH_TOKEN="<scoped-staging-api-token>"
+    export CF_ACCESS_CLIENT_ID="<preview-service-token-client-id>"
+    export CF_ACCESS_CLIENT_SECRET="<preview-service-token-client-secret>"
+
+The token values must be stored in the Cloudflare preview Build trigger's secret environment variables. Do not paste them into chat, commit them, or put them in command arguments. The importer converts the Access variables to the EmDash CLI's required header format automatically.
 
 Then run:
 
-    npm run migration:prepare -- --source ../optikalbahari --url "$EMDASH_URL" --check-images --apply --confirm-staging
+    npm run migration:staging
 
-The script refuses production/custom domains, requires both explicit flags, creates missing taxonomy terms, reads existing entries before writing, skips unchanged content, and uses EmDash revision tokens for updates. It refuses the content apply if any conversion blockers or source failures remain. Never put tokens in command arguments or commit them.
+The staging command runs the content importer first, then imports the 515 Google reviews and assigns the Optikal Bahari editorial byline to all 97 imported pages/posts. The content importer refuses production/custom domains, requires both explicit flags, creates missing taxonomy terms, reads existing entries before writing, skips unchanged content, and uses EmDash revision tokens for updates. It refuses content apply if any conversion blockers or source failures remain.
 
-Reviews are retained as a full source snapshot. The legacy two-ID exclusion is marked in excludedFromDisplay, rather than deleting review records or changing the historical aggregate rating.
+The reviews importer creates or verifies the hidden, non-routable reviews collection, upserts reviews by stable legacy path, publishes displayable reviews, keeps the legacy two-ID exclusions as drafts, verifies all 515 source IDs, and records results in reviews-import-report.json. It also creates the guest Optikal Bahari byline if the seed did not create it, then assigns it without overwriting existing byline credits. Both importers are idempotent and additive; neither drops or truncates staging data.
 
 ## Stage 6: authenticated parity audit
 
