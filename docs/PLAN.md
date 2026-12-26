@@ -235,16 +235,18 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 5. Preserve Cloudflare edge compression for text responses and immutable caching for fingerprinted assets. Keep `public/_headers` and `public/_redirects` for static assets, but apply matching legacy redirects and the old HTML security-header policy in Astro middleware because Workers static-asset rules do not apply to Worker-generated SSR responses. Preserve Markdown content negotiation for existing EmDash mirrors.
 
 **Validation**
-- `npm run build` emits `_redirects`, `_headers`, verification files in output.
+- `npm run typecheck` passes and `npm run build:cf` emits the Cloudflare Worker/static-asset output, including `_redirects`, `_headers`, and verification files.
 - `node scripts/verify-stage4-parity.mjs` passes: redirect source/public parity, representative exact/wildcard rules, required static files, and static header policies.
-- Redirect test harness: every old redirect source returns expected 301/308 and destination, including SSR requests handled by Astro middleware.
+- Redirect source and deployed static file remain byte-identical; representative exact and wildcard rules are checked by the parity script, while the same source snapshot drives SSR redirects in Astro middleware.
 - Headers test on preview: HTML cache `max-age=0/must-revalidate` (or chosen), static assets immutable, `.well-known` content-type.
 - `llms.txt` and `llms-full.txt` reachable on preview.
 - Compression check: HTML/CSS/JS responses compressed (`br`/`gzip`); no accidental no-transform on text assets.
 - `curl` Google verification file exact match.
 
 **Exit criteria**
-- C7 passes (diff old vs new redirect rules shows only documented additions).
+- C7 passes (source and target redirect files remain identical; SSR middleware applies the same rules).
+- Typecheck and Cloudflare build pass in GitHub Actions.
+- A deployed Worker preview confirms SSR redirects, security/cache headers, Markdown content negotiation, and compressed HTML/CSS/JS delivery. Until preview evidence is recorded, Stage 4 remains open.
 
 **Rollback:** restore prior `_redirects/_headers` commit.
 
@@ -431,7 +433,7 @@ Confirmed decisions:
 - EmDash Worker name: `optikalbahari-emdash` (already deployed on `workers.dev`; preserve this exact name). `optikalbahari-emdashcms` is the D1/R2 resource naming prefix, not the deployed Worker name.
 - Domain: use existing `www.optikalbahari.com` as primary; apex `optikalbahari.com` redirect (use existing Cloudflare zone/DNS).
 - D1/R2: created via Cloudflare MCP (see `migration/deploy-record.md`).
-- CI auth: `CLOUDFLARE_API_TOKEN` NOT created by agent (secret). Create manually; document id/name/scope/location only in `migration/deploy-record.md`.
+- Local deploy auth: Cloudflare CLI login has not been confirmed in the agent shell. Use `cf auth login` for an interactive local deploy. For future GitHub Actions deployment, create a narrowly scoped Cloudflare API token and store it only as a repository secret; never commit the token.
 - Plan/limits: **Free plan for trial now**. Do not enable paid-only `LOADER`/high `cpuMs`; expect site import/export limits on Free (10ms CPU) — use staged/small imports or run on paid later if needed.
 
 Known from repo / Cloudflare API (current):
@@ -455,7 +457,7 @@ Recorded / still pending:
 - [x] D1 prod: `optikalbahari-emdashcms` (`f113a341-19e1-4548-9661-8f06141d6199`, APAC).
 - [x] R2 prod: `optikalbahari-emdashcms-media` (APAC, default jurisdiction).
 - [ ] Staging worker/project/DB/bucket (optional).
-- [ ] `CLOUDFLARE_API_TOKEN` created manually; token id/name/scope/location documented (secret value stored in secret manager/CI, not repo).
+- [ ] Cloudflare deployment credential configured for the chosen operator path (interactive `cf auth login` locally, or a narrowly scoped API token in CI secrets); never store secret values in the repository.
 - [ ] Secrets/env set: EmDash session/encryption/auth secrets, admin bootstrap, site public URL `https://www.optikalbahari.com`, importer token, analytics/Cloudinary keys as needed.
 - [ ] DNS/domain mapping confirmed in existing zone (www primary, apex redirect).
 
