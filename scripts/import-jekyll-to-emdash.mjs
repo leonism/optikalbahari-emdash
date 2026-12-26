@@ -139,8 +139,12 @@ function sameData(existing,wanted){const data=existing?.data||existing||{};retur
 async function main(){
   if(apply){
     if(!confirm)throw Error("Remote writes require --apply --confirm-staging.");
-    if(!/^https:\/\/[a-z0-9-]+-preview\.[a-z0-9-]+\.workers\.dev$/i.test(targetUrl))throw Error("Only the isolated Workers Preview URL is allowed. Production/custom domains are refused.");
-    if(!process.env.EMDASH_TOKEN&&!process.env.EMDASH_HEADERS)throw Error("Set EMDASH_TOKEN or EMDASH_HEADERS in the environment.");
+    const targetHost=new URL(targetUrl).hostname.toLowerCase();
+    if(!/^(?:[a-z0-9-]+-)?optikalbahari-emdash-preview\.gerryleonugroho\.workers\.dev$/i.test(targetHost))throw Error("Only the isolated Optikal Bahari preview Worker is allowed. Production/custom domains are refused.");
+    if(!process.env.EMDASH_TOKEN)throw Error("Set EMDASH_TOKEN in the staging secret manager; EMDASH_HEADERS only authenticates the Access proxy.");
+    if(!process.env.EMDASH_HEADERS&&process.env.CF_ACCESS_CLIENT_ID&&process.env.CF_ACCESS_CLIENT_SECRET){
+      process.env.EMDASH_HEADERS="CF-Access-Client-Id: "+process.env.CF_ACCESS_CLIENT_ID+"\\nCF-Access-Client-Secret: "+process.env.CF_ACCESS_CLIENT_SECRET;
+    }
   }
   const [invText,configText,reviewsText,seedText,baselineText]=await Promise.all([
     readFile(path.join(ROOT,"migration/inventory.csv"),"utf8"),
