@@ -82,7 +82,7 @@ function convertBody(body, inventory) {
     const src = attrs.match(/\bsrc=['"]([^'"]+)['"]/i)?.[1];
     const alt = attrs.match(/\balt=['"]([^'"]*)['"]/i)?.[1] || "";
     const url = cloudinaryUrl(src);
-    return url ? `![${alt.replace(/\\]/g, "")}](${url})` : "";
+    return url ? `![${alt.replaceAll("]", "")}](${url})` : "";
   });
   html = html.replace(/\{%\s*include\s+home\/home-cards-[^%]+%\}/g, "");
   // Resolve static relative_url filters without changing their original paths.
