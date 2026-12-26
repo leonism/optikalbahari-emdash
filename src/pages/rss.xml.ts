@@ -6,7 +6,9 @@ import { resolveBlogSiteIdentity } from "../utils/site-identity";
 
 export const GET: APIRoute = async ({ site, url }) => {
 	const siteUrl = site ?? new URL(url.origin);
-	const { siteTitle, siteTagline } = resolveBlogSiteIdentity(await getSiteSettings());
+	let settings: any = undefined;
+	try { settings = await getSiteSettings(); } catch (e) { console.error('[rss] getSiteSettings failed', e); }
+	const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings);
 
 	const { entries: posts } = await getEmDashCollection("posts", {
 		orderBy: { published_at: "desc" },

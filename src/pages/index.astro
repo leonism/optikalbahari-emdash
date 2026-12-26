@@ -6,10 +6,25 @@ import { resolveBlogSiteIdentity } from "../utils/site-identity";
 import { SITE, absoluteUrl, orgSchema, websiteSchema, breadcrumbSchema } from "../utils/seo";
 
 const POSTS_PER_PAGE = 4;
-const [{ entries: posts, cacheHint }, settings] = await Promise.all([
-  getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: POSTS_PER_PAGE + 1 }),
-  getSiteSettings(),
-]);
+let posts: any[] = [];
+let cacheHint: any;
+let settings: any = undefined;
+try {
+  const [postsRes, settingsRes] = await Promise.all([
+    getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: POSTS_PER_PAGE + 1 }),
+    getSiteSettings(),
+  ]);
+  posts = postsRes.entries;
+  cacheHint = postsRes.cacheHint;
+  settings = settingsRes;
+} catch (e) {
+  console.error('[home] data load failed', e);
+  try {
+    const postsRes = await getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: POSTS_PER_PAGE + 1 });
+    posts = postsRes.entries;
+    cacheHint = postsRes.cacheHint;
+  } catch {}
+}
 const { siteTitle, siteTagline } = resolveBlogSiteIdentity(settings);
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
 const visiblePosts = posts.slice(0, POSTS_PER_PAGE);
