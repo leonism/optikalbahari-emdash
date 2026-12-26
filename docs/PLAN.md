@@ -480,3 +480,18 @@ Deploy command path (after config aligned):
 - [ ] Stage 6 pass (go/no-go)
 - [ ] Stage 7 cutover
 - [ ] Stage 8 monitor
+
+
+## Stage 5/6 implementation progress (2026-12-26)
+
+Implementation branch: `codex/stage5-6-content-import-parity`.
+
+- Added `scripts/import-jekyll-to-emdash.mjs`: dry-run first, guarded Bearer-token REST writes, legacy-path idempotency key, known Liquid image/home-card handling, category/tag term creation and reconciliation, import/content map and review snapshot generation.
+- Added `scripts/prepare-stage5-artifacts.mjs`: SEO field map, Cloudinary URL map, image-check CSV and artifact summary.
+- Added `scripts/audit-stage6-preview.mjs`: URL crawl, exact/wildcard redirect probes, required endpoint checks, Cloudinary image checks, and parity report generation.
+- Added `migration/stage5-6-implementation.md` with safe execution instructions and explicit outstanding constraints.
+- No remote EmDash content writes have been performed. No production resources were accessed.
+
+**Still blocking Stage 5 exit:** full source checkout dry-run, all Liquid/HTML conversion diagnostics resolved, actual Cloudinary URL verification, preview schema/API contract smoke test, byline author-credit reconciliation through a supported EmDash capability, publication-date parity, and a decision for all 515 Google reviews. The Search Console top-URL export is also still absent.
+
+**Still blocking Stage 6 exit:** authenticated preview crawl, complete URL and redirect audits, 0 broken images/links, metadata/canonical/sitemap parity, responsive/manual QA, Rich Results validation, and top-URL review. Do not mark Stages 5 or 6 complete until these gates pass.
