@@ -456,13 +456,10 @@ async function main() {
 
   const bylineResult = await assignBylineCredits(baseUrl);
 
-  const contentMapPath = path.join(outputDir, "content-map.json");
-  let existingMap = {};
-  try {
-    existingMap = JSON.parse(await readFile(contentMapPath, "utf8"));
-  } catch {}
-  Object.assign(existingMap, contentMap);
-  await writeFile(contentMapPath, JSON.stringify(existingMap, null, 2) + "\n");
+  await writeFile(
+    path.join(outputDir, "reviews-content-map.json"),
+    JSON.stringify(Object.values(contentMap), null, 2) + "\n",
+  );
 
   const report = {
     ...plan,
@@ -478,6 +475,7 @@ async function main() {
     imported: verified.length,
     missingIds: missing.length,
     bylines: bylineResult,
+    contentMapFile: "reviews-content-map.json",
     failed: 0,
     status: "verified",
   };
