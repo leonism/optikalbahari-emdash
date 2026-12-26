@@ -59,3 +59,10 @@ GitHub Actions run for commit `214c2097f307c30ec8117608e60506a3e277f0ad` passed:
 - Typecheck, production build, preview build, all three migration script syntax checks, and Stage 4 parity checks passed.
 
 This does not mean the records are already in EmDash. No API write was made, and all staging gates remain.
+
+
+## CI deployment corrections (2026-12-26)
+
+- Preview Worker builds must use the Stage 4 preview configuration that omits the `EMDASH_ROOMS` Durable Object binding and `EmDashRoom` export. The local development/admin server remains independent and may still use its normal local runtime behavior.
+- The Cloudflare production Worker Build integration's PR-preview authentication reference was refreshed to an active Workers Builds token. The production trigger remains restricted to `main`; its deploy command and production Worker resources are unchanged.
+- The previous preview failure was Cloudflare API error 10061 (Durable Object class not exported by the preview script). The corrected config is committed; the refreshed preview build is being verified separately.
