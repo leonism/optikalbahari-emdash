@@ -171,7 +171,7 @@ async function main(){
     text:r.text||"",translatedText:r.textTranslated||"",publishedAt:r.publishedAtDate||r.publishAt||null,
     ownerResponse:r.responseFromOwnerText||"",ownerResponseAt:r.responseFromOwnerDate||null,
     sourceUrl:r.reviewUrl||"",reviewerUrl:r.reviewerUrl||"",reviewerPhotoUrl:r.reviewerPhotoUrl||"",
-    photos:Array.isArray(r.reviewImageUrls)?r.reviewImageUrls.filter(x=>/^https?:\\/\\//i.test(String(x))):[],
+    photos:Array.isArray(r.reviewImageUrls)?r.reviewImageUrls.filter(x=>/^https?:\/\//i.test(String(x))):[],
     originalLanguage:r.originalLanguage||"",translatedLanguage:r.translatedLanguage||"",
     isLocalGuide:Boolean(r.isLocalGuide),reviewerNumberOfReviews:Math.trunc(Number(r.reviewerNumberOfReviews||0)),
     excludedFromDisplay:excluded.has(r.reviewId)
