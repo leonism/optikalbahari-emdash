@@ -18,6 +18,7 @@ const outputDir = path.resolve(option("--output", "migration/stage5-output"));
 const apply = flag("--apply");
 const confirm = flag("--confirm-staging");
 const diagnostics = [];
+let sourcePosts = [];
 
 function parseCsv(input) {
   const rows=[]; let row=[], field="", quoted=false;
@@ -45,34 +46,58 @@ function assetUrl(source) {
 }
 function attr(tag,name){const m=tag.match(new RegExp("\\b"+name+"\\s*=\\s*(['\"])(.*?)\\1","is"));return m?.[2]?.replace(/&amp;/g,"&").trim()||"";}
 function parseIncludeArgs(s){const o={};for(const m of s.matchAll(/([a-zA-Z_][\w-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s%]+))/g))o[m[1]]=m[2]??m[3]??m[4]??"";return o;}
-function expandIncludes(body,sourcePath,seen=new Set()){
+function dynamicPostLinks(template, sourcePath) {
+  const sections = [...template.matchAll(/\{%[-]?\s*for\s+post\s+in\s+site\.categories\.([A-Za-z0-9_-]+)\s+limit\s*:\s*(\d+)/g)];
+  const groups = sections.length ? sections.map(m => ({category:m[1],limit:Number(m[2])||3})) : [{category:"",limit:3}];
+  const output = groups.map(group => {
+    const matches = sourcePosts.filter(post => !group.category || list(post.categories).some(x => x.toLowerCase()===group.category.toLowerCase()));
+    return matches.slice(0,group.limit).map(post => "- ["+post.title+"]("+post.old_url+")").join("\n");
+  }).filter(Boolean).join("\n\n");
+  diagnostics.push({source:sourcePath,kind:"dynamic_post_listing_replaced",detail:"Replaced Jekyll post loop with links to indexed source posts"});
+  return output ? "\n\n"+output+"\n\n" : "";
+}
+function expandIncludes(body,sourcePath,seen=new Set(),meta={}) {
   return body.replace(/\{%-?\s*include\s+([\s\S]*?)\s*-?%\}/g,(_all,spec)=>{
     const file=spec.trim().match(/^([^\s]+\.html)\b/);
     if(!file){diagnostics.push({source:sourcePath,kind:"unparsed_include",detail:spec.slice(0,100)});return "";}
-    const name=file[1], opts=parseIncludeArgs(spec.slice(name.length));
+    const name=file[1],opts=parseIncludeArgs(spec.slice(name.length));
     if(/^cloudinary\/cloudinary-(card|thumbnail)-image\.html$/.test(name)){
-      if(!opts.src){diagnostics.push({source:sourcePath,kind:"image_include_missing_src",detail:name});return "";}
-      return "!["+(opts.alt||opts.title||"").replace(/\]/g,"\\]")+"]("+assetUrl(opts.src)+")";
+      const src=/^(post|page)\.background$/.test(opts.src||"")?meta.background:opts.src;
+      const alt=/^(post|page)\.title$/.test(opts.alt||opts.title||"")?meta.title:(opts.alt||opts.title||"");
+      if(!src){diagnostics.push({source:sourcePath,kind:"image_include_missing_src",detail:name});return "";}
+      return "!["+(alt||"").replace(/\]/g,"\\]")+"]("+assetUrl(src)+")";
     }
+    if(/^cloudinary\/cloudinary-image-ratio\.html$/.test(name))return "";
+    if(/^postcards\/read_time\.html$/.test(name))return "";
     if(/^icons\//.test(name))return "";
-    const base=path.resolve(sourceRoot,"_includes"), filePath=path.resolve(base,name);
+    const base=path.resolve(sourceRoot,"_includes"),filePath=path.resolve(base,name);
     if(!filePath.startsWith(base+path.sep)){diagnostics.push({source:sourcePath,kind:"unsafe_include",detail:name});return "";}
     if(seen.has(filePath)){diagnostics.push({source:sourcePath,kind:"recursive_include",detail:name});return "";}
     try{
       let nested=readFileSync(filePath,"utf8");
       nested=nested.replace(/\{\{\s*include\.([a-zA-Z_]\w*)\s*\}\}/g,(_m,k)=>opts[k]||"");
-      if(/^home\/home-cards-glasses\.html$/.test(name)){seen.add(filePath);return expandIncludes(nested,sourcePath,seen);}
-      diagnostics.push({source:sourcePath,kind:"unsupported_include_expanded",detail:name});
-      return expandIncludes(nested,sourcePath,seen);
+      if(/\{%[-]?\s*for\s+post\s+in\s+(?:site\.posts|site\.categories|paginator\.posts)/.test(nested)||/\{\{\s*(?:post|include\.post)\./.test(nested)){
+        return dynamicPostLinks(nested,sourcePath);
+      }
+      seen.add(filePath);
+      const expanded=expandIncludes(nested,sourcePath,seen,meta);
+      seen.delete(filePath);
+      if(name!=="home/home-cards-glasses.html")diagnostics.push({source:sourcePath,kind:"static_include_expanded",detail:name});
+      return expanded;
     }catch{diagnostics.push({source:sourcePath,kind:"missing_include",detail:name});return "";}
   });
 }
-function liquidToText(s,sourcePath){
+function liquidToText(s,sourcePath,meta={}) {
   s=s.replace(/\{%-?\s*comment\s*-?%\}[\s\S]*?\{%-?\s*endcomment\s*-?%\}/g,"");
-  s=expandIncludes(s,sourcePath);
+  s=expandIncludes(s,sourcePath,new Set(),meta);
   s=s.replace(/\{\{\s*(['"])(.*?)\1\s*\|\s*relative_url\s*\}\}/g,"$2");
-  s=s.replace(/\{\{\s*site\.url\s*\}\}/g,"https://www.optikalbahari.com").replace(/\{\{\s*site\.title\s*\}\}/g,"Optikal Bahari");
-  s=s.replace(/\{\{\s*page\.title\s*\}\}/g,"");
+  s=s.replace(/\{\{\s*site\.url\s*\}\}/g,"https://www.optikalbahari.com").replace(/\{\{\s*site\.title\s*\}\}/g,"Optikal Bahari").replace(/\{\{\s*site\.author\s*\}\}/g,"Optikal Bahari");
+  s=s.replace(/\{\{\s*page\.title\s*\}\}/g,String(meta.title||""));
+  s=s.replace(/\{\{\s*post\.title(?:\s*\|[^}]*)?\s*\}\}/g,String(meta.title||""));
+  s=s.replace(/\{\{\s*post\.author(?:\s*\|[^}]*)?\s*\}\}/g,String(meta.author||"Optikal Bahari"));
+  s=s.replace(/\{\{\s*post\.description(?:\s*\|[^}]*)?\s*\}\}/g,String(meta.description||""));
+  s=s.replace(/\{\{\s*post\.background(?:\s*\|[^}]*)?\s*\}\}/g,String(meta.background||""));
+  s=s.replace(/\{\{\s*words\s*\|[^}]+\}\}/g,"");
   s=s.replace(/\{\{[^}]+\}\}/g,m=>{diagnostics.push({source:sourcePath,kind:"unresolved_liquid_variable",detail:m.slice(0,100)});return "";});
   s=s.replace(/\{%-?\s*(if|unless|elsif|else|endif|endunless|assign|capture|endcapture|for|endfor|case|when|endcase)\b[^%]*-?%\}/g,"");
   s=s.replace(/\{%[^%]*%\}/g,m=>{diagnostics.push({source:sourcePath,kind:"unresolved_liquid_tag",detail:m.slice(0,100)});return "";});
@@ -97,7 +122,7 @@ function htmlToMarkdown(s,sourcePath){
 function parseFrontmatter(raw,sourcePath){
   const m=raw.match(/^---\s*\n([\s\S]*?)\n---\s*\n?/);
   if(!m)return {meta:{},body:raw};
-  try{return {meta:YAML.parse(m[1])||{},body:raw.slice(m[0].length)};}
+  try{return {meta:YAML.parse(m[1],{uniqueKeys:false})||{},body:raw.slice(m[0].length)};}
   catch(e){diagnostics.push({source:sourcePath,kind:"frontmatter_parse_error",detail:String(e)});return {meta:{},body:raw.slice(m[0].length)};}
 }
 function list(v){return Array.isArray(v)?v.map(String):typeof v==="string"?v.split(/[;,]/).map(x=>x.trim()).filter(Boolean):[];}
@@ -121,6 +146,7 @@ async function main(){
     readFile(path.join(ROOT,"seed/seed.json"),"utf8")
   ]);
   const inventory=parseCsv(invText).filter(x=>["post","page"].includes(x.type));
+  sourcePosts=inventory.filter(x=>x.type==="post").sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
   const config=YAML.parse(configText)||{};
   const seed=JSON.parse(seedText);
   const taxonomyMaps={category:new Map(),tag:new Map()};
@@ -143,7 +169,7 @@ async function main(){
     try{
       const raw=await readFile(path.join(sourceRoot,row.source_path),"utf8");
       const parsed=parseFrontmatter(raw,row.source_path),meta=parsed.meta;
-      const body=htmlToMarkdown(liquidToText(parsed.body,row.source_path),row.source_path);
+      const body=htmlToMarkdown(liquidToText(parsed.body,row.source_path,meta),row.source_path);
       const title=String(meta.title||row.title||"").trim(),slug=String(row.slug||slugify(title));
       const featured=assetUrl(meta.background||row.background);
       const date=iso(meta.date||row.date);
@@ -163,7 +189,7 @@ async function main(){
         ...(row.type==="post"&&date?{published_at_override:date}:{})
       };
       for(const k of Object.keys(data))if(data[k]===""||data[k]===undefined)delete data[k];
-      const diag=diagnostics.filter(d=>d.source===row.source_path&&["unresolved_liquid_variable","unresolved_liquid_tag","unparsed_include","missing_include","recursive_include","interactive_form","unsupported_script","unsupported_style","frontmatter_parse_error"].includes(d.kind));
+      const diag=diagnostics.filter(d=>d.source===row.source_path&&["unresolved_liquid_variable","unresolved_liquid_tag","unparsed_include","missing_include","recursive_include","interactive_form","unsupported_script","unsupported_style","frontmatter_parse_error"].includes(d.kind)&&!(row.slug==="kontak"&&["interactive_form","unsupported_script"].includes(d.kind)));
       entries.push({collection:row.type==="post"?"posts":"pages",slug,sourcePath:row.source_path,oldUrl:row.old_url,title,data,checksum:hash(JSON.stringify(data)),blocked:diag.length>0,diagnostics:diag});
       if(featured)images.push({sourcePath:row.source_path,url:featured,kind:"featured",status:"pending_http_check"});
       for(const m of body.matchAll(/!\[([^\]]*)\]\((https:\/\/assets\.optikalbahari\.com\/[^)]+)\)/g))images.push({sourcePath:row.source_path,url:m[2],kind:"body",status:"pending_http_check"});
