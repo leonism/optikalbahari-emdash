@@ -6,7 +6,7 @@ The importer is safe by default. It performs a local dry-run and writes manifest
 
     npm ci
     npm run migration:verify
-    npm run migration:prepare -- --source ../optikalbahari
+    npm run migration:prepare -- --source ../optikalbahari --check-images
 
 Expected local source checkout: ../optikalbahari, read-only. The target repository supplies the frozen migration/inventory.csv and migration/cloudinary-assets.csv.
 
@@ -34,7 +34,7 @@ Only after the preflight artifact has zero blocked entries and zero source failu
 
 Then run:
 
-    npm run migration:prepare -- --source ../optikalbahari --url "$EMDASH_URL" --apply --confirm-staging
+    npm run migration:prepare -- --source ../optikalbahari --url "$EMDASH_URL" --check-images --apply --confirm-staging
 
 The script refuses production/custom domains, requires both explicit flags, creates missing taxonomy terms, reads existing entries before writing, skips unchanged content, and uses EmDash revision tokens for updates. It refuses the content apply if any conversion blockers or source failures remain. Never put tokens in command arguments or commit them.
 
