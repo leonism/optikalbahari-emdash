@@ -48,6 +48,7 @@ assert.match(auditor,/seo-diff-sample\.csv/,"Stage 6 crawler must generate the p
 assert.match(auditor,/mappings\.length!==108/,"Stage 6 audit must cover all 108 URL mappings");
 assert.match(auditor,/destinationByOldUrl/,"Sitemap parity must compare canonical destinations for the 97 content records");
 assert.match(auditor,/brokenCount/,"Stage 6 crawler must report broken links/images");
+assert.match(auditor,/redirectParity/,"Stage 6 crawler must verify every redirect destination");
 assert.match(offlineAuditor,/canonicalPathChanges/,"Offline Stage 6 audit must compare canonical paths");
 assert.ok(pkg.scripts["migration:prepare"],"migration:prepare script is missing");
 assert.ok(pkg.scripts["migration:audit"],"migration:audit script is missing");
