@@ -297,7 +297,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Preview deployment URL recorded in `migration/stage4-deploy-notes.md`.
 - [x] `scripts/audit-stage6-preview.mjs` created for authenticated URL, redirect, metadata, sitemap, endpoint, internal-link, and image checks.
 - [x] `scripts/audit-stage6-offline.mjs` created to validate source coverage, image checks, SEO field mapping, taxonomy plan, and canonical-path differences without preview credentials.
-- [ ] `migration/stage6-offline-output/offline-parity-report.md` generated and reviewed in CI.
+- [x] `migration/stage6-offline-output/offline-parity-report.md` generated and reviewed in CI. All offline checks passed; 23 legacy canonical-path differences are listed for manual review because the baseline points to other URLs.
 - [ ] `migration/stage6-output/parity-report.md` generated and reviewed.
 - [ ] `migration/stage6-output/url-audit.csv` generated and reviewed.
 - [ ] `migration/stage6-output/redirect-audit.csv` generated and reviewed.
