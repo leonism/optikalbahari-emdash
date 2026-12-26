@@ -107,6 +107,9 @@ if (first.lock) {
       throw new Error("Migration lock ID changed during observation. Refusing automatic takeover.");
     }
     const heldSinceMs = Date.parse(second.lock.heldSince);
+    if (String(heldSinceMs) !== lockId) {
+      throw new Error("Migration lock ID does not match its heldSince timestamp. Refusing automatic takeover.");
+    }
     const heldForMs = Date.now() - heldSinceMs;
     if (!Number.isFinite(heldSinceMs) || heldForMs < 60_000) {
       throw new Error("Migration lock is not yet older than one minute. Refusing automatic takeover.");
