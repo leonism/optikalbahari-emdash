@@ -100,12 +100,13 @@ function acceptsMarkdown(acceptHeader: string | null): boolean {
 }
 
 function markdownSlugFromPath(pathname: string): string | null {
+  if (pathname === "/") return "";
   if (pathname.startsWith("/_emdash/") || pathname.startsWith("/api/")) {
     return null;
   }
 
   let rawSlug: string;
-  if (pathname !== "/" && pathname.endsWith("/")) {
+  if (pathname.endsWith("/")) {
     rawSlug = pathname.slice(1, -1);
   } else if (pathname.endsWith(".html")) {
     rawSlug = pathname.slice(1, -".html".length);
@@ -170,21 +171,25 @@ export const onRequest = defineMiddleware(async (context, next) => {
     acceptsMarkdown(request.headers.get("Accept"))
   ) {
     const slug = markdownSlugFromPath(url.pathname);
-    if (slug) {
+    if (slug !== null) {
       try {
-        let lookup = await getEmDashEntry("pages", slug);
-        if (lookup.error) throw lookup.error;
-
-        if (!lookup.entry) {
-          lookup = await getEmDashEntry("posts", slug);
+        let hasMarkdownRoute = slug === "";
+        if (slug) {
+          let lookup = await getEmDashEntry("pages", slug);
           if (lookup.error) throw lookup.error;
+
+          if (!lookup.entry) {
+            lookup = await getEmDashEntry("posts", slug);
+            if (lookup.error) throw lookup.error;
+          }
+          hasMarkdownRoute = !!lookup.entry;
         }
 
-        if (lookup.entry) {
-          const markdownUrl = new URL(
-            \`/\${encodeURIComponent(slug)}/index.md\${url.search}\`,
-            url,
-          );
+        if (hasMarkdownRoute) {
+          const markdownPath = slug
+            ? "/" + encodeURIComponent(slug) + "/index.md"
+            : "/index.md";
+          const markdownUrl = new URL(markdownPath + url.search, url);
           const rewrittenRequest = new Request(markdownUrl, request);
           rewrittenRequest.headers.set(markdownRewriteHeader, "1");
 
@@ -214,6 +219,9 @@ export const onRequest = defineMiddleware(async (context, next) => {
       "Permissions-Policy",
       "geolocation=(), microphone=(), camera=()",
     );
+    if (!headers.has("Cache-Control")) {
+      headers.set("Cache-Control", "public, max-age=0, must-revalidate");
+    }
     headers.delete("X-Powered-By");
 
     // Keep the public-site CSP away from the EmDash admin application.
