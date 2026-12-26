@@ -34,5 +34,11 @@ jobs:
       - name: Build isolated Cloudflare preview output
         run: npm run build:cf:preview
 
+      - name: Syntax-check migration tooling
+        run: |
+          node --check scripts/import-jekyll-to-emdash.mjs
+          node --check scripts/prepare-stage5-artifacts.mjs
+          node --check scripts/audit-stage6-preview.mjs
+
       - name: Verify redirects and static parity
         run: node scripts/verify-stage4-parity.mjs
