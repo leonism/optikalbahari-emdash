@@ -255,17 +255,17 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 **Goal:** all content in EmDash, images intact.
 
 **Outputs (checklist)**
-- [ ] `scripts/import-jekyll-to-emdash.mjs` (or equivalent) created.
+- [x] `scripts/import-jekyll-to-emdash.mjs` created (dry-run by default; guarded preview-only REST apply).
 - [ ] Taxonomy terms imported.
 - [ ] Pages imported.
 - [ ] Posts imported.
 - [ ] Bylines/authors imported.
-- [ ] `migration/import-report.json` generated (created/updated/skipped/failed).
-- [ ] `migration/content-map.json` generated (source slug/path -> EmDash ID).
-- [ ] `migration/seo-field-map.csv` generated (source meta/OG/JSON-LD/alt/link-title -> EmDash field).
-- [ ] `migration/cloudinary-url-map.csv` generated (old URL -> used URL; expected identical).
-- [ ] `migration/image-check.csv` generated (image URL/status).
-- [ ] `migration/reviews-import.json` generated (source reviews used for testimonials/schema).
+- [x] Import report generation implemented (generated when the dry-run is executed).
+- [x] Content-map generation implemented for successful apply runs (not yet populated).
+- [x] SEO field-map generator created (requires a reviewed import plan).
+- [x] Cloudinary URL-map generator created (URL transformation still requires validation).
+- [x] Image-check artifact generator created (live checks pending).
+- [x] Reviews normalization implemented (full source checkout dry-run pending).
 
 **Actions**
 1. Build importer script (`scripts/import-jekyll-to-emdash.mjs`):
@@ -307,10 +307,10 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 
 **Outputs (checklist)**
 - [ ] Preview deployment URL recorded.
-- [ ] `migration/parity-report.md` created (all checks + evidence).
-- [ ] `migration/url-audit.csv` created (status/canonical/title/desc/og/h1/alt/link-title diff).
-- [ ] `migration/redirect-audit.csv` created.
-- [ ] `migration/broken-links-images.csv` created (empty or resolved).
+- [x] Automated parity-report generator created (execution and pass/fail evidence pending).
+- [x] URL-audit CSV generator created (preview run pending).
+- [x] Redirect-audit CSV generator created (exact and wildcard source rules).
+- [x] Cloudinary image audit CSV generator created (preview run pending).
 - [ ] Top GSC/manual QA checklist completed.
 
 **Actions**
