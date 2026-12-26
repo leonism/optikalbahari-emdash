@@ -164,9 +164,12 @@ async function main(){
   const reviews=JSON.parse(reviewsText).map(r=>({
     id:r.reviewId||hash(JSON.stringify(r)).slice(0,24),source:r.reviewOrigin||"Google",
     author:r.name||"Google reviewer",rating:Number(r.stars??r.rating??0)||null,
-    text:r.text||"",translatedText:r.textTranslated||"",publishedAt:r.publishedAtDate||null,
+    text:r.text||"",translatedText:r.textTranslated||"",publishedAt:r.publishedAtDate||r.publishAt||null,
     ownerResponse:r.responseFromOwnerText||"",ownerResponseAt:r.responseFromOwnerDate||null,
     sourceUrl:r.reviewUrl||"",reviewerUrl:r.reviewerUrl||"",reviewerPhotoUrl:r.reviewerPhotoUrl||"",
+    photos:Array.isArray(r.reviewImageUrls)?r.reviewImageUrls.filter(x=>/^https?:\\/\\//i.test(String(x))):[],
+    originalLanguage:r.originalLanguage||"",translatedLanguage:r.translatedLanguage||"",
+    isLocalGuide:Boolean(r.isLocalGuide),reviewerNumberOfReviews:Math.trunc(Number(r.reviewerNumberOfReviews||0)),
     excludedFromDisplay:excluded.has(r.reviewId)
   }));
   const entries=[],failures=[],images=[];
