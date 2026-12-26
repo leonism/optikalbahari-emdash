@@ -273,7 +273,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 **Actions**
 1. Run the read-only preflight workflow `.github/workflows/stage5-preflight.yml`. It checks out the public Jekyll source read-only, generates dry-run manifests, and uploads the report as a CI artifact. It performs no remote CMS writes.
 2. Inspect every blocked conversion diagnostic. The importer refuses `--apply` if a source file is unreadable, a slug collides, or unsupported Liquid/form/script content remains. Port interactive forms or unsupported blocks as dedicated Astro components before importing those entries.
-3. Confirm staging URL and Access credentials. Apply only to the isolated Workers Preview URL with `--apply --confirm-staging`; production and custom domains are rejected.
+3. Confirm staging URL, preview Access service-token credentials, and an EmDash staging API token with content publish, schema, taxonomy, and byline permissions. Apply only to the isolated Optikal Bahari Workers Preview URL with `--apply --confirm-staging`; production and custom domains are rejected.
 4. Import pages and posts in an idempotent, read-before-write sequence. Existing entries are skipped when fields match; updates require the latest EmDash revision token.
 5. Apply source taxonomy terms before content writes. Preserve author name and source dates. Do not invent authors, metadata, or content.
 6. Run `npm run migration:reviews` after pages/posts import. It creates/verifies the hidden reviews collection, imports all 515 source records, publishes only displayable reviews, keeps the two excluded records as drafts, and assigns the editorial byline to all 97 pages/posts. The reviews remain attributed to their Google reviewers and retain their source links.
