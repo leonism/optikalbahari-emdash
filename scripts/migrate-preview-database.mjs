@@ -25,7 +25,7 @@ if (manifest.emdashVersion !== "1.8.0") {
 if (
   manifest.database?.type !== "sqlite" ||
   manifest.database?.executorEntrypoint !== "@emdash-cms/cloudflare/internal/db/d1-migrations" ||
-  !manifest.migrationSetFingerprint
+  !manifest.migrationSet?.fingerprint
 ) {
   throw new Error("Refusing migration: build manifest is not the expected Cloudflare D1 migration manifest.");
 }
@@ -156,7 +156,7 @@ run(["--check", "--json", ...CONFIG_ARGS]);
 const report = {
   generatedAt: new Date().toISOString(),
   emdashVersion: manifest.emdashVersion,
-  migrationSetFingerprint: manifest.migrationSetFingerprint,
+  migrationSetFingerprint: manifest.migrationSet.fingerprint,
   target: {
     kind: finalStatus.target.kind,
     accountId: finalStatus.target.accountId,
