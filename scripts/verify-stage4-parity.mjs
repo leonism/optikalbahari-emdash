@@ -74,6 +74,7 @@ assert.match(middleware, /Content-Security-Policy/);
 assert.match(middleware, /markdownRewriteHeader/);
 assert.match(middleware, /X-Robots-Tag/);
 assert.match(middleware, /EMDASH_SITE_URL/);
+assert.match(middleware, /cloudflare:workers/);
 
 const productionRobots = await read("migration/robots-production.txt");
 assert.doesNotMatch(productionRobots, /\{\{\s*site\.url\s*\}\}/);
@@ -81,6 +82,7 @@ assert.match(productionRobots, /Sitemap: https:\/\/www\.optikalbahari\.com\/site
 assert.match(productionRobots, /Content-Signal: search=yes,ai-train=no/);
 const robotsRoute = await read("src/pages/robots.txt.ts");
 assert.match(robotsRoute, /EMDASH_SITE_URL/);
+assert.match(robotsRoute, /cloudflare:workers/);
 assert.match(robotsRoute, /Disallow: \/\\n/);
 
 const markdownEndpoint = await read("src/pages/[slug]/index.md.ts");
