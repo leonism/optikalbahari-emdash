@@ -223,7 +223,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] `public/_headers` parity file in place.
 - [x] Static parity files in `public/` (`google*.html`, `favicon.ico`, `llms.txt`, `llms-full.txt`, `CNAME` if needed, required `.well-known`).
 - [x] `sw.js` decision implemented (ported or explicit removal note). (explicit drop; see migration/stage4-deploy-notes.md)
-- [ ] Cloudflare Workers adapter/config wired and build-validated. (`@astrojs/cloudflare` + EmDash D1/R2 adapters map `DB`/`MEDIA`; `cf deploy --prebuilt` path documented; active Worker name preserved as `optikalbahari-emdash`; CI build check pending)
+- [x] Cloudflare Workers adapter/config wired and build-validated. (`@astrojs/cloudflare` + EmDash D1/R2 adapters map `DB`/`MEDIA`; `cf deploy --prebuilt` path documented; active Worker name preserved as `optikalbahari-emdash`; production and preview Cloudflare builds pass in GitHub Actions; account ID pinned for non-interactive deployment.)
 - [x] Mode-based isolated preview configuration added for separate Worker, D1, R2, and KV resources. (preview Worker `optikalbahari-emdash-preview`; D1 `optikalbahari-emdashcms-preview` and R2 `optikalbahari-emdashcms-media-preview` provisioned in APAC; isolated preview KV namespace created)
 - [ ] Compression/cache behavior verified on preview (HTML/CSS/JS/assets). (preview configuration ready; live `br`/`gzip`, HTML revalidation, immutable caching, and `.well-known` content-type checks remain)
 - [x] `migration/redirect-diff.md` documents any added/changed rule.
