@@ -125,7 +125,7 @@ const ld = [
                       <time datetime={review.data.published_at_source || undefined}>{review.data.published_at_source ? new Date(review.data.published_at_source).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : ""}</time>
                     </div>
                   </div>
-                  <span class="review-card__rating" aria-label={review.data.rating + " dari 5 bintang}>{"★".repeat(Math.max(0, Math.min(5, Number(review.data.rating) || 0)))}</span>
+                  <span class="review-card__rating" aria-label={review.data.rating + " dari 5 bintang"}>{"★".repeat(Math.max(0, Math.min(5, Number(review.data.rating) || 0)))}</span>
                 </div>
                 {review.data.review_text && <p class="review-card__text">{review.data.review_text}</p>}
                 {review.data.owner_response && (
