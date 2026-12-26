@@ -495,3 +495,15 @@ Implementation branch: `codex/stage5-6-content-import-parity`.
 **Still blocking Stage 5 exit:** full source checkout dry-run, all Liquid/HTML conversion diagnostics resolved, actual Cloudinary URL verification, preview schema/API contract smoke test, byline author-credit reconciliation through a supported EmDash capability, publication-date parity, and a decision for all 515 Google reviews. The Search Console top-URL export is also still absent.
 
 **Still blocking Stage 6 exit:** authenticated preview crawl, complete URL and redirect audits, 0 broken images/links, metadata/canonical/sitemap parity, responsive/manual QA, Rich Results validation, and top-URL review. Do not mark Stages 5 or 6 complete until these gates pass.
+
+
+### Stage 5 dry-run evidence
+
+- GitHub Actions run for commit `214c2097f307c30ec8117608e60506a3e277f0ad` completed successfully.
+- Source inventory: **97/97 planned**, comprising **30 posts and 67 pages**.
+- Import preflight failures: **0**.
+- Unresolved Liquid tokens after the known include, static-link, category-loop, and loading-skeleton conversions: **0**.
+- Stage 5 review artifacts and mapping CSVs were generated in the CI workspace. They were not committed because the review snapshot contains public reviewer names/text and should remain a controlled migration artifact.
+- The same CI run passed typecheck, production and isolated-preview Cloudflare builds, migration-tool syntax checks, and the existing Stage 4 parity check (59 redirect rules, 16 static files).
+
+**This is a successful offline import preflight, not a content import.** No EmDash API writes were made. Stage 5 still requires preview API contract verification, content import, byline/date reconciliation, review rendering/model decision, image URL checks, and post-import verification.
