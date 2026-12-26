@@ -5,20 +5,22 @@ const baseUrl = process.env.PREVIEW_URL;
 const clientId = process.env.CF_ACCESS_CLIENT_ID;
 const clientSecret = process.env.CF_ACCESS_CLIENT_SECRET;
 assert.ok(baseUrl, "PREVIEW_URL is required");
-assert.ok(clientId, "CF_ACCESS_CLIENT_ID is required");
-assert.ok(clientSecret, "CF_ACCESS_CLIENT_SECRET is required");
 
 const base = new URL(baseUrl);
-const accessHeaders = {
-  "CF-Access-Client-Id": clientId,
-  "CF-Access-Client-Secret": clientSecret,
-};
+const accessHeaders =
+  clientId && clientSecret
+    ? {
+        "CF-Access-Client-Id": clientId,
+        "CF-Access-Client-Secret": clientSecret,
+      }
+    : {};
 
 async function get(path, extraHeaders = {}, redirect = "follow") {
   const response = await fetch(new URL(path, base), {
     method: "GET",
     redirect,
     headers: { ...accessHeaders, ...extraHeaders },
+    signal: AbortSignal.timeout(15000),
   });
   return { response, body: await response.text() };
 }
@@ -35,12 +37,15 @@ function rawHeaders(path) {
       },
       (response) => {
         response.resume();
-        response.on("end", () => resolve({
-          status: response.statusCode ?? 0,
-          headers: response.headers,
-        }));
+        response.on("end", () =>
+          resolve({
+            status: response.statusCode ?? 0,
+            headers: response.headers,
+          }),
+        );
       },
     );
+    request.setTimeout(15000, () => request.destroy(new Error("Preview request timed out: " + path)));
     request.on("error", reject);
     request.end();
   });
@@ -63,14 +68,32 @@ assert.equal(header(home, "x-content-type-options"), "nosniff");
 assert.match(header(home, "content-security-policy") ?? "", /default-src 'self'/);
 assert.match(header(home, "cache-control") ?? "", /max-age=0.*must-revalidate/i);
 assert.match(header(home, "vary") ?? "", /accept/i);
-passed("homepage HTML, security headers, cache policy, and Vary: Accept");
+assert.match(header(home, "x-robots-tag") ?? "", /noindex/i);
+passed("homepage HTML, security headers, cache policy, Vary: Accept, and preview noindex");
 
-for (const path of ["/robots.txt", "/llms.txt", "/llms-full.txt"]) {
+const { response: robots, body: robotsBody } = await get("/robots.txt");
+assert.equal(robots.status, 200, "robots.txt must return HTTP 200");
+assert.match(header(robots, "content-type") ?? "", /text\/plain/i);
+assert.match(robotsBody, /User-agent: \*\s+Disallow: \//);
+assert.doesNotMatch(robotsBody, /\{\{|---/);
+assert.match(header(robots, "x-robots-tag") ?? "", /noindex/i);
+
+for (const path of ["/llms.txt", "/llms-full.txt"]) {
   const { response, body } = await get(path);
   assert.equal(response.status, 200, path + " must return HTTP 200");
   assert.ok(body.length > 0, path + " must not be empty");
 }
-passed("robots.txt and LLM discovery files");
+passed("preview robots exclusion and LLM discovery files");
+
+for (const path of ["/sitemap.xml", "/sitemap-images.xml"]) {
+  const { response, body } = await get(path);
+  assert.equal(response.status, 200, path + " must return HTTP 200");
+  assert.match(header(response, "content-type") ?? "", /application\/xml/i);
+  assert.match(body, /^\s*<\?xml/);
+  assert.match(body, /<urlset\b/);
+  assert.match(body, /<\/urlset>/);
+}
+passed("valid XML sitemap and image sitemap");
 
 for (const [path, expectedType] of [
   ["/.well-known/agent-card.json", /application\/json/i],
@@ -136,5 +159,5 @@ assert.equal(htmlEncoding.status, 200);
 assert.match(String(htmlEncoding.headers["content-encoding"] ?? ""), /br|gzip/i);
 passed("HTML, CSS, and JavaScript compression plus immutable asset caching");
 
-console.log("Stage 4 authenticated preview smoke checks passed:");
+console.log("Stage 4 preview smoke checks passed:");
 for (const check of checks) console.log("- " + check);
