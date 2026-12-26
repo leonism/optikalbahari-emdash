@@ -262,8 +262,9 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Review snapshot reconciled: 515 source records, 2 legacy display exclusions retained as flags.
 - [x] `migration/reviews-collection-schema.json` and `scripts/import-reviews-to-emdash.mjs` implemented with dry-run default, preview-only target guard, idempotent upsert, publish/unpublish handling, and 515-ID verification.
 - [x] Editorial byline finalizer implemented; it verifies/creates the Optikal Bahari guest byline and assigns it to all 97 imported pages/posts without overwriting existing credits.
-- [x] `migration/stage5-output/taxonomy-plan.json`, `import-report.json`, `content-map.json`, `seo-field-map.csv`, `seo-diff-sample.csv`, `cloudinary-url-map.csv`, `image-check.csv`, `reviews-import.json`, `reviews-import-plan.json`, `reviews-import-report.json`, and `reviews-content-map.json` generation implemented and CI artifact uploaded.
+- [x] `migration/stage5-output/taxonomy-plan.json`, `import-report.json`, `content-map.json`, `seo-field-map.csv`, `seo-diff-sample.csv`, `cloudinary-url-map.csv`, `image-check.csv`, `reviews-import.json`, `reviews-import-plan.json`, `reviews-import-report.json`, `reviews-content-map.json`, and `database-migration-report.json` generation implemented.
 - [ ] Taxonomy terms applied to staging and content term associations verified.
+- [ ] EmDash 1.8.0 migration manifest applied to preview D1; stale lock handled only through the supported EmDash CLI; `emdash migrate --check` passes.
 - [ ] Pages and posts imported to staging.
 - [ ] 97/97 pages/posts have the Optikal Bahari editorial byline assigned and source author labels preserved in `author_name`.
 - [ ] Generated import report reviewed: 0 failed and 0 unresolved blockers.
@@ -273,7 +274,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 **Actions**
 1. Run the read-only preflight workflow `.github/workflows/stage5-preflight.yml`. It checks out the public Jekyll source read-only, generates dry-run manifests, and uploads the report as a CI artifact. It performs no remote CMS writes.
 2. Inspect every blocked conversion diagnostic. The importer refuses `--apply` if a source file is unreadable, a slug collides, or unsupported Liquid/form/script content remains. Port interactive forms or unsupported blocks as dedicated Astro components before importing those entries.
-3. Confirm staging URL, preview Access service-token credentials, and an EmDash staging API token with content publish, schema, taxonomy, and byline permissions. Apply only to the isolated Optikal Bahari Workers Preview URL with `--apply --confirm-staging`; production and custom domains are rejected.
+3. Confirm the preview Access service-token credentials, the `CLOUDFLARE_API_TOKEN` secret with D1 Edit permission, and an EmDash staging API token with content publish, schema, taxonomy, and byline permissions. The post-deploy runner first applies the EmDash migration manifest to the preview D1, then the staging importer applies content only to the isolated Optikal Bahari Workers Preview URL with `--apply --confirm-staging`; production and custom domains are rejected.
 4. Import pages and posts in an idempotent, read-before-write sequence. Existing entries are skipped when fields match; updates require the latest EmDash revision token.
 5. Apply source taxonomy terms before content writes. Preserve author name and source dates. Do not invent authors, metadata, or content.
 6. Run `npm run migration:reviews` after pages/posts import. It creates/verifies the hidden reviews collection, imports all 515 source records, publishes only displayable reviews, keeps the two excluded records as drafts, and assigns the editorial byline to all 97 pages/posts. The reviews remain attributed to their Google reviewers and retain their source links.
