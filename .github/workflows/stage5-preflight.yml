@@ -1,0 +1,52 @@
+name: Stage 5 migration preflight
+
+on:
+  pull_request:
+    branches: [dev]
+    paths:
+      - "migration/**"
+      - "scripts/import-jekyll-to-emdash.mjs"
+      - "scripts/verify-stage5-stage6.mjs"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/stage5-preflight.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out EmDash target
+        uses: actions/checkout@v4
+
+      - name: Check out read-only Jekyll source
+        uses: actions/checkout@v4
+        with:
+          repository: leonism/optikalbahari
+          ref: main
+          path: optikalbahari-source
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install target dependencies
+        run: npm ci
+
+      - name: Verify migration tooling and frozen inventory
+        run: npm run migration:verify
+
+      - name: Generate Stage 5 dry-run manifests
+        run: npm run migration:prepare -- --source optikalbahari-source --output migration/stage5-output
+
+      - name: Upload Stage 5 preflight evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: optikalbahari-stage5-preflight
+          path: migration/stage5-output/
+          if-no-files-found: error
+          retention-days: 14
