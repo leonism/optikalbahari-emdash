@@ -18,9 +18,10 @@ const resources = {
   },
 };
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ isPreview }) => {
   // Workers Preview runs in single-editor mode, so keep the EmDashRoom binding production-only.
-  const isPreview = mode === "preview";
+  // Cloudflare supplies isPreview explicitly; mode describes the build mode and is not a
+  // reliable signal for selecting Preview-only resource bindings.
   const environment = isPreview ? "preview" : "production";
   const workerName = workerNames[environment];
   const selectedResources = resources[environment];
@@ -34,15 +35,15 @@ export default defineConfig(({ mode }) => {
       compatibilityDate: "2026-02-24",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint: "./src/worker.ts",
-      ...(isPreview
-        ? {}
-        : {
+      ...(!isPreview
+        ? {
             triggers: [
               triggers.scheduled({
                 schedule: "* * * * *",
               }),
             ],
-          }),
+          }
+        : {}),
       env: {
         DB: bindings.d1({
           name: selectedResources.database,
