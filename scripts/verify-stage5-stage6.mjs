@@ -33,6 +33,7 @@ assert.match(reviewImporter,/excluded_from_display/,"Review importer must preser
 assert.match(reviewImporter,/\/publish/,"Public reviews must be published on staging");
 assert.match(reviewImporter,/\/unpublish/,"Excluded reviews must remain unpublished");
 assert.match(reviewImporter,/assignBylineCredits/,"Imported pages/posts must receive the editorial byline");
+assert.match(reviewImporter,/reviews-content-map\.json/,"Reviews must not overwrite the pages/posts content map");
 assert.match(reviewImporter,/admin\/bylines/,"Byline resolution must use the EmDash byline API");
 assert.match(reviewImporter,/expected: \{ bylines: currentBylines \}/,"Byline writes must use optimistic concurrency");
 assert.equal(reviewSchema.slug,"reviews");
