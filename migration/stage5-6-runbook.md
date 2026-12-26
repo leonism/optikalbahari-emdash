@@ -24,6 +24,8 @@ Generated files are written to migration/stage5-output/:
 - reviews-import-report.json: dry-run or applied review counts, publication state, byline assignment, and final verification.
 - reviews-content-map.json: stable EmDash IDs, slugs, and legacy paths for all imported reviews. The main content-map.json remains the pages/posts array.
 - database-migration-report.json: EmDash migration target, lock action, pending/applied state, and final migration check.
+
+The Cloudflare Build runner is ephemeral. After a successful import and live audit, `preview-postdeploy.mjs` emits each generated report as gzip/base64 chunks prefixed with `MIGRATION_ARTIFACT_META` and `MIGRATION_ARTIFACT_CHUNK` in the build logs. Retrieve and restore those files to the migration PR branch before treating Stage 5/6 evidence as complete. Do not assume files written inside the Build runner are committed or durable.
 - taxonomy-plan.json: category/tag terms derived from the frozen post inventory.
 
 The GitHub Actions workflow .github/workflows/stage5-preflight.yml runs this dry-run against a read-only checkout of the source repository and retains the output as a 14-day CI artifact. It does not authenticate to EmDash or write content.
