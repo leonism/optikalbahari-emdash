@@ -1,10 +1,11 @@
 import type { APIRoute } from "astro";
+import { env } from "cloudflare:workers";
 import productionRobots from "../../migration/robots-production.txt?raw";
 
 export const GET: APIRoute = ({ locals }) => {
-  const runtimeEnv = (locals as any).runtime?.env;
+  const runtimeEnv = env as unknown as { EMDASH_SITE_URL?: string };
   const isPreview =
-    typeof runtimeEnv?.EMDASH_SITE_URL === "string" &&
+    typeof runtimeEnv.EMDASH_SITE_URL === "string" &&
     runtimeEnv.EMDASH_SITE_URL.length > 0;
   const body = isPreview
     ? "User-agent: *\nDisallow: /\n"
