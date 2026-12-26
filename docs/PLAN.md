@@ -266,6 +266,8 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Cloudinary URL-map generator created (URL transformation still requires validation).
 - [x] Image-check artifact generator created (live checks pending).
 - [x] Reviews normalization implemented (full source checkout dry-run pending).
+- [x] Hidden EmDash `reviews` collection schema and idempotent 515-record import plan implemented.
+- [x] Testimonials page renders imported reviews with pagination, rating summary, reviewer attribution, and owner responses (preview verification pending).
 
 **Actions**
 1. Build importer script (`scripts/import-jekyll-to-emdash.mjs`):
@@ -492,7 +494,7 @@ Implementation branch: `codex/stage5-6-content-import-parity`.
 - Added `migration/stage5-6-implementation.md` with safe execution instructions and explicit outstanding constraints.
 - No remote EmDash content writes have been performed. No production resources were accessed.
 
-**Still blocking Stage 5 exit:** full source checkout dry-run, all Liquid/HTML conversion diagnostics resolved, actual Cloudinary URL verification, preview schema/API contract smoke test, preview verification of the seeded Optikal Bahari byline assignments, publication-date parity, and a decision for all 515 Google reviews. The Search Console top-URL export is also still absent.
+**Still blocking Stage 5 exit:** full source checkout dry-run, all Liquid/HTML conversion diagnostics resolved, actual Cloudinary URL verification, preview schema/API contract smoke test, preview verification of the seeded Optikal Bahari byline assignments, publication-date parity, and preview verification of the hidden reviews collection and 515 imported review records. The Search Console top-URL export is also still absent.
 
 **Still blocking Stage 6 exit:** authenticated preview crawl, complete URL and redirect audits, 0 broken images/links, metadata/canonical/sitemap parity, responsive/manual QA, Rich Results validation, and top-URL review. Do not mark Stages 5 or 6 complete until these gates pass.
 
