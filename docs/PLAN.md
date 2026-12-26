@@ -256,8 +256,11 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 
 **Outputs (checklist)**
 - [x] `scripts/import-jekyll-to-emdash.mjs` created with dry-run default, staging-only write guard, source frontmatter parsing, Liquid/include handling, Markdown conversion, Cloudinary URL preservation, and read-before-update concurrency.
-- [x] Taxonomy term seed expanded from the frozen source inventory; importer creates missing `category` and `tag` terms idempotently on staging.
-- [x] `migration/stage5-output/taxonomy-plan.json`, `import-report.json`, `content-map.json`, `seo-field-map.csv`, `cloudinary-url-map.csv`, `image-check.csv`, and `reviews-import.json` generation implemented.
+- [x] Taxonomy term seed expanded from the frozen source inventory; 4 categories and 10 tags are in the dry-run taxonomy plan; importer creates missing `category` and `tag` terms idempotently on staging.
+- [x] Source-backed dry-run completed: 97/97 content entries prepared (30 posts, 67 pages), 0 source read failures, 0 conversion blockers.
+- [x] Cloudinary image preflight passed: 273 unique URLs checked, 0 failed; 1,046 source image references recorded.
+- [x] Review snapshot reconciled: 515 source records, 2 legacy display exclusions retained as flags.
+- [x] `migration/stage5-output/taxonomy-plan.json`, `import-report.json`, `content-map.json`, `seo-field-map.csv`, `cloudinary-url-map.csv`, `image-check.csv`, and `reviews-import.json` generation implemented and CI artifact uploaded.
 - [ ] Taxonomy terms applied to staging and content term associations verified.
 - [ ] Pages and posts imported to staging.
 - [x] Optikal Bahari byline already exists in the seed; importer preserves the source author label in `author_name`.
