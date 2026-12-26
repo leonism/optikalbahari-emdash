@@ -113,6 +113,7 @@ const ld = [
 			)}
 			<div class="prose page__body" {...entry.edit.content}>
 				<PortableText value={entry.data.content} />
+				{slug === "kontak" && <WhatsAppContactForm />}
 			</div>
       {isTestimonials && (
         <section class="reviews" aria-labelledby="reviews-title">
