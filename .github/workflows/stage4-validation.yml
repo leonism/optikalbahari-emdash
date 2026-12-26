@@ -31,5 +31,8 @@ jobs:
       - name: Build Cloudflare Worker output
         run: npm run build:cf
 
+      - name: Build isolated Cloudflare preview output
+        run: npm run build:cf:preview
+
       - name: Verify redirects and static parity
         run: node scripts/verify-stage4-parity.mjs
