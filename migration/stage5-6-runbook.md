@@ -7,6 +7,7 @@ The importer is safe by default. It performs a local dry-run and writes manifest
     npm ci
     npm run migration:verify
     npm run migration:prepare -- --source ../optikalbahari --check-images
+npm run migration:audit:offline
 
 Expected local source checkout: ../optikalbahari, read-only. The target repository supplies the frozen migration/inventory.csv and migration/cloudinary-assets.csv.
 
@@ -15,6 +16,7 @@ Generated files are written to migration/stage5-output/:
 - import-report.json: source counts, conversion blockers, failures and eventual create/update/skip counts.
 - content-map.json: source path/URL to target collection and slug.
 - seo-field-map.csv: source-to-CMS field mapping.
+- seo-diff-sample.csv: source baseline metadata compared with the expected imported SEO fields.
 - cloudinary-url-map.csv: featured image URL mapping.
 - image-check.csv: all featured/body images awaiting HTTP checks.
 - reviews-import.json: all source review records with legacy display exclusions represented explicitly.
@@ -49,7 +51,7 @@ After Stage 4 authenticated smoke tests pass and Stage 5 staging import is compl
     export CF_ACCESS_CLIENT_SECRET="<staging-scoped-service-token-secret>"
     npm run migration:audit
 
-The crawler writes url-audit.csv, redirect-audit.csv, broken-links-images.csv, parity-report.json, and parity-report.md to migration/stage6-output/.
+The offline parity preflight writes migration/stage6-offline-output/ without requiring preview access. The authenticated crawler writes url-audit.csv, redirect-audit.csv, broken-links-images.csv, parity-report.json, and parity-report.md to migration/stage6-output/ after the preview is accessible.
 
 The crawler checks every URL-map row, metadata/canonicals, redirect destinations, sitemap path coverage, key SEO/static endpoints, same-origin links, and rendered image URLs. GSC-specific top-page checks remain pending until the manual Search Console export replaces the placeholder migration/gsc-top-urls.csv.
 
