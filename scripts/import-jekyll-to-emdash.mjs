@@ -139,8 +139,8 @@ async function main() {
         comments_enabled: parsed.data.comments !== false,
         content: [featuredUrl ? `![${title}](${featuredUrl})` : "", converted.body].filter(Boolean).join("\n\n"),
       };
-      const cats = Array.isArray(parsed.data.categories) ? parsed.data.categories : csvList(row.categories);
-      const tags = Array.isArray(parsed.data.tags) ? parsed.data.tags : csvList(row.tags);
+      const cats = [...new Set([...(Array.isArray(parsed.data.categories) ? parsed.data.categories : []), ...csvList(row.categories)])];
+      const tags = [...new Set([...(Array.isArray(parsed.data.tags) ? parsed.data.tags : []), ...csvList(row.tags)])];
       for (const v of cats) taxonomy.category.set(slugify(v), v);
       for (const v of tags) taxonomy.tag.set(slugify(v), v);
       plan.push({ source: row.source_path, collection: row.type === "post" ? "posts" : "pages", slug, oldUrl: row.old_url, data, categories: cats, tags, unresolvedLiquid: converted.unresolved, bodyChars: converted.body.length });
