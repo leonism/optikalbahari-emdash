@@ -36,3 +36,6 @@ jobs:
 
       - name: Verify redirects and static parity
         run: node scripts/verify-stage4-parity.mjs
+
+      - name: Verify Stage 5 and 6 migration tooling
+        run: npm run migration:verify
