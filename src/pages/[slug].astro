@@ -4,7 +4,7 @@ import { Image, PortableText } from "emdash/ui";
 import Base from "../layouts/Base.astro";
 import { formatDate } from "../utils/locale";
 import { getReadingTime } from "../utils/reading-time";
-import { resolveBlogSiteIdentity } from "../utils/site-identity";
+import { resolveBlogSiteIdentity } from "../utils/site-identity";\nimport reviewsSummary from "../data/reviews-summary.json";
 import "../styles/prose.css";
 import { absoluteUrl, articleSchema, breadcrumbSchema, orgSchema, webPageSchema, websiteSchema } from "../utils/seo";
 
@@ -111,7 +111,7 @@ const ld = [
             <div>
               <p class="eyebrow">Pengalaman pelanggan</p>
               <h2 id="reviews-title">Ulasan pelanggan Optikal Bahari</h2>
-              <p>Ulasan pelanggan yang diimpor dari Google, ditampilkan berdasarkan tanggal terbaru.</p>
+              <p>Rating {reviewsSummary.ratingValue}/5 dari {reviewsSummary.reviewCount} ulasan Google. Ulasan terbaru ditampilkan di bawah.</p>
             </div>
           </header>
           <div class="reviews__list">
