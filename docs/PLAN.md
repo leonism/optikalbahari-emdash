@@ -225,7 +225,8 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] `sw.js` decision implemented (ported or explicit removal note). (explicit drop; see migration/stage4-deploy-notes.md)
 - [x] Cloudflare Workers adapter/config wired and build-validated. (`@astrojs/cloudflare` + EmDash D1/R2 adapters map `DB`/`MEDIA`; `cf deploy --prebuilt` path documented; active Worker name preserved as `optikalbahari-emdash`; production and preview Cloudflare builds pass in GitHub Actions; account ID pinned for non-interactive deployment.)
 - [x] Mode-based isolated preview configuration added for separate Worker, D1, R2, and KV resources. (preview Worker `optikalbahari-emdash-preview`; D1 `optikalbahari-emdashcms-preview` and R2 `optikalbahari-emdashcms-media-preview` provisioned in APAC; isolated preview KV namespace created)
-- [ ] Compression/cache behavior verified on preview (HTML/CSS/JS/assets). (preview configuration ready; live `br`/`gzip`, HTML revalidation, immutable caching, and `.well-known` content-type checks remain)
+- [x] First Cloudflare Worker Preview deployed successfully. (Preview ID `65e50c77fdf6413e960f95d2f741ea0a`; branch preview URL recorded in `migration/stage4-deploy-notes.md`; EmDash co-editing Durable Object is intentionally omitted from the Worker Preview, which uses single-editor mode.)
+- [ ] Authenticated HTTP/UI, compression, and cache behavior verified on preview (HTML/CSS/JS/assets). (The preview deploys successfully, but Cloudflare Access app `All Workers` intercepts requests to `/`, `/robots.txt`, `/llms.txt`, and `/_emdash/admin` before they reach the Worker. Live `br`/`gzip`, HTML revalidation, immutable caching, `.well-known` content-type, and admin UI checks remain.)
 - [x] `migration/redirect-diff.md` documents any added/changed rule.
 
 **Actions**
