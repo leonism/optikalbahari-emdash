@@ -22,6 +22,7 @@ Generated files are written to migration/stage5-output/:
 - reviews-import.json: all source review records with legacy display exclusions represented explicitly, plus source languages, reviewer metadata and review-photo URLs.
 - reviews-import-plan.json: deterministic review slugs, legacy paths, exclusions, and photo-reference counts.
 - reviews-import-report.json: dry-run or applied review counts, publication state, byline assignment, and final verification.
+- reviews-content-map.json: stable EmDash IDs, slugs, and legacy paths for all imported reviews. The main content-map.json remains the pages/posts array.
 - taxonomy-plan.json: category/tag terms derived from the frozen post inventory.
 
 The GitHub Actions workflow .github/workflows/stage5-preflight.yml runs this dry-run against a read-only checkout of the source repository and retains the output as a 14-day CI artifact. It does not authenticate to EmDash or write content.
