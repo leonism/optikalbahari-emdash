@@ -265,7 +265,8 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] SEO field-map generator created (requires a reviewed import plan).
 - [x] Cloudinary URL-map generator created (URL transformation still requires validation).
 - [x] Image-check artifact generator created (live checks pending).
-- [x] Reviews normalization implemented (full source checkout dry-run pending).
+- [x] Reviews normalization implemented and verified against the full source checkout (515 records).
+- [x] Hidden `reviews` collection schema, 515-record idempotent import plan, and paginated testimonials rendering implemented (preview import/verification pending).
 - [x] Hidden EmDash `reviews` collection schema and idempotent 515-record import plan implemented.
 - [x] Testimonials page renders imported reviews with pagination, rating summary, reviewer attribution, and owner responses (preview verification pending).
 
@@ -503,6 +504,7 @@ Implementation branch: `codex/stage5-6-content-import-parity`.
 
 - GitHub Actions run for commit `214c2097f307c30ec8117608e60506a3e277f0ad` completed successfully.
 - Source inventory: **97/97 planned**, comprising **30 posts and 67 pages**.
+- Review snapshot: **515/515** records normalized; **425** Cloudinary image references found across post/page content.
 - Import preflight failures: **0**.
 - Unresolved Liquid tokens after the known include, static-link, category-loop, and loading-skeleton conversions: **0**.
 - Stage 5 review artifacts and mapping CSVs were generated in the CI workspace. They were not committed because the review snapshot contains public reviewer names/text and should remain a controlled migration artifact.
