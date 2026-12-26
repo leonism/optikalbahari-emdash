@@ -169,6 +169,19 @@ async function main() {
   await fs.writeFile(path.join(outDir, "import-plan.json"), JSON.stringify({ summary, records: plan, failures }, null, 2) + "\n");
   const contentMap = {};
   if (apply && failures.length === 0) {
+    // Create missing taxonomy terms first. Existing terms are preserved.
+    const termIds = { category: new Map(), tag: new Map() };
+    for (const taxonomyName of ["category", "tag"]) {
+      const listed = await api("GET", `/_emdash/api/taxonomies/${taxonomyName}/terms?limit=100`);
+      const currentTerms = listed.items || listed.terms || [];
+      for (const term of currentTerms) termIds[taxonomyName].set(term.slug, term.id);
+      for (const [slug, label] of taxonomy[taxonomyName]) {
+        if (termIds[taxonomyName].has(slug)) continue;
+        const created = await api("POST", `/_emdash/api/taxonomies/${taxonomyName}/terms`, { slug, label });
+        const item = created.item || created.term || created;
+        if (item.id) termIds[taxonomyName].set(slug, item.id);
+      }
+    }
     // Read existing entries first. The legacy_path field is the stable idempotency key.
     for (const collection of ["pages", "posts"]) {
       const list = await api("GET", `/_emdash/api/content/${collection}?limit=100&status=all`);
@@ -194,6 +207,17 @@ async function main() {
           const entity = fresh.item || fresh;
           const updated = await api("PUT", `/_emdash/api/content/${collection}/${encodeURIComponent(id)}`, { slug: record.slug, _rev: entity._rev });
           item = updated.item || updated;
+        }
+        // Taxonomy assignments are reconciled using the expected list read from EmDash.
+        if (collection === "posts") {
+          for (const taxonomyName of ["category", "tag"]) {
+            const slugs = (taxonomyName === "category" ? record.categories : record.tags).map(slugify);
+            const ids = slugs.map(slug => termIds[taxonomyName].get(slug)).filter(Boolean);
+            const current = await api("GET", `/_emdash/api/content/${collection}/${encodeURIComponent(id)}/terms/${taxonomyName}`);
+            const currentItems = current.items || current.terms || [];
+            const expected = currentItems.map(term => term.id).filter(Boolean);
+            await api("POST", `/_emdash/api/content/${collection}/${encodeURIComponent(id)}/terms/${taxonomyName}`, { termIds: ids, expected });
+          }
         }
         if (publish) await api("POST", `/_emdash/api/content/${collection}/${encodeURIComponent(id)}/publish`, {});
         contentMap[`${record.collection}:${record.slug}`] = { id, slug: record.slug, oldUrl: record.oldUrl };
