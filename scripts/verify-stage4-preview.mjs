@@ -61,7 +61,9 @@ const passed = (name) => checks.push(name);
 const { response: home, body: html } = await get("/");
 assert.equal(home.status, 200, "Homepage must return HTTP 200");
 assert.match(header(home, "content-type") ?? "", /text\/html/i);
-assert.doesNotMatch(html, /Log in to All Workers|Sign in .*Cloudflare Access/i);
+if (/Log in to All Workers|Sign in .*Cloudflare Access/i.test(html)) {
+  throw new Error("Preview homepage is still gated by Cloudflare Access. Update CF_ACCESS_CLIENT_SECRET to match the configured preview service-token client ID.");
+}
 assert.match(header(home, "strict-transport-security") ?? "", /max-age=31536000/i);
 assert.equal(header(home, "x-frame-options"), "SAMEORIGIN");
 assert.equal(header(home, "x-content-type-options"), "nosniff");
