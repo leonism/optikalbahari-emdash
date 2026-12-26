@@ -19,7 +19,7 @@ const resources = {
 };
 
 export default defineConfig(({ mode }) => {
-  const isPreview = mode === "preview";
+  // Workers Preview runs in single-editor mode, so keep the EmDashRoom binding production-only.\n  const isPreview = mode === "preview";
   const environment = isPreview ? "preview" : "production";
   const workerName = workerNames[environment];
   const selectedResources = resources[environment];
