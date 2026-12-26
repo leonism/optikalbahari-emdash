@@ -69,6 +69,8 @@ const postDeploy=await read("scripts/preview-postdeploy.mjs");
 assert.match(postDeploy,/RUN_STAGING_IMPORT/,"Content imports must remain explicitly gated");
 assert.match(postDeploy,/migration:audit/,"Live parity audit must run after staging import");
 assert.match(postDeploy,/optikalbahari-emdash-preview/,"Post-deploy actions must reject non-preview URLs");
+assert.match(postDeploy,/MIGRATION_ARTIFACT_CHUNK/,"Post-import migration and parity evidence must be retrievable from build logs");
+assert.match(postDeploy,/database-migration-report\.json/,"Post-deploy evidence must include the D1 migration report");
 const gscRows=gscText.split(/\r?\n/).filter(x=>x.trim()&&!x.startsWith("#")&&!x.startsWith("url,"));
 console.log(JSON.stringify({posts,pages,urlMappings:urls.length,reviewCount:summary.reviewCount,gscExportRows:gscRows.length,checks:"passed"},null,2));
 
