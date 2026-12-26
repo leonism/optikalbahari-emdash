@@ -225,6 +225,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] `sw.js` decision implemented (ported or explicit removal note). (explicit drop; see migration/stage4-deploy-notes.md)
 - [ ] Cloudflare Workers adapter/config wired and build-validated. (`@astrojs/cloudflare` + EmDash D1/R2 adapters map `DB`/`MEDIA`; `cf deploy --prebuilt` path documented; active Worker name preserved as `optikalbahari-emdash`; CI build check pending)
 - [ ] Isolated staging Worker/D1/R2 configured before preview deployment. (the currently deployed Worker uses production-named D1/R2 resources; do not use it as staging)
+- [ ] Compression/cache behavior verified on preview (HTML/CSS/JS/assets). (Cloudflare edge `br`/`gzip`, HTML revalidation, immutable asset caching, and `.well-known` content types still require live response checks)
 - [x] `migration/redirect-diff.md` documents any added/changed rule.
 
 **Actions**
