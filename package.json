@@ -14,6 +14,7 @@
     "start": "node ./dist/server/entry.mjs",
     "typecheck": "astro check",
     "build:cf": "DEPLOY_TARGET=cloudflare astro build",
+    "build:cf:preview": "DEPLOY_TARGET=cloudflare astro build --mode preview",
     "dev:cf": "DEPLOY_TARGET=cloudflare astro dev"
   },
   "dependencies": {
