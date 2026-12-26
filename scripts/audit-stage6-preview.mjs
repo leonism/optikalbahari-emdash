@@ -24,8 +24,8 @@ function extract(html){
 async function request(url,method="GET"){try{return await fetch(url,{method,redirect:"manual",headers});}catch(e){return {status:0,headers:new Headers(),url,statusText:String(e)};}}
 async function check(url){let r=await request(url,"HEAD");if(r.status===405||r.status===403)r=await request(url);return r;}
 async function pool(items,n,fn){const out=new Array(items.length);let i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(true){const x=i++;if(x>=items.length)return;out[x]=await fn(items[x]);}}));return out;}
-const [mapText,baseText]=await Promise.all([readFile(path.join(root,"migration/url-map.csv"),"utf8"),readFile(path.join(root,"migration/baseline-live.json"),"utf8")]);
-const mappings=parseCsv(mapText),baseline=JSON.parse(baseText),baselineByUrl=new Map(baseline.map(x=>[x.url,x]));
+const [mapText,baseText,inventoryText]=await Promise.all([readFile(path.join(root,"migration/url-map.csv"),"utf8"),readFile(path.join(root,"migration/baseline-live.json"),"utf8"),readFile(path.join(root,"migration/inventory.csv"),"utf8")]);
+const mappings=parseCsv(mapText),inventory=parseCsv(inventoryText).filter(x=>["post","page"].includes(x.type)),baseline=JSON.parse(baseText),baselineByUrl=new Map(baseline.map(x=>[x.url,x]));
 const urlAudit=[],redirectAudit=[],broken=[],images=new Set(),links=new Set();
 for(const m of mappings){
  const url=new URL(m.old_url,base).toString(),r=await request(url);let final=r,location=r.headers.get("location")||"";
@@ -38,7 +38,7 @@ for(const m of mappings){
  }
  const before=baselineByUrl.get(m.old_url)||{};
  const statusPass=final.status===200&&(r.status===200||([301,308].includes(r.status)&&new URL(m.new_url,base).pathname===new URL(location,url).pathname));
- urlAudit.push({url:m.old_url,expected:m.new_url,source_status:r.status,final_status:final.status,final_url:final.url||"",title:fields.title,baseline_title:before.title||"",title_match:!fields.title||!before.title||fields.title===before.title,description_present:!!fields.description,canonical:fields.canonical,canonical_match:!fields.canonical||!before.canonical||fields.canonical===before.canonical,og_image:fields.og_image,og_image_match:!fields.og_image||!before.og_image||fields.og_image===before.og_image,h1:fields.h1,jsonld_count:fields.jsonld?.length||0,status_pass:statusPass?"yes":"no"});
+ urlAudit.push({url:m.old_url,expected:m.new_url,source_status:r.status,final_status:final.status,final_url:final.url||"",title:fields.title,baseline_title:before.title||"",title_match:!!fields.title&&(!before.title||fields.title===before.title),description_present:!!fields.description,canonical:fields.canonical,canonical_match:!!fields.canonical&&(!before.canonical||fields.canonical===before.canonical),og_image:fields.og_image,og_image_match:!before.og_image||fields.og_image===before.og_image,h1:fields.h1,jsonld_count:fields.jsonld?.length||0,status_pass:statusPass?"yes":"no"});
  if(!statusPass)broken.push({type:"url",url:m.old_url,status:r.status});
 }
 const imageResults=await pool([...images],8,async url=>{const r=await check(url);return {type:"image",url,status:r.status};});
@@ -47,8 +47,9 @@ for(const r of [...imageResults,...linkResults])if(r.status<200||r.status>=400)b
 const endpointPaths=["/sitemap.xml","/sitemap-images.xml","/robots.txt","/llms.txt","/llms-full.txt","/feed.xml","/.well-known/agent-card.json","/.well-known/mcp/server-card.json","/.well-known/oauth-protected-resource","/.well-known/api-catalog"];
 const endpoints=await pool(endpointPaths,6,async p=>{const r=await request(new URL(p,base));return {path:p,status:r.status,contentType:r.headers.get("content-type")||""};});
 const sm=await request(new URL("/sitemap.xml",base));let sitemapUrls=[];if(sm.status===200){const xml=await sm.text();sitemapUrls=[...xml.matchAll(/<loc>([\s\S]*?)<\/loc>/gi)].map(m=>decode(m[1]));}
-const expected=new Set(mappings.map(m=>new URL(m.new_url,base).pathname)),sitemapPaths=new Set(sitemapUrls.map(u=>{try{return new URL(u,base).pathname;}catch{return u;}})),missing=[...expected].filter(u=>!sitemapPaths.has(u));
-const report={generatedAt:new Date().toISOString(),previewUrl:base,urlsAudited:urlAudit.length,redirects:redirectAudit.length,imageUrlsChecked:imageResults.length,internalLinksChecked:linkResults.length,brokenCount:broken.length,sitemapUrlCount:sitemapUrls.length,sitemapMissing:missing,endpointChecks:endpoints,manualGscReview:"pending: migration/gsc-top-urls.csv is still a placeholder",checks:{urlCoverage:urlAudit.length===mappings.length,allUrlStatuses:urlAudit.every(x=>x.status_pass==="yes"),metaDescriptions:urlAudit.every(x=>x.description_present),noBrokenResources:broken.length===0,sitemapCoverage:missing.length===0,endpoints:endpoints.every(x=>x.status===200)}};
+const expected=new Set(["/",...inventory.map(m=>new URL(m.old_url,base).pathname)]),sitemapPaths=new Set(sitemapUrls.map(u=>{try{return new URL(u,base).pathname;}catch{return u;}})),missing=[...expected].filter(u=>!sitemapPaths.has(u));
+const htmlAudit=urlAudit.filter(x=>x.title||x.baseline_title);
+const report={generatedAt:new Date().toISOString(),previewUrl:base,urlsAudited:urlAudit.length,htmlPagesAudited:htmlAudit.length,redirects:redirectAudit.length,imageUrlsChecked:imageResults.length,internalLinksChecked:linkResults.length,brokenCount:broken.length,sitemapUrlCount:sitemapUrls.length,sitemapMissing:missing,endpointChecks:endpoints,manualGscReview:"pending: migration/gsc-top-urls.csv is still a placeholder",checks:{urlCoverage:urlAudit.length===mappings.length,allUrlStatuses:urlAudit.every(x=>x.status_pass==="yes"),metaDescriptions:htmlAudit.every(x=>x.description_present),canonicals:htmlAudit.every(x=>x.canonical_match),noBrokenResources:broken.length===0,sitemapCoverage:missing.length===0,endpoints:endpoints.every(x=>x.status===200)}};
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,"url-audit.csv"),csv(urlAudit,Object.keys(urlAudit[0]||{url:""})));
 await writeFile(path.join(out,"redirect-audit.csv"),csv(redirectAudit,["source","status","location","expected","match"]));
