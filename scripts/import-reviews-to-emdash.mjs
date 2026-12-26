@@ -291,6 +291,80 @@ async function writeReview(baseUrl, record, existing, counts) {
   return { id, slug: record.slug, legacyPath: record.legacyPath, excludedFromDisplay: record.excludedFromDisplay };
 }
 
+async function listAllCollection(baseUrl, collection) {
+  const items = [];
+  for (let page = 1; page <= 20; page++) {
+    const result = await api(
+      baseUrl,
+      "GET",
+      "/_emdash/api/content/" + collection + "?limit=100&page=" + page + "&status=all",
+    );
+    const batch = result.items || result.entries || result.content || [];
+    items.push(...batch);
+    const total = Number(result.total ?? result.totalCount ?? items.length);
+    if (!batch.length || items.length >= total) break;
+  }
+  return items;
+}
+
+async function ensureOptikalBahariByline(baseUrl) {
+  const items = [];
+  let cursor;
+  for (let page = 0; page < 20; page++) {
+    const route = "/_emdash/api/admin/bylines?limit=100" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
+    const result = await api(baseUrl, "GET", route);
+    items.push(...(result.items || []));
+    cursor = result.nextCursor;
+    if (!cursor) break;
+  }
+
+  let byline = items.find((item) => item.slug === "optikal-bahari");
+  if (!byline) {
+    byline = unwrap(
+      await api(baseUrl, "POST", "/_emdash/api/admin/bylines", {
+        slug: "optikal-bahari",
+        displayName: "Optikal Bahari",
+        isGuest: true,
+      }),
+    );
+  }
+  if (!byline?.id) throw new Error("Could not find or create the Optikal Bahari guest byline.");
+  return byline;
+}
+
+async function assignBylineCredits(baseUrl) {
+  const byline = await ensureOptikalBahariByline(baseUrl);
+  const counts = { total: 0, assigned: 0, alreadyAssigned: 0 };
+  for (const collection of ["pages", "posts"]) {
+    const items = await listAllCollection(baseUrl, collection);
+    for (const item of items) {
+      if (!item?.id) throw new Error("Content list returned an item without an ID in " + collection);
+      const current = unwrap(
+        await api(baseUrl, "GET", "/_emdash/api/content/" + collection + "/" + encodeURIComponent(item.id)),
+      );
+      const currentBylines = Array.isArray(current?.bylines) ? current.bylines : [];
+      counts.total++;
+      if (currentBylines.some((credit) => credit.bylineId === byline.id)) {
+        counts.alreadyAssigned++;
+        continue;
+      }
+      const nextBylines = [...currentBylines, { bylineId: byline.id }];
+      await api(
+        baseUrl,
+        "PUT",
+        "/_emdash/api/content/" + collection + "/" + encodeURIComponent(item.id),
+        { bylines: nextBylines, expected: { bylines: currentBylines } },
+      );
+      counts.assigned++;
+    }
+  }
+
+  if (counts.total !== 97) {
+    throw new Error("Expected 97 imported pages/posts for byline assignment, found " + counts.total);
+  }
+  return { bylineId: byline.id, bylineSlug: byline.slug, ...counts };
+}
+
 async function main() {
   await mkdir(outputDir, { recursive: true });
   const importFile = JSON.parse(await readFile(inputPath, "utf8"));
@@ -380,6 +454,8 @@ async function main() {
     );
   }
 
+  const bylineResult = await assignBylineCredits(baseUrl);
+
   const contentMapPath = path.join(outputDir, "content-map.json");
   let existingMap = {};
   try {
@@ -401,6 +477,7 @@ async function main() {
     excluded: counts.excluded,
     imported: verified.length,
     missingIds: missing.length,
+    bylines: bylineResult,
     failed: 0,
     status: "verified",
   };
