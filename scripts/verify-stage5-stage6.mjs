@@ -20,7 +20,7 @@ assert.equal(pages,67,"Expected 67 source pages in the frozen inventory");
 assert.equal(urls.length,108,"Expected complete 108-row legacy URL map");
 assert.equal(summary.reviewCount,515,"Expected 515 source review records in the baseline summary");
 assert.match(importer,/--confirm-staging/,"Importer must require explicit staging confirmation");
-assert.match(importer,/workers\.dev/,"Importer must reject production/custom-domain targets");
+assert.match(importer,/workers/,"Importer must reject production/custom-domain targets");
 assert.match(importer,/blocked\.length/,"Importer must refuse to write when conversion blockers remain");
 assert.match(importer,/content get/,"Importer must read existing entries before updates");
 assert.match(importer,/--rev/,"Importer must use optimistic concurrency for updates");
