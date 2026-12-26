@@ -82,7 +82,7 @@ function convertBody(body) {
     const src = attrs.match(/\bsrc=['"]([^'"]+)['"]/i)?.[1];
     const alt = attrs.match(/\balt=['"]([^'"]*)['"]/i)?.[1] || "";
     const url = cloudinaryUrl(src);
-    return url ? `<p><img src="${url}" alt="${alt.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" loading="lazy" decoding="async"></p>` : "";
+    return url ? `![${alt.replace(/\\]/g, "")}](${url})` : "";
   });
   html = html.replace(/\{%\s*include\s+home\/home-cards-[^%]+%\}/g, "");
   for (const m of html.matchAll(/\{%[\s\S]*?%\}|\{\{[\s\S]*?\}\}/g)) unresolved.push(m[0].slice(0, 120));
@@ -96,7 +96,6 @@ function convertBody(body) {
   return { body: html, unresolved };
 }
 function slugify(s) { return String(s || "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
-function imageObject(url, alt) { return url ? { src: url, alt: alt || "" } : undefined; }
 
 async function api(method, route, body) {
   const response = await fetch(targetUrl + route, {
