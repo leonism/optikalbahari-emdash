@@ -52,6 +52,12 @@ jobs:
         continue-on-error: true
         run: npm run migration:audit:offline
 
+      - name: Generate Google reviews import plan
+        id: reviewdryrun
+        if: always()
+        continue-on-error: true
+        run: npm run migration:reviews -- --output migration/stage5-output
+
       - name: Upload Stage 5 and Stage 6 offline evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -64,5 +70,5 @@ jobs:
           retention-days: 14
 
       - name: Enforce clean Stage 5 and Stage 6 offline preflight
-        if: steps.dryrun.outcome == 'failure' || steps.offline.outcome == 'failure'
+        if: steps.dryrun.outcome == 'failure' || steps.offline.outcome == 'failure' || steps.reviewdryrun.outcome == 'failure'
         run: exit 1
