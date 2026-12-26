@@ -224,15 +224,15 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Static parity files in `public/` (`google*.html`, `favicon.ico`, `llms.txt`, `llms-full.txt`, `CNAME` if needed, required `.well-known`).
 - [x] `sw.js` decision implemented (ported or explicit removal note). (explicit drop; see migration/stage4-deploy-notes.md)
 - [ ] Cloudflare Workers adapter/config wired and build-validated. (`@astrojs/cloudflare` + EmDash D1/R2 adapters map `DB`/`MEDIA`; `cf deploy --prebuilt` path documented; active Worker name preserved as `optikalbahari-emdash`; CI build check pending)
-- [ ] Isolated staging Worker/D1/R2 configured before preview deployment. (the currently deployed Worker uses production-named D1/R2 resources; do not use it as staging)
-- [ ] Compression/cache behavior verified on preview (HTML/CSS/JS/assets). (Cloudflare edge `br`/`gzip`, HTML revalidation, immutable asset caching, and `.well-known` content types still require live response checks)
+- [x] Mode-based isolated preview configuration added for separate Worker, D1, R2, and KV resources. (preview Worker `optikalbahari-emdash-preview`; first `cf deploy --mode preview` provisions preview D1/R2; isolated preview KV namespace created)
+- [ ] Compression/cache behavior verified on preview (HTML/CSS/JS/assets). (preview configuration ready; live `br`/`gzip`, HTML revalidation, immutable caching, and `.well-known` content-type checks remain)
 - [x] `migration/redirect-diff.md` documents any added/changed rule.
 
 **Actions**
 1. Copy `_redirects` into `public/_redirects` verbatim. Append only new rules needed by EmDash route differences (document each). Keep current live-domain redirects and slash-normalization rules.
 2. Copy/adapt `_headers` into `public/_headers` (cache rules, CORS for images if needed, `.well-known` content-types, security headers as appropriate). Preserve `/api/reviews/` access policy decision.
 3. Port static files: `google*.html`, `favicon.ico`, `llms.txt`, `llms-full.txt`, `CNAME` (if needed for repo/deploy reference), `.well-known/*` required (`agent-card.json`, `agent-skills/*`, `api-catalog`, `http-message-signatures-directory`, `mcp/server-card.json`, `oauth-protected-resource`), `sw.js` decision (port or intentionally drop with note).
-4. Use Cloudflare Workers for the EmDash runtime. Keep Node/SQLite/local uploads for local development; for `DEPLOY_TARGET=cloudflare`, use `@astrojs/cloudflare` plus EmDash `d1({ binding: "DB" })` and `r2({ binding: "MEDIA" })`. Deploy prebuilt output with `cf deploy --prebuilt` only to an isolated staging Worker with separate staging D1/R2 resources. Preserve the existing `optikalbahari-emdash` Worker identity and production bindings; do not deploy preview code to it, rename it, or attach production domains during Stage 4. The legacy Pages project continues serving production until Stage 7.
+4. Use Cloudflare Workers for the EmDash runtime. Keep Node/SQLite/local uploads for local development; for `DEPLOY_TARGET=cloudflare`, use `@astrojs/cloudflare` plus EmDash `d1({ binding: "DB" })` and `r2({ binding: "MEDIA" })`. For isolated preview use `npm run build:cf:preview` then `cf deploy --prebuilt --mode preview`; this selects separate Worker, D1, R2, and KV resources plus a preview site URL. The first deploy provisions the preview D1 and R2. For production use `npm run build:cf` then `cf deploy --prebuilt` only at Stage 7. Preserve the existing `optikalbahari-emdash` Worker identity and production bindings; do not deploy preview code to it, rename it, or attach production domains during Stage 4. The legacy Pages project continues serving production until Stage 7.
 5. Preserve Cloudflare edge compression for text responses and immutable caching for fingerprinted assets. Keep `public/_headers` and `public/_redirects` for static assets, but apply matching legacy redirects and the old HTML security-header policy in Astro middleware because Workers static-asset rules do not apply to Worker-generated SSR responses. Preserve Markdown content negotiation for existing EmDash mirrors.
 
 **Validation**
@@ -457,14 +457,15 @@ Recorded / still pending:
 - [x] Cloudflare account ID: `281c94c282b3dbbc3feaaf8705972800` (zone `optikalbahari.com` `282fc5cbf98272b2c4576148089d3d70`).
 - [x] D1 prod: `optikalbahari-emdashcms` (`f113a341-19e1-4548-9661-8f06141d6199`, APAC).
 - [x] R2 prod: `optikalbahari-emdashcms-media` (APAC, default jurisdiction).
-- [ ] Isolated staging Worker/D1/R2 resources provisioned before Stage 6 preview (required; never reuse production D1/R2 for pre-cutover validation).
+- [x] Preview KV namespace provisioned: `optikalbahari-emdash-preview-session` (`0fdc8dd438f04dd29acd8b36518c14e6`).
+- [ ] Preview Worker/D1/R2 deployed (configured names; first `cf deploy --mode preview` provisions them). Never reuse production resources for pre-cutover validation.
 - [ ] Cloudflare deployment credential configured for the chosen operator path (interactive `cf auth login` locally, or a narrowly scoped API token in CI secrets); never store secret values in the repository.
 - [ ] Secrets/env set: EmDash session/encryption/auth secrets, admin bootstrap, site public URL `https://www.optikalbahari.com`, importer token, analytics/Cloudinary keys as needed.
 - [ ] DNS/domain mapping confirmed in existing zone (www primary, apex redirect).
 
 Deploy command path (after config aligned):
 - Local dev: `npm run dev` (node/sqlite).
-- Create isolated staging resources (MCP/CLI): staging Worker + separate D1 DB + separate R2 bucket; capture non-secret resource identifiers in `migration/deploy-record.md`.
+- Preview deployment: `npm run build:cf:preview && cf deploy --prebuilt --mode preview`. This selects separate preview Worker/D1/R2/KV resources; the first deploy provisions D1/R2 by their configured names.
 - Workers deploy: `cf deploy --prebuilt` after `npm run build:cf` and only after the intended environment bindings are selected. Authenticate with `cf auth login`; do not use `wrangler deploy` for this `cloudflare.config.ts` project.
 - Post-deploy: run EmDash migrations, then content importer, then parity checks.
 
