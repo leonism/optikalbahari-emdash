@@ -172,6 +172,10 @@ async function main() {
       rating: Number(r.stars || r.rating || 0) || null, publishedAt: r.publishedAtDate || null,
       ownerResponse: r.responseFromOwnerText || null, ownerResponseAt: r.responseFromOwnerDate || null,
       source: r.reviewOrigin || "Google", url: r.reviewUrl || null, photos: r.reviewImageUrls || [],
+      reviewerUrl: r.reviewerUrl || null, reviewerPhotoUrl: r.reviewerPhotoUrl || null,
+      originalLanguage: r.originalLanguage || null, translatedLanguage: r.translatedLanguage || null,
+      isLocalGuide: Boolean(r.isLocalGuide), reviewerNumberOfReviews: Number(r.reviewerNumberOfReviews || 0),
+      placeId: r.placeId || null,
     }));
     await fs.writeFile(path.join(outDir, "reviews-import.json"), JSON.stringify({ source: "_data/reviews.json", sourceCount: sourceReviews.length, importedCount: reviews.length, sourceScrapeDate: sourceReviews[0]?.scrapedAt || null, reviews }, null, 2) + "\n");
   } catch (error) { failures.push({ source: "_data/reviews.json", error: String(error) }); }
