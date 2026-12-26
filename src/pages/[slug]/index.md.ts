@@ -41,6 +41,10 @@ export const GET: APIRoute = async ({ params }) => {
   ].filter(Boolean).join("\n");
   const body = ptToMd(d.content || []);
   return new Response(`${fm}\n\n# ${d.title || ""}\n\n${body}\n`, {
-    headers: { "Content-Type": "text/markdown; charset=utf-8" },
+    headers: {
+      "Content-Type": "text/markdown; charset=utf-8",
+      "X-Markdown-Tokens": "true",
+      "Vary": "Accept",
+    },
   });
 };
