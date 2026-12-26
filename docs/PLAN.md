@@ -262,7 +262,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Review snapshot reconciled: 515 source records, 2 legacy display exclusions retained as flags.
 - [x] `migration/reviews-collection-schema.json` and `scripts/import-reviews-to-emdash.mjs` implemented with dry-run default, preview-only target guard, idempotent upsert, publish/unpublish handling, and 515-ID verification.
 - [x] Editorial byline finalizer implemented; it verifies/creates the Optikal Bahari guest byline and assigns it to all 97 imported pages/posts without overwriting existing credits.
-- [x] `migration/stage5-output/taxonomy-plan.json`, `import-report.json`, `content-map.json`, `seo-field-map.csv`, `seo-diff-sample.csv`, `cloudinary-url-map.csv`, `image-check.csv`, and `reviews-import.json` generation implemented and CI artifact uploaded.
+- [x] `migration/stage5-output/taxonomy-plan.json`, `import-report.json`, `content-map.json`, `seo-field-map.csv`, `seo-diff-sample.csv`, `cloudinary-url-map.csv`, `image-check.csv`, `reviews-import.json`, `reviews-import-plan.json`, `reviews-import-report.json`, and `reviews-content-map.json` generation implemented and CI artifact uploaded.
 - [ ] Taxonomy terms applied to staging and content term associations verified.
 - [ ] Pages and posts imported to staging.
 - [ ] 97/97 pages/posts have the Optikal Bahari editorial byline assigned and source author labels preserved in `author_name`.
@@ -304,6 +304,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [ ] `migration/stage6-output/url-audit.csv` generated and reviewed.
 - [ ] `migration/stage6-output/redirect-audit.csv` generated and reviewed.
 - [ ] `migration/stage6-output/broken-links-images.csv` empty or all issues resolved.
+- [ ] `migration/stage6-output/seo-diff-sample.csv` populated with rendered title, description, canonical, OG, Twitter, H1, and JSON-LD values.
 - [ ] Top GSC/manual QA checklist completed.
 
 **Actions**
