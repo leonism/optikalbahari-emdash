@@ -45,7 +45,7 @@ The `CLOUDFLARE_API_TOKEN` must be the existing staging token with D1 Edit permi
 
 ### EmDash core database migrations
 
-`cf previews deploy` generates `.emdash/migrations.json`. The post-deploy runner invokes `scripts/migrate-preview-database.mjs` before the admin and endpoint smoke checks. It verifies the exact staging account and preview D1 database ID, reads migration status through the EmDash CLI, confirms any lock and applied-migration set remain stable for at least one minute, then uses EmDash's supported `--take-over-lock` operation with the reviewed target fingerprint when pending migrations remain. It uses `--release-lock` only when the stable lock has no pending migrations. It then runs `emdash migrate --check` and writes `database-migration-report.json`.
+`cf previews deploy` generates `.emdash/migrations.json`. The post-deploy runner invokes `scripts/migrate-preview-database.mjs` before the admin and endpoint smoke checks. It uses EmDash's explicit `--d1 954f1451-3eb5-46a2-a756-c1ee6b102998` target rather than a production/preview mode selector, verifies the exact staging account and preview D1 database ID, reads migration status through the EmDash CLI, confirms any lock and applied-migration set remain stable for at least one minute, then uses EmDash's supported `--take-over-lock` operation with the reviewed target fingerprint when pending migrations remain. It uses `--release-lock` only when the stable lock has no pending migrations. It then runs `emdash migrate --check` and writes `database-migration-report.json`.
 
 Never delete rows from _emdash_migrations_lock` or apply migration SQL manually. The EmDash CLI owns this operation.
 
