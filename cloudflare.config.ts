@@ -48,10 +48,14 @@ export default defineConfig(({ mode }) => {
         MEDIA: bindings.r2({
           name: selectedResources.media,
         }),
-        EMDASH_ROOMS: bindings.durableObject({
-          worker: workerName,
-          exportName: "EmDashRoom",
-        }),
+        ...(!isPreview
+          ? {
+              EMDASH_ROOMS: bindings.durableObject({
+                worker: workerName,
+                exportName: "EmDashRoom",
+              }),
+            }
+          : {}),
         SESSION: bindings.kv({
           id: selectedResources.sessionNamespace,
         }),
@@ -61,11 +65,15 @@ export default defineConfig(({ mode }) => {
             }
           : {}),
       },
-      exports: {
-        EmDashRoom: exports.durableObject({
-          storage: "sqlite",
-        }),
-      },
+      ...(!isPreview
+        ? {
+            exports: {
+              EmDashRoom: exports.durableObject({
+                storage: "sqlite",
+              }),
+            },
+          }
+        : {}),
     },
   };
 });
