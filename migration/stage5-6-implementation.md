@@ -18,7 +18,7 @@ The migration pipeline is split into a deterministic plan and an explicitly auth
 2. Review every failed source and every unresolved Liquid include. Do not proceed with a partial plan.
 3. `node scripts/prepare-stage5-artifacts.mjs` derives the SEO, Cloudinary, and image review CSVs from the plan.
 4. Validate the Cloudinary public-ID and transformation mapping before treating generated image URLs as production-ready. No image bytes are copied; existing external asset URLs are intended to remain external.
-5. Only after a complete reviewed plan, set `EMDASH_URL` to the preview URL and `EMDASH_TOKEN` in the shell environment, then run `node scripts/import-jekyll-to-emdash.mjs --apply`. Add `--publish` only when the preview content is ready to be publicly visible on that isolated preview host.
+5. Only after a complete reviewed plan, set `EMDASH_URL` to the preview URL and `EMDASH_TOKEN` in the shell environment, then run `node scripts/import-jekyll-to-emdash.mjs --apply`. If the preview is protected by Cloudflare Access, also set `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`; the importer forwards these headers only to `EMDASH_URL`. Add `--publish` only when the preview content is ready to be publicly visible on that isolated preview host.
 6. The importer never deletes content. It uses `legacy_path` as its stable match key, writes pages/posts, creates missing category/tag terms, reconciles term assignments, and records IDs in `migration/content-map.json`.
 
 ### Known constraints to close before Stage 5 can pass
