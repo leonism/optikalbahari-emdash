@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdtemp, readFile, writeFile, mkdir, rm, readFileSync } from "node:fs";
+import { mkdtemp, readFile, writeFile, mkdir, rm } from "node:fs/promises";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import process from "node:process";
