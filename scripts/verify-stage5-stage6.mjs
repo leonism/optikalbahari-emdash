@@ -8,12 +8,13 @@ function csvRows(text) {
   if(field||row.length){row.push(field.replace(/\r$/,""));rows.push(row);}
   const [head,...data]=rows;return data.map(x=>Object.fromEntries(head.map((h,i)=>[h,x[i]??""])));
 }
-const [inventoryText,urlText,reviewSummaryText,gscText,importer,auditor,offlineAuditor,packageText]=await Promise.all([
+const [inventoryText,urlText,reviewSummaryText,gscText,importer,reviewImporter,reviewSchemaText,auditor,offlineAuditor,packageText]=await Promise.all([
   read("migration/inventory.csv"),read("migration/url-map.csv"),read("src/data/reviews-summary.json"),
   read("migration/gsc-top-urls.csv"),read("scripts/import-jekyll-to-emdash.mjs"),
+  read("scripts/import-reviews-to-emdash.mjs"),read("migration/reviews-collection-schema.json"),
   read("scripts/audit-stage6-preview.mjs"),read("scripts/audit-stage6-offline.mjs"),read("package.json")
 ]);
-const inventory=csvRows(inventoryText),urls=csvRows(urlText),summary=JSON.parse(reviewSummaryText),pkg=JSON.parse(packageText);
+const inventory=csvRows(inventoryText),urls=csvRows(urlText),summary=JSON.parse(reviewSummaryText),reviewSchema=JSON.parse(reviewSchemaText),pkg=JSON.parse(packageText);
 const posts=inventory.filter(x=>x.type==="post").length,pages=inventory.filter(x=>x.type==="page").length;
 assert.equal(posts,30,"Expected 30 source posts in the frozen inventory");
 assert.equal(pages,67,"Expected 67 source pages in the frozen inventory");
@@ -24,6 +25,18 @@ assert.match(importer,/workers/,"Importer must reject production/custom-domain t
 assert.match(importer,/blocked\.length/,"Importer must refuse to write when conversion blockers remain");
 assert.match(importer,/content.*get/,"Importer must read existing entries before updates");
 assert.match(importer,/--rev/,"Importer must use optimistic concurrency for updates");
+assert.match(importer,/reviewImageUrls/,"Review manifest must preserve customer review photos");
+assert.match(importer,/originalLanguage/,"Review manifest must preserve source language metadata");
+assert.match(reviewImporter,/--confirm-staging/,"Review importer must require explicit staging confirmation");
+assert.match(reviewImporter,/optikalbahari-emdash-preview/,"Review importer must reject non-preview targets");
+assert.match(reviewImporter,/excluded_from_display/,"Review importer must preserve display exclusions");
+assert.match(reviewImporter,/\/publish/,"Public reviews must be published on staging");
+assert.match(reviewImporter,/\/unpublish/,"Excluded reviews must remain unpublished");
+assert.equal(reviewSchema.slug,"reviews");
+assert.equal(reviewSchema.hidden,true);
+assert.equal(reviewSchema.routable,false);
+assert.ok(reviewSchema.fields.some(f=>f.slug==="excluded_from_display"&&f.type==="boolean"));
+assert.ok(reviewSchema.fields.some(f=>f.slug==="review_photos"&&f.type==="json"));
 assert.match(auditor,/CF_ACCESS_CLIENT_SECRET/,"Stage 6 crawler must authenticate through Access service token");
 assert.match(auditor,/sitemapMissing/,"Stage 6 crawler must compare sitemap coverage");
 assert.match(auditor,/brokenCount/,"Stage 6 crawler must report broken links/images");
@@ -31,5 +44,7 @@ assert.match(offlineAuditor,/canonicalPathChanges/,"Offline Stage 6 audit must c
 assert.ok(pkg.scripts["migration:prepare"],"migration:prepare script is missing");
 assert.ok(pkg.scripts["migration:audit"],"migration:audit script is missing");
 assert.ok(pkg.scripts["migration:audit:offline"],"migration:audit:offline script is missing");
+assert.ok(pkg.scripts["migration:reviews"],"migration:reviews script is missing");
+assert.ok(pkg.scripts["migration:staging"],"migration:staging script is missing");
 const gscRows=gscText.split(/\r?\n/).filter(x=>x.trim()&&!x.startsWith("#")&&!x.startsWith("url,"));
 console.log(JSON.stringify({posts,pages,urlMappings:urls.length,reviewCount:summary.reviewCount,gscExportRows:gscRows.length,checks:"passed"},null,2));
