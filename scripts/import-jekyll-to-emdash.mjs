@@ -181,7 +181,9 @@ async function main() {
     inventoryCount: records.length, plannedCount: plan.length, failedCount: failures.length,
     collections: { posts: plan.filter(p => p.collection === "posts").length, pages: plan.filter(p => p.collection === "pages").length },
     taxonomyTerms: { category: [...taxonomy.category].map(([slug,label]) => ({ slug,label })), tag: [...taxonomy.tag].map(([slug,label]) => ({ slug,label })) },
-    unresolvedLiquidCount: plan.reduce((n,p)=>n+p.unresolvedLiquid.length,0),\n    reviewCount: reviews.length,\n    imageReferenceCount: plan.reduce((n,record)=>n+[...record.data.content.matchAll(/!\\[[^\\]]*\\]\\(https?:\\/\\/[^)]+\\)/g)].length,0),
+    unresolvedLiquidCount: plan.reduce((n,p)=>n+p.unresolvedLiquid.length,0),
+    reviewCount: reviews.length,
+    imageReferenceCount: plan.reduce((n,record)=>n+[...record.data.content.matchAll(/!\[[^\]]*\]\(https?:\/\/[^)]+\)/g)].length,0),
   };
   await fs.writeFile(path.join(outDir, "import-plan.json"), JSON.stringify({ summary, records: plan, failures }, null, 2) + "\n");
   const contentMap = {};
