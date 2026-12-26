@@ -58,7 +58,8 @@ assert.equal(
 assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
 
 const cloudflareConfig = await read("cloudflare.config.ts");
-assert.match(cloudflareConfig, /mode === "preview"/);
+assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*\}\)/);
+assert.doesNotMatch(cloudflareConfig, /mode === "preview"/);
 assert.match(cloudflareConfig, /optikalbahari-emdash-preview/);
 assert.match(cloudflareConfig, /optikalbahari-emdashcms-preview/);
 assert.match(cloudflareConfig, /optikalbahari-emdashcms-media-preview/);
