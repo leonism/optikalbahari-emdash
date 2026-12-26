@@ -41,12 +41,19 @@ jobs:
         run: npm run migration:verify
 
       - name: Generate Stage 5 dry-run manifests
+        id: dryrun
+        continue-on-error: true
         run: npm run migration:prepare -- --source optikalbahari-source --output migration/stage5-output
 
       - name: Upload Stage 5 preflight evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: optikalbahari-stage5-preflight
           path: migration/stage5-output/
           if-no-files-found: error
           retention-days: 14
+
+      - name: Enforce zero conversion blockers
+        if: steps.dryrun.outcome == 'failure'
+        run: exit 1
