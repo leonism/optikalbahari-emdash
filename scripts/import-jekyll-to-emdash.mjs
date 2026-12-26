@@ -227,6 +227,16 @@ async function main() {
           const updated = await api("PUT", `/_emdash/api/content/${collection}/${encodeURIComponent(id)}`, { slug: record.slug, _rev: entity._rev });
           item = updated.item || updated;
         }
+        // All 97 source records identify Optikal Bahari as author; reconcile the seeded byline safely.
+        const latest = await api("GET", `/_emdash/api/content/${collection}/${encodeURIComponent(id)}`);
+        const latestItem = latest.item || latest;
+        const currentBylines = Array.isArray(latestItem.bylines) ? latestItem.bylines : [];
+        if (!currentBylines.some(byline => byline.bylineId === "byline-optikal-bahari")) {
+          await api("PUT", `/_emdash/api/content/${collection}/${encodeURIComponent(id)}`, {
+            bylines: [{ bylineId: "byline-optikal-bahari" }],
+            expected: { bylines: currentBylines },
+          });
+        }
         // Taxonomy assignments are reconciled using the expected list read from EmDash.
         if (collection === "posts") {
           for (const taxonomyName of ["category", "tag"]) {
