@@ -25,6 +25,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Check out legacy Jekyll source
+        run: git clone --depth=1 https://github.com/leonism/optikalbahari ../optikalbahari
+
+      - name: Run Stage 5 source dry-run
+        run: |
+          node scripts/import-jekyll-to-emdash.mjs
+          node scripts/prepare-stage5-artifacts.mjs
+
       - name: Verify TypeScript and Astro
         run: npm run typecheck
 
