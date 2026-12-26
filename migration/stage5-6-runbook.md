@@ -23,6 +23,7 @@ Generated files are written to migration/stage5-output/:
 - reviews-import-plan.json: deterministic review slugs, legacy paths, exclusions, and photo-reference counts.
 - reviews-import-report.json: dry-run or applied review counts, publication state, byline assignment, and final verification.
 - reviews-content-map.json: stable EmDash IDs, slugs, and legacy paths for all imported reviews. The main content-map.json remains the pages/posts array.
+- database-migration-report.json: EmDash migration target, lock action, pending/applied state, and final migration check.
 - taxonomy-plan.json: category/tag terms derived from the frozen post inventory.
 
 The GitHub Actions workflow .github/workflows/stage5-preflight.yml runs this dry-run against a read-only checkout of the source repository and retains the output as a 14-day CI artifact. It does not authenticate to EmDash or write content.
@@ -33,10 +34,22 @@ Only after the preflight artifact has zero blocked entries and zero source failu
 
     export EMDASH_URL="https://optikalbahari-emdash-preview.gerryleonugroho.workers.dev"
     export EMDASH_TOKEN="<scoped-staging-api-token>"
+    export CLOUDFLARE_ACCOUNT_ID="281c94c282b3dbbc3feaaf8705972800"
+    export CLOUDFLARE_API_TOKEN="<staging-token-with-D1-Edit>"
     export CF_ACCESS_CLIENT_ID="<preview-service-token-client-id>"
     export CF_ACCESS_CLIENT_SECRET="<preview-service-token-client-secret>"
 
 Create an EmDash staging API token with permission to read/write content, publish/unpublish content, manage schema, manage taxonomy, and read/write bylines. Store it as the `EMDASH_TOKEN` secret on the Cloudflare preview Build trigger. Store the Access service-token ID and secret in `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. Do not paste any token values into chat, commit them, or put them in command arguments. The importer converts the Access variables to the EmDash CLI's required header format automatically.
+
+The `CLOUDFLARE_API_TOKEN` must be the existing staging token with D1 Edit permission. The preview Build trigger already has `CLOUDFLARE_ACCOUNT_ID` configured. Do not paste any token values into chat, commit them, or put them in command arguments.
+
+### EmDash core database migrations
+
+`cf previews deploy` generates `.emdash/migrations.json`. The post-deploy runner invokes `scripts/migrate-preview-database.mjs` before the admin and endpoint smoke checks. It verifies the exact staging account and preview D1 database ID, reads migration status through the EmDash CLI, confirms any lock and applied-migration set remain stable for at least one minute, then uses EmDash's supported `--take-over-lock` operation with the reviewed target fingerprint when pending migrations remain. It uses `--release-lock` only when the stable lock has no pending migrations. It then runs `emdash migrate --check` and writes `database-migration-report.json`.
+
+Never delete rows from _emdash_migrations_lock` or apply migration SQL manually. The EmDash CLI owns this operation.
+
+
 
 Then run:
 
