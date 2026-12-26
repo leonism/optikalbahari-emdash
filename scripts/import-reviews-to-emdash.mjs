@@ -1,0 +1,414 @@
+#!/usr/bin/env node
+import assert from "node:assert/strict";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import process from "node:process";
+
+const ROOT = process.cwd();
+const argv = process.argv.slice(2);
+const flag = (name) => argv.includes(name);
+const option = (name, fallback) => {
+  const index = argv.indexOf(name);
+  return index < 0 ? fallback : argv[index + 1];
+};
+const apply = flag("--apply");
+const confirm = flag("--confirm-staging");
+const outputDir = path.resolve(option("--output", "migration/stage5-output"));
+const targetInput = option("--url", process.env.EMDASH_URL || process.env.PREVIEW_URL || "");
+const inputPath = path.join(outputDir, "reviews-import.json");
+const schemaPath = path.join(ROOT, "migration/reviews-collection-schema.json");
+
+function slugify(value) {
+  return String(value || "")
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function isHttpUrl(value) {
+  try {
+    const url = new URL(String(value || ""));
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+function stable(value) {
+  if (Array.isArray(value)) return value.map(stable);
+  if (value && typeof value === "object") {
+    return Object.fromEntries(
+      Object.keys(value).sort().map((key) => [key, stable(value[key])]),
+    );
+  }
+  return value;
+}
+
+function sameJson(left, right) {
+  return JSON.stringify(stable(left)) === JSON.stringify(stable(right));
+}
+
+function unwrap(value) {
+  return value?.item ?? value?.entry ?? value;
+}
+
+function normalizeTarget(value) {
+  if (!value) throw new Error("EMDASH_URL or PREVIEW_URL is required for --apply.");
+  const url = new URL(value);
+  if (url.protocol !== "https:") throw new Error("Only HTTPS staging targets are allowed.");
+  if (url.username || url.password || url.search || url.hash) {
+    throw new Error("Target URL must not contain credentials, query strings, or fragments.");
+  }
+  if (!/^[a-z0-9-]+-preview\.[a-z0-9-]+\.workers\.dev$/i.test(url.hostname)) {
+    throw new Error("Only an isolated Cloudflare Workers Preview hostname is allowed. Production/custom domains are refused.");
+  }
+  return url.origin;
+}
+
+function makeRecords(importFile) {
+  assert.ok(Array.isArray(importFile.records), "reviews-import.json must contain a records array.");
+  assert.equal(Number(importFile.sourceCount), 515, "Expected exactly 515 frozen source Google reviews.");
+  assert.equal(importFile.records.length, 515, "Expected all 515 Google reviews in the import artifact.");
+
+  const ids = new Set();
+  const slugs = new Set();
+  const records = importFile.records.map((review, index) => {
+    const id = String(review.id || "review-" + (index + 1));
+    if (ids.has(id)) throw new Error("Duplicate source review ID: " + id);
+    ids.add(id);
+
+    const suffix = slugify(id).slice(0, 20) || String(index + 1);
+    const slug = "google-review-" + String(index + 1).padStart(3, "0") + "-" + suffix;
+    if (slugs.has(slug)) throw new Error("Duplicate generated review slug: " + slug);
+    slugs.add(slug);
+
+    const legacyPath = "/_reviews/" + encodeURIComponent(id);
+    const data = {
+      title: "Google review by " + String(review.author || "Google reviewer"),
+      reviewer_name: String(review.author || "Google reviewer"),
+      review_text: String(review.translatedText || review.text || ""),
+      rating: Math.trunc(Number(review.rating || 0)),
+      published_at_source: String(review.publishedAt || ""),
+      owner_response: String(review.ownerResponse || ""),
+      owner_response_at: String(review.ownerResponseAt || ""),
+      source: String(review.source || "Google"),
+      source_review_id: id,
+      review_photos: Array.isArray(review.photos) ? review.photos.filter(isHttpUrl) : [],
+      original_language: String(review.originalLanguage || ""),
+      translated_language: String(review.translatedLanguage || ""),
+      reviewer_is_local_guide: Boolean(review.isLocalGuide),
+      reviewer_review_count: Math.max(0, Math.trunc(Number(review.reviewerNumberOfReviews || 0))),
+      legacy_path: legacyPath,
+      excluded_from_display: Boolean(review.excludedFromDisplay),
+    };
+
+    if (isHttpUrl(review.sourceUrl)) data.review_url = review.sourceUrl;
+    if (isHttpUrl(review.reviewerUrl)) data.reviewer_url = review.reviewerUrl;
+    if (isHttpUrl(review.reviewerPhotoUrl)) data.reviewer_photo_url = review.reviewerPhotoUrl;
+
+    if (data.rating < 0 || data.rating > 5) {
+      throw new Error("Invalid rating for source review " + id + ": " + data.rating);
+    }
+
+    return {
+      sourceIndex: index,
+      sourceId: id,
+      slug,
+      legacyPath,
+      excludedFromDisplay: data.excluded_from_display,
+      photoCount: data.review_photos.length + (data.reviewer_photo_url ? 1 : 0),
+      data,
+    };
+  });
+
+  return records;
+}
+
+function buildHeaders() {
+  const token = process.env.EMDASH_TOKEN;
+  if (!token) throw new Error("EMDASH_TOKEN is required for staging import.");
+  const headers = {
+    Authorization: "Bearer " + token,
+    Accept: "application/json",
+    "Content-Type": "application/json",
+  };
+
+  if (process.env.CF_ACCESS_CLIENT_ID && process.env.CF_ACCESS_CLIENT_SECRET) {
+    headers["CF-Access-Client-Id"] = process.env.CF_ACCESS_CLIENT_ID;
+    headers["CF-Access-Client-Secret"] = process.env.CF_ACCESS_CLIENT_SECRET;
+  }
+
+  for (const line of String(process.env.EMDASH_HEADERS || "").split(/\r?\n/)) {
+    const separator = line.indexOf(":");
+    if (separator > 0) {
+      headers[line.slice(0, separator).trim()] = line.slice(separator + 1).trim();
+    }
+  }
+
+  return headers;
+}
+
+async function api(baseUrl, method, route, body, allow404 = false) {
+  const response = await fetch(baseUrl + route, {
+    method,
+    headers: buildHeaders(),
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    signal: AbortSignal.timeout(20000),
+  });
+  const raw = await response.text();
+  let json;
+  try {
+    json = JSON.parse(raw);
+  } catch {
+    json = { raw: raw.slice(0, 1000) };
+  }
+
+  if (allow404 && response.status === 404) return null;
+  if (!response.ok || json.success === false) {
+    throw new Error(
+      method + " " + route + ": HTTP " + response.status + " " + JSON.stringify(json).slice(0, 700),
+    );
+  }
+  return json.data ?? json;
+}
+
+async function ensureReviewsCollection(baseUrl, schema) {
+  let collection = await api(
+    baseUrl,
+    "GET",
+    "/_emdash/api/schema/collections/reviews?includeFields=true",
+    undefined,
+    true,
+  );
+  collection = unwrap(collection);
+
+  if (!collection) {
+    await api(baseUrl, "POST", "/_emdash/api/schema/collections", {
+      slug: schema.slug,
+      label: schema.label,
+      labelSingular: schema.labelSingular,
+      description: schema.description,
+      hidden: true,
+      routable: false,
+      supports: schema.supports,
+    });
+    collection = unwrap(
+      await api(baseUrl, "GET", "/_emdash/api/schema/collections/reviews?includeFields=true"),
+    );
+  }
+
+  if (!collection) throw new Error("Could not create or read the hidden reviews collection.");
+  if (collection.hidden === false || collection.routable === true) {
+    throw new Error("Existing reviews collection is not hidden/non-routable. Refusing to change its exposure automatically.");
+  }
+
+  const existingFields = new Map((collection.fields || []).map((field) => [field.slug, field]));
+  for (const field of schema.fields) {
+    const existing = existingFields.get(field.slug);
+    if (existing && existing.type !== field.type) {
+      throw new Error(
+        "Reviews field type mismatch for " + field.slug + ": expected " + field.type + ", found " + existing.type,
+      );
+    }
+    if (!existing) {
+      await api(baseUrl, "POST", "/_emdash/api/schema/collections/reviews/fields", field);
+    }
+  }
+
+  return { collection: schema.slug, fieldCount: schema.fields.length };
+}
+
+async function listAllReviews(baseUrl) {
+  const items = [];
+  for (let page = 1; page <= 20; page++) {
+    const result = await api(
+      baseUrl,
+      "GET",
+      "/_emdash/api/content/reviews?limit=100&page=" + page + "&status=all",
+    );
+    const batch = result.items || result.entries || result.content || [];
+    items.push(...batch);
+    const total = Number(result.total ?? result.totalCount ?? items.length);
+    if (!batch.length || items.length >= total) break;
+  }
+  return items;
+}
+
+async function getReview(baseUrl, id) {
+  return unwrap(
+    await api(baseUrl, "GET", "/_emdash/api/content/reviews/" + encodeURIComponent(id)),
+  );
+}
+
+async function writeReview(baseUrl, record, existing, counts) {
+  let item;
+  if (existing?.id) {
+    const current = await getReview(baseUrl, existing.id);
+    const revision = current?._rev || current?.rev;
+    if (!revision) throw new Error("Existing review has no revision token: " + record.legacyPath);
+
+    if (!sameJson(current.data || {}, record.data) || current.slug !== record.slug) {
+      const updated = await api(
+        baseUrl,
+        "PUT",
+        "/_emdash/api/content/reviews/" + encodeURIComponent(existing.id),
+        { data: record.data, slug: record.slug, _rev: revision },
+      );
+      item = unwrap(updated);
+      counts.updated++;
+    } else {
+      item = current;
+      counts.skipped++;
+    }
+  } else {
+    const created = await api(baseUrl, "POST", "/_emdash/api/content/reviews", {
+      data: record.data,
+      slug: record.slug,
+      status: "draft",
+    });
+    item = unwrap(created);
+    counts.created++;
+  }
+
+  const id = item?.id || existing?.id;
+  if (!id) throw new Error("EmDash did not return a content ID for " + record.legacyPath);
+  const latest = await getReview(baseUrl, id);
+  const status = String(latest?.status || item?.status || "draft");
+
+  if (record.excludedFromDisplay) {
+    if (status === "published" || status === "published-with-changes") {
+      await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/unpublish", {});
+      counts.unpublished++;
+    }
+    counts.excluded++;
+  } else if (status !== "published") {
+    await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/publish", {});
+    counts.published++;
+  }
+
+  return { id, slug: record.slug, legacyPath: record.legacyPath, excludedFromDisplay: record.excludedFromDisplay };
+}
+
+async function main() {
+  await mkdir(outputDir, { recursive: true });
+  const importFile = JSON.parse(await readFile(inputPath, "utf8"));
+  const schema = JSON.parse(await readFile(schemaPath, "utf8"));
+  const records = makeRecords(importFile);
+
+  assert.equal(schema.slug, "reviews");
+  assert.equal(schema.hidden, true);
+  assert.equal(schema.routable, false);
+  assert.ok(schema.fields.some((field) => field.slug === "excluded_from_display" && field.type === "boolean"));
+
+  const excludedCount = records.filter((record) => record.excludedFromDisplay).length;
+  const photoCount = records.reduce((sum, record) => sum + record.photoCount, 0);
+  const plan = {
+    generatedAt: new Date().toISOString(),
+    mode: apply ? "apply" : "dry-run",
+    sourceCount: Number(importFile.sourceCount),
+    plannedCount: records.length,
+    excludedFromDisplay: excludedCount,
+    photoReferences: photoCount,
+    collection: schema.slug,
+    targetUrl: apply ? normalizeTarget(targetInput) : null,
+    records: records.map(({ sourceIndex, sourceId, slug, legacyPath, excludedFromDisplay, photoCount: photos }) => ({
+      sourceIndex,
+      sourceId,
+      slug,
+      legacyPath,
+      excludedFromDisplay,
+      photoCount: photos,
+    })),
+  };
+
+  await writeFile(path.join(outputDir, "reviews-import-plan.json"), JSON.stringify(plan, null, 2) + "\n");
+
+  if (!apply) {
+    const report = {
+      ...plan,
+      mode: "dry-run",
+      created: 0,
+      updated: 0,
+      skipped: 0,
+      published: 0,
+      unpublished: 0,
+      failed: 0,
+      status: "ready",
+    };
+    await writeFile(path.join(outputDir, "reviews-import-report.json"), JSON.stringify(report, null, 2) + "\n");
+    console.log(JSON.stringify({ mode: report.mode, planned: report.plannedCount, excluded: excludedCount, photoReferences: photoCount, status: report.status }, null, 2));
+    return;
+  }
+
+  if (!confirm) throw new Error("Remote review writes require --apply --confirm-staging.");
+  const baseUrl = normalizeTarget(targetInput);
+  buildHeaders();
+
+  const schemaResult = await ensureReviewsCollection(baseUrl, schema);
+  const existingItems = await listAllReviews(baseUrl);
+  const byLegacyPath = new Map();
+  const duplicatePaths = new Set();
+
+  for (const item of existingItems) {
+    const legacyPath = item.data?.legacy_path || item.legacy_path;
+    if (!legacyPath) continue;
+    if (byLegacyPath.has(legacyPath)) duplicatePaths.add(legacyPath);
+    else byLegacyPath.set(legacyPath, item);
+  }
+  if (duplicatePaths.size) {
+    throw new Error("Duplicate existing review legacy_path values: " + [...duplicatePaths].slice(0, 5).join(", "));
+  }
+
+  const counts = { created: 0, updated: 0, skipped: 0, published: 0, unpublished: 0, excluded: 0 };
+  const contentMap = {};
+  for (const record of records) {
+    const existing = byLegacyPath.get(record.legacyPath);
+    contentMap["reviews:" + record.slug] = await writeReview(baseUrl, record, existing, counts);
+  }
+
+  const verified = await listAllReviews(baseUrl);
+  const sourceIds = new Set(records.map((record) => record.sourceId));
+  const importedIds = new Set(
+    verified.map((item) => String(item.data?.source_review_id || "")).filter(Boolean),
+  );
+  const missing = [...sourceIds].filter((id) => !importedIds.has(id));
+  if (verified.length !== 515 || missing.length) {
+    throw new Error(
+      "Review import verification failed: expected 515 records, found " + verified.length + ", missing IDs " + missing.length,
+    );
+  }
+
+  const contentMapPath = path.join(outputDir, "content-map.json");
+  let existingMap = {};
+  try {
+    existingMap = JSON.parse(await readFile(contentMapPath, "utf8"));
+  } catch {}
+  Object.assign(existingMap, contentMap);
+  await writeFile(contentMapPath, JSON.stringify(existingMap, null, 2) + "\n");
+
+  const report = {
+    ...plan,
+    mode: "apply",
+    schema: schemaResult,
+    existingBeforeImport: existingItems.length,
+    created: counts.created,
+    updated: counts.updated,
+    skipped: counts.skipped,
+    published: counts.published,
+    unpublished: counts.unpublished,
+    excluded: counts.excluded,
+    imported: verified.length,
+    missingIds: missing.length,
+    failed: 0,
+    status: "verified",
+  };
+  await writeFile(path.join(outputDir, "reviews-import-report.json"), JSON.stringify(report, null, 2) + "\n");
+  console.log(JSON.stringify({ mode: report.mode, imported: report.imported, created: report.created, updated: report.updated, skipped: report.skipped, published: report.published, excluded: report.excluded, status: report.status }, null, 2));
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.stack || error.message : String(error));
+  process.exitCode = 1;
+});
