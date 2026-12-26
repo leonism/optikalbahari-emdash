@@ -2,7 +2,7 @@ name: Stage 4 Cloudflare build validation
 
 on:
   pull_request:
-    branches: [main]
+    branches: [dev, main]
   push:
     branches: [main]
 
