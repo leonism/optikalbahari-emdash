@@ -5,10 +5,10 @@
 - EmDash runtime target: **Cloudflare Workers**, using Astro 7, `@astrojs/cloudflare` 15, and `@emdash-cms/cloudflare`.
 - Keep local development independent: `astro.config.mjs` defaults to Node standalone + SQLite + local uploads.
 - `DEPLOY_TARGET=cloudflare` selects the Cloudflare adapter and EmDash adapters: `database: d1({ binding: "DB" })` and `storage: r2({ binding: "MEDIA" })`.
-- `cloudflare.config.ts` and `src/worker.ts` are the deployment source of truth. The Worker is named `optikalbahari-emdash`, which is already deployed in the connected Cloudflare account. Keep this Worker name; `optikalbahari-emdashcms` is the D1/R2 resource prefix, not the Worker name.
-- Run `npm run build:cf` for CI/build validation. Deploy with `cf deploy --prebuilt` only after the staging Worker has isolated D1/R2 bindings and the Cloudflare CLI is authenticated with `cf auth login`. Do not deploy the current production-bound Worker during Stage 4.
+- `cloudflare.config.ts` and `src/worker.ts` are the deployment source of truth. Production keeps Worker `optikalbahari-emdash` and its existing production D1/R2/KV bindings. `mode=preview` selects Worker `optikalbahari-emdash-preview` with isolated preview database, bucket, and session KV namespace.
+- Run `npm run build:cf` for production-mode CI validation and `npm run build:cf:preview` to build the isolated preview variant. After `cf auth login`, deploy preview with `cf deploy --prebuilt --mode preview`. Preview mode selects an isolated Worker and D1/R2/KV bindings; do not deploy preview code using the default production mode.
 - The existing Pages project `optikalbahari` remains connected to the legacy `leonism/OptikalBahari` Jekyll repository. It still owns `www.optikalbahari.com`, the apex, and the existing dev/staging domains. Do not change Pages settings, DNS, custom domains, or production traffic during Stage 4.
-- The EmDash Worker is separate and currently has only its `workers.dev` entrypoint, but its `DB` and `MEDIA` bindings point to the production D1 database and R2 bucket. It is not an isolated staging environment. Do not deploy preview code to this Worker until separate staging D1/R2 resources and a staging Worker are configured.
+- The existing production EmDash Worker remains separate at its `workers.dev` entrypoint and continues to bind only to production resources. Preview mode uses `optikalbahari-emdash-preview.gerryleonugroho.workers.dev`, D1 `optikalbahari-emdashcms-preview`, R2 `optikalbahari-emdashcms-media-preview`, and an isolated session KV namespace.
 
 ## Static parity
 
@@ -35,4 +35,4 @@
 - `compressHTML: true` remains enabled.
 - Vite production build minification remains enabled.
 - Hashed Astro assets use immutable one-year caching from `public/_headers`.
-- HTML/static cache policy and edge `br`/`gzip` encoding must be checked against a deployed Worker preview with `curl -sSI` and requests for HTML, CSS, JS, JSON, and `.well-known` files. Do not mark this item verified until response headers have been captured.
+- HTML/static cache policy and edge `br`/`gzip` encoding must be checked against the isolated preview Worker with `curl -sSI` and requests for HTML, CSS, JS, JSON, and `.well-known` files. Do not mark this item verified until response headers have been captured.
