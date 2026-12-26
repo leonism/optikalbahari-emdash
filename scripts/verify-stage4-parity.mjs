@@ -57,6 +57,13 @@ assert.equal(
 );
 assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
 
+const cloudflareConfig = await read("cloudflare.config.ts");
+assert.match(cloudflareConfig, /mode === "preview"/);
+assert.match(cloudflareConfig, /optikalbahari-emdash-preview/);
+assert.match(cloudflareConfig, /optikalbahari-emdashcms-preview/);
+assert.match(cloudflareConfig, /optikalbahari-emdashcms-media-preview/);
+assert.match(cloudflareConfig, /0fdc8dd438f04dd29acd8b36518c14e6/);
+
 const middleware = await read("src/middleware.ts");
 assert.match(middleware, /legacyRedirects/);
 assert.match(middleware, /findLegacyRedirect/);
