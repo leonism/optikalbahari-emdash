@@ -114,13 +114,21 @@ async function main(){
     if(!/^https:\/\/[a-z0-9-]+-preview\.[a-z0-9-]+\.workers\.dev$/i.test(targetUrl))throw Error("Only the isolated Workers Preview URL is allowed. Production/custom domains are refused.");
     if(!process.env.EMDASH_TOKEN&&!process.env.EMDASH_HEADERS)throw Error("Set EMDASH_TOKEN or EMDASH_HEADERS in the environment.");
   }
-  const [invText,configText,reviewsText]=await Promise.all([
+  const [invText,configText,reviewsText,seedText]=await Promise.all([
     readFile(path.join(ROOT,"migration/inventory.csv"),"utf8"),
     readFile(path.join(sourceRoot,"_config.yml"),"utf8"),
-    readFile(path.join(sourceRoot,"_data/reviews.json"),"utf8")
+    readFile(path.join(sourceRoot,"_data/reviews.json"),"utf8"),
+    readFile(path.join(ROOT,"seed/seed.json"),"utf8")
   ]);
   const inventory=parseCsv(invText).filter(x=>["post","page"].includes(x.type));
   const config=YAML.parse(configText)||{};
+  const seed=JSON.parse(seedText);
+  const taxonomyMaps={category:new Map(),tag:new Map()};
+  for(const row of inventory.filter(x=>x.type==="post")){
+    for(const term of list(row.categories))taxonomyMaps.category.set(slugify(term),term);
+    for(const term of list(row.tags))taxonomyMaps.tag.set(slugify(term),term);
+  }
+  const taxonomyPlan=Object.fromEntries(Object.entries(taxonomyMaps).map(([name,terms])=>[name,[...terms].map(([slug,label])=>({slug,label}))]));
   const excluded=new Set(config.reviews?.exclude_review_ids||[]);
   const reviews=JSON.parse(reviewsText).map(r=>({
     id:r.reviewId||hash(JSON.stringify(r)).slice(0,24),source:r.reviewOrigin||"Google",
@@ -169,6 +177,7 @@ async function main(){
   await writeFile(path.join(outputDir,"import-report.json"),JSON.stringify(report,null,2)+"\n");
   await writeFile(path.join(outputDir,"content-map.json"),JSON.stringify(entries.map(e=>({sourcePath:e.sourcePath,collection:e.collection,slug:e.slug,oldUrl:e.oldUrl,checksum:e.checksum,blocked:e.blocked})),null,2)+"\n");
   await writeFile(path.join(outputDir,"reviews-import.json"),JSON.stringify({source:"_data/reviews.json",sourceCount:reviews.length,excludedFromDisplay:report.reviewsExcludedFromDisplay,records:reviews},null,2)+"\n");
+  await writeFile(path.join(outputDir,"taxonomy-plan.json"),JSON.stringify(taxonomyPlan,null,2)+"\n");
   await writeFile(path.join(outputDir,"seo-field-map.csv"),toCsv([
     {source:"title",target:"title",notes:"Required title"},{source:"subtitle",target:"subtitle",notes:"Editorial subtitle"},
     {source:"description",target:"excerpt;seo_description;og_description",notes:"Source description preserved"},
@@ -184,6 +193,13 @@ async function main(){
   await writeFile(path.join(outputDir,"image-check.csv"),toCsv(images,["sourcePath","url","kind","status"]));
   if(apply){
     if(blocked.length||failures.length)throw Error("Refusing import: resolve "+blocked.length+" blocked entries and "+failures.length+" source errors first.");
+    for(const [taxonomy,terms] of Object.entries(taxonomyPlan)){
+      const listed=json(cli(["taxonomy","terms",taxonomy,"--url",targetUrl,"--json"]));
+      const current=Array.isArray(listed)?listed:(listed?.terms||listed?.items||listed?.data);
+      if(!Array.isArray(current))throw Error("Could not safely read existing "+taxonomy+" terms; refusing to add duplicates.");
+      const existing=new Set(current.map(x=>x.slug).filter(Boolean));
+      for(const term of terms)if(!existing.has(term.slug))cli(["taxonomy","add-term",taxonomy,"--name",term.label,"--slug",term.slug,"--url",targetUrl,"--json"]);
+    }
     const tmp=await mkdtemp(path.join(os.tmpdir(),"emdash-stage5-"));
     try{
       for(const collection of ["pages","posts"]){
