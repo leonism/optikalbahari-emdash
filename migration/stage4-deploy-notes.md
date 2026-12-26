@@ -10,6 +10,15 @@
 - The existing Pages project `optikalbahari` remains connected to the legacy `leonism/OptikalBahari` Jekyll repository. It still owns `www.optikalbahari.com`, the apex, and the existing dev/staging domains. Do not change Pages settings, DNS, custom domains, or production traffic during Stage 4.
 - The existing production EmDash Worker remains separate at its `workers.dev` entrypoint and continues to bind only to production resources. Preview mode uses `optikalbahari-emdash-preview.gerryleonugroho.workers.dev`, D1 `optikalbahari-emdashcms-preview`, R2 `optikalbahari-emdashcms-media-preview`, and an isolated session KV namespace.
 
+## Preview deployment evidence
+
+- Cloudflare Workers Build completed successfully for commit `1d032f3ced4a662b36865f6985ca0135288f774d` on branch `codex/stage4-explicit-cloudflare-account`.
+- Build command: `npm run typecheck && node scripts/verify-stage4-parity.mjs`; Astro check reported 0 errors, 0 warnings, and 0 hints. The parity script verified 59 legacy redirect rules and 16 static parity files.
+- Preview deploy command: `npx cf previews deploy --mode preview`. Cloudflare returned Preview ID `65e50c77fdf6413e960f95d2f741ea0a`, deployment ID `aeb318b8-1aa1-4053-9143-a1bfccf6adfb`, and URL:
+  `https://codex-stage4-explicit-cloudflare-a-optikalbahari-emdash-preview.gerryleonugroho.workers.dev`
+- The preview Worker subdomain and Preview URLs are enabled. Requests to `/`, `/robots.txt`, `/llms.txt`, and `/_emdash/admin` currently reach the Cloudflare Access application named **All Workers** and return its sign-in page. This confirms the Access gate is active, but it prevents unauthenticated verification of application routes, headers, and content negotiation.
+- The staging preview omits `EMDASH_ROOMS` and the `EmDashRoom` Durable Object export. EmDash documents Worker Previews as single-editor mode when this binding is absent; production retains the Durable Object binding.
+
 ## Static parity
 
 - `public/_redirects` is byte-identical to the legacy `_redirects` (same Git blob SHA).
