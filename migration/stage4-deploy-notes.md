@@ -55,3 +55,11 @@
 - First build attempt stopped before source checkout because the pre-existing build token references a rolled/deleted Cloudflare API token. No deployment occurred.
 - Required credential recovery: create an account-owned API token named `optikalbahari-emdash-preview-deploy`, with **Individual Workers Editor** scoped only to `optikalbahari-emdash-preview`, expiring after 90 days. The token value must remain in Cloudflare's credential store and must never be committed or pasted into repository files. After its creation, retrieve its token ID through the account token list, create a replacement Workers Builds token, and update the trigger.
 - Do not grant production Worker permissions, DNS permissions, or production D1/R2 access to the preview deployment token.
+
+
+## Workers Builds authentication recovery (2026-12-26)
+
+- The existing production Worker Build trigger's original build token stopped authenticating preview-creation checks after the underlying Cloudflare API token was rolled/deleted. Cloudflare logs failed before checkout with: "The build token selected for this build has been deleted or rolled".
+- The production trigger's build-token reference was updated to the currently active Optikal Bahari preview Workers Builds token. This changes only the CI authentication reference. The production trigger remains restricted to the `main` branch, and its build/deploy commands, Worker script, production bindings, routes, custom domains, D1/R2 data, and DNS were not changed.
+- The isolated preview trigger remains separate and excludes `main`. Preview code continues to omit the co-editing Durable Object binding; production retains it.
+- New pull-request check runs are required to confirm that the rotated build-token reference resolves the Cloudflare preview-creation authentication error.
