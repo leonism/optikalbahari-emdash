@@ -108,11 +108,17 @@ for (const [path, expectedType] of [
 }
 passed("required .well-known resources and content types");
 
+let adminFailure = null;
 const { response: admin, body: adminHtml } = await get("/_emdash/admin");
-assert.equal(admin.status, 200, "EmDash admin must return HTTP 200");
-assert.match(header(admin, "content-type") ?? "", /text\/html/i);
-assert.doesNotMatch(adminHtml, /Log in to All Workers|Sign in .*Cloudflare Access/i);
-passed("EmDash admin route");
+if (admin.status !== 200) {
+  adminFailure = "EmDash admin returned HTTP " + admin.status;
+} else if (!/text\/html/i.test(header(admin, "content-type") ?? "")) {
+  adminFailure = "EmDash admin did not return HTML.";
+} else if (/Log in to All Workers|Sign in .*Cloudflare Access/i.test(adminHtml)) {
+  adminFailure = "EmDash admin is still gated by Cloudflare Access. Update CF_ACCESS_CLIENT_SECRET for the authorized preview service token.";
+} else {
+  passed("EmDash admin route");
+}
 
 const { response: markdown, body: markdownBody } = await get("/", {
   Accept: "text/markdown",
@@ -159,5 +165,6 @@ assert.equal(htmlEncoding.status, 200);
 assert.match(String(htmlEncoding.headers["content-encoding"] ?? ""), /br|gzip/i);
 passed("HTML, CSS, and JavaScript compression plus immutable asset caching");
 
-console.log("Stage 4 preview smoke checks passed:");
+console.log("Stage 4 preview smoke checks:");
 for (const check of checks) console.log("- " + check);
+if (adminFailure) throw new Error(adminFailure);
