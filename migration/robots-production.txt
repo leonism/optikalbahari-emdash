@@ -1,7 +1,3 @@
----
-layout: none
----
-
 # ==========================================
 # ROBOTS.TXT for https://www.optikalbahari.com
 # Strategy: Open Access (Except System Folders)
@@ -22,8 +18,8 @@ Disallow: /api/reviews/
 # ==========================================
 # SITEMAPS
 # ==========================================
-Sitemap: {{ site.url }}/sitemap.xml
-Sitemap: {{ site.url }}/sitemap-images.xml
+Sitemap: https://www.optikalbahari.com/sitemap.xml
+Sitemap: https://www.optikalbahari.com/sitemap-images.xml
 
 
 # As a condition of accessing this website, you agree to abide by the following
