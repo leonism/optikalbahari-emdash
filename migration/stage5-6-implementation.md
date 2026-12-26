@@ -37,7 +37,7 @@ Run `node scripts/audit-stage6-preview.mjs` with `PREVIEW_URL` set to the isolat
 The auditor writes:
 - `migration/url-audit.csv`
 - `migration/redirect-audit.csv`
-- `migration/broken-links-images.csv`
+- `migration/broken-links-images.csv` (internal links plus external images)
 - `migration/parity-report.md`
 
 The first pass checks every row in `migration/url-map.csv`, required SEO/agent endpoints, redirect responses, and Cloudinary image URLs found in preview HTML. It is an automated gate, not a substitute for manual visual review, Search Console top-page review, Rich Results validation, and form/mobile QA.
