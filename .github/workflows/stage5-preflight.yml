@@ -6,6 +6,7 @@ on:
     paths:
       - "migration/**"
       - "scripts/import-jekyll-to-emdash.mjs"
+      - "scripts/audit-stage6-offline.mjs"
       - "scripts/verify-stage5-stage6.mjs"
       - "package.json"
       - "package-lock.json"
@@ -45,15 +46,23 @@ jobs:
         continue-on-error: true
         run: npm run migration:prepare -- --source optikalbahari-source --output migration/stage5-output --check-images
 
-      - name: Upload Stage 5 preflight evidence
+      - name: Run Stage 6 offline parity preflight
+        id: offline
+        if: always()
+        continue-on-error: true
+        run: npm run migration:audit:offline
+
+      - name: Upload Stage 5 and Stage 6 offline evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: optikalbahari-stage5-preflight
-          path: migration/stage5-output/
+          name: optikalbahari-stage5-stage6-preflight
+          path: |
+            migration/stage5-output/
+            migration/stage6-offline-output/
           if-no-files-found: error
           retention-days: 14
 
-      - name: Enforce zero conversion blockers
-        if: steps.dryrun.outcome == 'failure'
+      - name: Enforce clean Stage 5 and Stage 6 offline preflight
+        if: steps.dryrun.outcome == 'failure' || steps.offline.outcome == 'failure'
         run: exit 1
