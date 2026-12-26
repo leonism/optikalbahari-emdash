@@ -61,8 +61,8 @@ function normalizeTarget(value) {
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("Target URL must not contain credentials, query strings, or fragments.");
   }
-  if (!/^[a-z0-9-]+-preview\.[a-z0-9-]+\.workers\.dev$/i.test(url.hostname)) {
-    throw new Error("Only an isolated Cloudflare Workers Preview hostname is allowed. Production/custom domains are refused.");
+  if (!/^(?:[a-z0-9-]+-)?optikalbahari-emdash-preview\.gerryleonugroho\.workers\.dev$/i.test(url.hostname)) {
+    throw new Error("Only the isolated Optikal Bahari preview Worker is allowed. Production/custom domains are refused.");
   }
   return url.origin;
 }
