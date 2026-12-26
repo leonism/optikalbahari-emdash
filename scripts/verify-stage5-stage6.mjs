@@ -58,3 +58,5 @@ assert.ok(pkg.scripts["migration:reviews"],"migration:reviews script is missing"
 assert.ok(pkg.scripts["migration:staging"],"migration:staging script is missing");
 const gscRows=gscText.split(/\r?\n/).filter(x=>x.trim()&&!x.startsWith("#")&&!x.startsWith("url,"));
 console.log(JSON.stringify({posts,pages,urlMappings:urls.length,reviewCount:summary.reviewCount,gscExportRows:gscRows.length,checks:"passed"},null,2));
+
+// Keep this contract gate aligned with the final staging importer and live parity audit.
