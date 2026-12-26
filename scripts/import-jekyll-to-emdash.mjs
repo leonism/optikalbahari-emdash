@@ -180,6 +180,36 @@ async function main() {
     await fs.writeFile(path.join(outDir, "reviews-import.json"), JSON.stringify({ source: "_data/reviews.json", sourceCount: sourceReviews.length, importedCount: reviews.length, sourceScrapeDate: sourceReviews[0]?.scrapedAt || null, reviews }, null, 2) + "\n");
   } catch (error) { failures.push({ source: "_data/reviews.json", error: String(error) }); }
 
+  const reviewPlan = reviews.map((review, index) => {
+    const slug = `google-review-${index + 1}-${slugify(review.id || String(index + 1)).slice(0, 16)}`;
+    const oldUrl = `/_reviews/${review.id || index + 1}`;
+    return {
+      source: "_data/reviews.json[" + index + "]",
+      collection: "reviews",
+      slug,
+      oldUrl,
+      data: {
+        title: review.author ? `Google review by ${review.author}` : `Google review ${index + 1}`,
+        reviewer_name: review.author || "",
+        review_text: review.text || "",
+        rating: review.rating || 0,
+        published_at_source: review.publishedAt || "",
+        owner_response: review.ownerResponse || "",
+        owner_response_at: review.ownerResponseAt || "",
+        source: review.source || "Google",
+        source_review_id: review.id || String(index + 1),
+        review_url: review.url || "",
+        reviewer_url: review.reviewerUrl || "",
+        reviewer_photo_url: review.reviewerPhotoUrl || "",
+        review_photos: review.photos || [],
+        original_language: review.originalLanguage || "",
+        translated_language: review.translatedLanguage || "",
+        reviewer_is_local_guide: review.isLocalGuide,
+        reviewer_review_count: review.reviewerNumberOfReviews || 0,
+        legacy_path: oldUrl,
+      },
+    };
+  });
   const summary = {
     generatedAt: new Date().toISOString(), sourceDir, mode: apply ? "apply" : "dry-run",
     inventoryCount: records.length, plannedCount: plan.length, failedCount: failures.length,
