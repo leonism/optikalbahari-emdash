@@ -36,7 +36,7 @@ Only after the preflight artifact has zero blocked entries and zero source failu
     export CF_ACCESS_CLIENT_ID="<preview-service-token-client-id>"
     export CF_ACCESS_CLIENT_SECRET="<preview-service-token-client-secret>"
 
-The token values must be stored in the Cloudflare preview Build trigger's secret environment variables. Do not paste them into chat, commit them, or put them in command arguments. The importer converts the Access variables to the EmDash CLI's required header format automatically.
+Create an EmDash staging API token with permission to read/write content, publish/unpublish content, manage schema, manage taxonomy, and read/write bylines. Store it as the `EMDASH_TOKEN` secret on the Cloudflare preview Build trigger. Store the Access service-token ID and secret in `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET`. Do not paste any token values into chat, commit them, or put them in command arguments. The importer converts the Access variables to the EmDash CLI's required header format automatically.
 
 Then run:
 
