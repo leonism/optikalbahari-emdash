@@ -6,7 +6,7 @@ import process from "node:process";
 
 const EXPECTED_ACCOUNT_ID = "281c94c282b3dbbc3feaaf8705972800";
 const EXPECTED_PREVIEW_D1_ID = "954f1451-3eb5-46a2-a756-c1ee6b102998";
-const CONFIG_ARGS = ["--cloudflare-config", "cloudflare.config.ts", "--cloudflare-mode", "preview"];
+const TARGET_ARGS = ["--d1", EXPECTED_PREVIEW_D1_ID];
 const outputDir = path.resolve("migration/stage5-output");
 
 if (process.env.CLOUDFLARE_ACCOUNT_ID !== EXPECTED_ACCOUNT_ID) {
@@ -46,7 +46,7 @@ function run(args) {
 }
 
 function status() {
-  const output = run(["--status", "--json", ...CONFIG_ARGS]);
+  const output = run(["--status", "--json", ...TARGET_ARGS]);
   let report;
   try {
     report = JSON.parse(output);
@@ -122,7 +122,7 @@ if (first.lock) {
       lockId,
       "--expected-target-fingerprint",
       current.target.fingerprint,
-      ...CONFIG_ARGS,
+      ...TARGET_ARGS,
       "--json",
     ]);
   } else {
@@ -135,7 +135,7 @@ if (!current.lock && (current.pending || []).length) {
   run([
     "--expected-target-fingerprint",
     current.target.fingerprint,
-    ...CONFIG_ARGS,
+    ...TARGET_ARGS,
     "--json",
   ]);
 }
@@ -152,7 +152,7 @@ if ((finalStatus.pending || []).length || finalStatus.lock || (finalStatus.unkno
   );
 }
 
-run(["--check", "--json", ...CONFIG_ARGS]);
+run(["--check", "--json", ...TARGET_ARGS]);
 const report = {
   generatedAt: new Date().toISOString(),
   emdashVersion: manifest.emdashVersion,
