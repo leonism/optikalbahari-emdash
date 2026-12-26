@@ -23,7 +23,7 @@ The migration pipeline is split into a deterministic plan and an explicitly auth
 
 ### Known constraints to close before Stage 5 can pass
 
-- EmDash REST does not expose byline administration. The source author is preserved in `author_name`; the default Optikal Bahari byline is already seeded. A separate supported byline MCP capability or a manual mapping step is required before claiming author-credit parity.
+- All 97 source records resolve to the seeded `Optikal Bahari` byline. The importer assigns that byline through the content API using the expected-current-list concurrency guard; verify the resulting bylines after preview import.
 - The source uses Liquid includes, HTML card wrappers, and a Cloudinary Jekyll filter. The importer converts the known Cloudinary card-image include and removes known home-card includes. Known source patterns are converted to static internal links, inventory-backed category links, or removed presentation placeholders. Any remaining Liquid expression is a hard preflight failure, not silently imported. The 97-record CI dry-run now passes with zero unresolved Liquid tokens.
 - The generated Cloudinary URL convention must be checked against live image responses before import.
 - The importer preserves the source date in `published_at_override`. It does not attempt to forge EmDash system timestamps. Publication dates must be reconciled through a supported EmDash workflow before the date-parity gate is signed off.
