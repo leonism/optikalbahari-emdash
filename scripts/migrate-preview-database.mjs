@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFileSync } from "node:child_process";
-import { access, mkdir, writeFile } from "node:fs/promises";
+import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 
@@ -18,7 +18,7 @@ if (!process.env.CLOUDFLARE_API_TOKEN) {
 
 const manifestPath = path.resolve(".emdash/migrations.json");
 await access(manifestPath);
-const manifest = JSON.parse(await (await import("node:fs/promises")).readFile(manifestPath, "utf8"));
+const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
 if (manifest.emdashVersion !== "1.8.0") {
   throw new Error("Refusing migration: expected EmDash 1.8.0 manifest, found " + manifest.emdashVersion);
 }
@@ -81,7 +81,7 @@ if (first.lock) {
       event: "stale-lock-observed",
       lockId,
       heldSince: first.lock.heldSince,
-      heldForMs: first.lock.heldForMs,
+      heldForMs: Date.now() - Date.parse(first.lock.heldSince),
       pending: (first.pending || []).length,
     }),
   );
@@ -102,8 +102,9 @@ if (first.lock) {
     if (String(second.lock.id || "") !== lockId) {
       throw new Error("Migration lock ID changed during observation. Refusing automatic takeover.");
     }
-    const heldForMs = Number(second.lock.heldForMs || 0);
-    if (heldForMs < 60_000) {
+    const heldSinceMs = Date.parse(second.lock.heldSince);
+    const heldForMs = Date.now() - heldSinceMs;
+    if (!Number.isFinite(heldSinceMs) || heldForMs < 60_000) {
       throw new Error("Migration lock is not yet older than one minute. Refusing automatic takeover.");
     }
     current = second;
@@ -137,7 +138,7 @@ if ((finalStatus.pending || []).length || finalStatus.lock || (finalStatus.unkno
   throw new Error(
     "EmDash migrations remain incomplete after apply. " +
       JSON.stringify({
-        pending: (finalStatus.pending || []).map((item) => item.id),
+        pending: finalStatus.pending || [],
         lock: finalStatus.lock?.id || null,
         unknownApplied: (finalStatus.unknownApplied || []).length,
       }),
@@ -156,7 +157,7 @@ const report = {
     label: finalStatus.target.label,
     fingerprint: finalStatus.target.fingerprint,
   },
-  initialPending: (first.pending || []).map((item) => item.id),
+  initialPending: first.pending || [],
   initialLock: first.lock
     ? { id: first.lock.id, heldSince: first.lock.heldSince, heldForMs: first.lock.heldForMs }
     : null,
