@@ -6,6 +6,7 @@ import { formatDate } from "../utils/locale";
 import { getReadingTime } from "../utils/reading-time";
 import { resolveBlogSiteIdentity } from "../utils/site-identity";
 import "../styles/prose.css";
+import WhatsAppContactForm from "../components/WhatsAppContactForm.astro";
 import { absoluteUrl, articleSchema, breadcrumbSchema, orgSchema, webPageSchema, websiteSchema } from "../utils/seo";
 
 const slug = decodeSlug(Astro.params.slug);
@@ -90,6 +91,7 @@ const ld = [
 			)}
 			<div class="prose page__body" {...entry.edit.content}>
 				<PortableText value={entry.data.content} />
+				{slug === "kontak" && <WhatsAppContactForm />}
 			</div>
 		</div>
 	</article>
