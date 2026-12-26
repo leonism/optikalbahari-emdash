@@ -341,6 +341,7 @@ const report = {
     contentInventoryCoverage: inventory.length === 97 && mappings.length === 108,
     urlCoverage: urlAudit.length === mappings.length,
     allUrlStatuses: urlAudit.every((item) => item.status_pass === "yes"),
+    redirectParity: redirectAudit.every((item) => item.match === "yes"),
     titleParity: htmlAudit.every((item) => item.title_match === "yes"),
     metaDescriptions: htmlAudit.every((item) => item.description_match === "yes"),
     canonicals: htmlAudit.every((item) => item.canonical_match === "yes"),
@@ -387,7 +388,17 @@ const seoRows = seoSample.map((row) => {
     new_twitter_description: audited.twitter_description,
     new_twitter_image: audited.twitter_image,
     new_jsonld_types: audited.jsonld_types,
-    notes: audited.status_pass === "yes" ? "rendered; compare metadata and structured data" : "review URL status/redirect",
+    notes: (() => {
+      const issues = [];
+      if (audited.status_pass !== "yes") issues.push("URL status/redirect");
+      if (audited.title_match !== "yes") issues.push("title");
+      if (audited.description_match !== "yes") issues.push("description");
+      if (audited.canonical_match !== "yes") issues.push("canonical");
+      if (audited.og_title_match !== "yes" || audited.og_description_match !== "yes" || audited.og_image_match !== "yes") issues.push("Open Graph");
+      if (audited.twitter_card_match !== "yes" || audited.twitter_title_present !== "yes" || audited.twitter_description_present !== "yes" || audited.twitter_image_present !== "yes") issues.push("Twitter");
+      if (audited.jsonld_types_match !== "yes") issues.push("JSON-LD");
+      return issues.length ? "review: " + issues.join("; ") : "parity checks passed";
+    })(),
   };
 });
 const seoColumns = [
