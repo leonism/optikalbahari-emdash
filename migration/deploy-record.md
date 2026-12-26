@@ -19,7 +19,9 @@
   - Minimum scope (adjust to actual deploy flow): Account Workers Scripts Edit, Account D1 Edit, Account R2 Edit, Account Workers R2 Storage Edit, Zone DNS Edit/Read (only `optikalbahari.com`), Zone Workers Routes Edit (if routes used), Account Workers Tail/Observability Read optional.
   - Record: token id/name/scope/location only (no value) here.
 - Preview KV namespace created: `optikalbahari-emdash-preview-session` (`0fdc8dd438f04dd29acd8b36518c14e6`).
-- Preview config uses separate Worker `optikalbahari-emdash-preview`, D1 `optikalbahari-emdashcms-preview`, and R2 `optikalbahari-emdashcms-media-preview`. The first `cf deploy --mode preview` provisions the preview Worker/D1/R2; do not reuse production resources.
+- Preview D1 created: `optikalbahari-emdashcms-preview`, id `954f1451-3eb5-46a2-a756-c1ee6b102998`, primary location APAC, read replication disabled.
+- Preview R2 created: `optikalbahari-emdashcms-media-preview`, location APAC, storage class Standard.
+- Preview Worker `optikalbahari-emdash-preview` is configured but not yet deployed. Do not bind preview code to production resources.
 
 ## CI token (manual)
 - CLOUDFLARE_API_TOKEN: <paste in secret manager only; do NOT commit>
@@ -30,5 +32,5 @@
 ## Runtime/binding notes
 - `cloudflare.config.ts` is mode-aware. Default/production uses Worker `optikalbahari-emdash`, D1 `optikalbahari-emdashcms`, R2 `optikalbahari-emdashcms-media`, and the existing production `SESSION` namespace. `--mode preview` uses Worker `optikalbahari-emdash-preview`, D1 `optikalbahari-emdashcms-preview`, R2 `optikalbahari-emdashcms-media-preview`, and preview KV namespace `0fdc8dd438f04dd29acd8b36518c14e6`.
 - `astro.config.mjs` keeps Node + local SQLite/uploads for local development; `DEPLOY_TARGET=cloudflare` selects `@astrojs/cloudflare` and the EmDash D1/R2 adapters matching `DB` and `MEDIA`.
-- Use `npm run build:cf:preview` then `cf deploy --prebuilt --mode preview` for isolated preview. The first preview deploy provisions the configured preview D1 and R2 resources. Use `npm run build:cf` then `cf deploy --prebuilt` only for the production Worker at Stage 7.
+- Use `npm run build:cf:preview` then `cf deploy --prebuilt --mode preview` for isolated preview. Preview D1 and R2 have already been provisioned; the preview deployment will create/update only the isolated preview Worker and bind these resources. Use `npm run build:cf` then `cf deploy --prebuilt` only for the production Worker at Stage 7.
 - Free plan trial: no `LOADER`, no custom `limits.cpuMs`. Large EmDash import/export may hit Free 10ms CPU; use staged/small imports or upgrade later.
