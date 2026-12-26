@@ -129,6 +129,11 @@ const ld = [
                   <span class="review-card__rating" aria-label={review.data.rating + " dari 5 bintang"}>{"★".repeat(Math.max(0, Math.min(5, Number(review.data.rating) || 0)))}</span>
                 </div>
                 {review.data.review_text && <p class="review-card__text">{review.data.review_text}</p>}
+                {Array.isArray(review.data.review_photos) && review.data.review_photos.length > 0 && (
+                  <div class="review-card__photos">
+                    {review.data.review_photos.map((photo: string) => <a href={photo} target="_blank" rel="noopener noreferrer"><img src={photo} alt="Foto dari ulasan pelanggan" loading="lazy" /></a>)}
+                  </div>
+                )}
                 {review.data.owner_response && (
                   <details class="review-card__response">
                     <summary>Balasan dari Optikal Bahari</summary>
@@ -160,6 +165,8 @@ const ld = [
   .review-card__author h3 { font-size: 1rem; margin: 0; }
   .review-card__author time { color: var(--color-muted, #666); font-size: .875rem; }
   .review-card__rating { color: #b7791f; white-space: nowrap; letter-spacing: .08em; }
+  .review-card__photos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+  .review-card__photos img { width: 6rem; height: 6rem; border-radius: .5rem; object-fit: cover; }
   .review-card__text { margin-top: 1rem; white-space: pre-line; }
   .review-card__response { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--color-border, #ddd); }
   .review-card__response summary { cursor: pointer; font-weight: 600; }
