@@ -8,11 +8,13 @@ const workerNames = {
 const resources = {
   production: {
     database: "optikalbahari-emdashcms",
+    databaseId: undefined,
     media: "optikalbahari-emdashcms-media",
     sessionNamespace: "99cfd0f15dbc4dcfb078178633219e2f",
   },
   preview: {
     database: "optikalbahari-emdashcms-preview",
+    databaseId: "954f1451-3eb5-46a2-a756-c1ee6b102998",
     media: "optikalbahari-emdashcms-media-preview",
     sessionNamespace: "0fdc8dd438f04dd29acd8b36518c14e6",
   },
@@ -20,8 +22,7 @@ const resources = {
 
 export default defineConfig(({ isPreview }) => {
   // Workers Preview runs in single-editor mode, so keep the EmDashRoom binding production-only.
-  // Cloudflare supplies isPreview explicitly; mode describes the build mode and is not a
-  // reliable signal for selecting Preview-only resource bindings.
+  // Cloudflare supplies isPreview explicitly for cf previews deploy.
   const environment = isPreview ? "preview" : "production";
   const workerName = workerNames[environment];
   const selectedResources = resources[environment];
@@ -47,6 +48,9 @@ export default defineConfig(({ isPreview }) => {
       env: {
         DB: bindings.d1({
           name: selectedResources.database,
+          ...(selectedResources.databaseId
+            ? { id: selectedResources.databaseId }
+            : {}),
         }),
         MEDIA: bindings.r2({
           name: selectedResources.media,
