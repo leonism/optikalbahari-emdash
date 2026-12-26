@@ -8,10 +8,10 @@ function csvRows(text) {
   if(field||row.length){row.push(field.replace(/\r$/,""));rows.push(row);}
   const [head,...data]=rows;return data.map(x=>Object.fromEntries(head.map((h,i)=>[h,x[i]??""])));
 }
-const [inventoryText,urlText,reviewSummaryText,gscText,importer,auditor,packageText]=await Promise.all([
+const [inventoryText,urlText,reviewSummaryText,gscText,importer,auditor,offlineAuditor,packageText]=await Promise.all([
   read("migration/inventory.csv"),read("migration/url-map.csv"),read("src/data/reviews-summary.json"),
   read("migration/gsc-top-urls.csv"),read("scripts/import-jekyll-to-emdash.mjs"),
-  read("scripts/audit-stage6-preview.mjs"),read("package.json")
+  read("scripts/audit-stage6-preview.mjs"),read("scripts/audit-stage6-offline.mjs"),read("package.json")
 ]);
 const inventory=csvRows(inventoryText),urls=csvRows(urlText),summary=JSON.parse(reviewSummaryText),pkg=JSON.parse(packageText);
 const posts=inventory.filter(x=>x.type==="post").length,pages=inventory.filter(x=>x.type==="page").length;
@@ -27,7 +27,9 @@ assert.match(importer,/--rev/,"Importer must use optimistic concurrency for upda
 assert.match(auditor,/CF_ACCESS_CLIENT_SECRET/,"Stage 6 crawler must authenticate through Access service token");
 assert.match(auditor,/sitemapMissing/,"Stage 6 crawler must compare sitemap coverage");
 assert.match(auditor,/brokenCount/,"Stage 6 crawler must report broken links/images");
+assert.match(offlineAuditor,/canonicalPathChanges/,"Offline Stage 6 audit must compare canonical paths");
 assert.ok(pkg.scripts["migration:prepare"],"migration:prepare script is missing");
 assert.ok(pkg.scripts["migration:audit"],"migration:audit script is missing");
+assert.ok(pkg.scripts["migration:audit:offline"],"migration:audit:offline script is missing");
 const gscRows=gscText.split(/\r?\n/).filter(x=>x.trim()&&!x.startsWith("#")&&!x.startsWith("url,"));
 console.log(JSON.stringify({posts,pages,urlMappings:urls.length,reviewCount:summary.reviewCount,gscExportRows:gscRows.length,checks:"passed"},null,2));
