@@ -6,9 +6,9 @@
 - Keep local development independent: `astro.config.mjs` defaults to Node standalone + SQLite + local uploads.
 - `DEPLOY_TARGET=cloudflare` selects the Cloudflare adapter and EmDash adapters: `database: d1({ binding: "DB" })` and `storage: r2({ binding: "MEDIA" })`.
 - `cloudflare.config.ts` and `src/worker.ts` are the deployment source of truth. The Worker is named `optikalbahari-emdash`, which is already deployed in the connected Cloudflare account. Keep this Worker name; `optikalbahari-emdashcms` is the D1/R2 resource prefix, not the Worker name.
-- Use `npm run build:cf` followed by `cf deploy --prebuilt` (or `npm run deploy:cf`). Authenticate the Cloudflare CLI with `cf auth login`; the connected Cloudflare MCP account does not imply the local CLI is authenticated.
+- Run `npm run build:cf` for CI/build validation. Deploy with `cf deploy --prebuilt` only after the staging Worker has isolated D1/R2 bindings and the Cloudflare CLI is authenticated with `cf auth login`. Do not deploy the current production-bound Worker during Stage 4.
 - The existing Pages project `optikalbahari` remains connected to the legacy `leonism/OptikalBahari` Jekyll repository. It still owns `www.optikalbahari.com`, the apex, and the existing dev/staging domains. Do not change Pages settings, DNS, custom domains, or production traffic during Stage 4.
-- The EmDash Worker is separate and currently has only its `workers.dev` entrypoint. Treat it as the non-production preview target until Stage 7.
+- The EmDash Worker is separate and currently has only its `workers.dev` entrypoint, but its `DB` and `MEDIA` bindings point to the production D1 database and R2 bucket. It is not an isolated staging environment. Do not deploy preview code to this Worker until separate staging D1/R2 resources and a staging Worker are configured.
 
 ## Static parity
 
