@@ -345,6 +345,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [ ] Domain cutover executed (www/apex as planned).
 - [ ] Sitemaps submitted to GSC/Bing.
 - [ ] `migration/cutover-log.md` recorded (time, DNS change, checks, rollback owner).
+- [ ] Production dependency security audit in `migration/security-dependency-audit.md` remediated or explicitly risk-accepted; no unreviewed high-severity findings.
 
 **Actions**
 1. Confirm deployment target and account:
