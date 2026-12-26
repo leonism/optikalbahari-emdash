@@ -260,7 +260,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Source-backed dry-run completed: 97/97 content entries prepared (30 posts, 67 pages), 0 source read failures, 0 conversion blockers.
 - [x] Cloudinary image preflight passed: 273 unique URLs checked, 0 failed; 1,046 source image references recorded.
 - [x] Review snapshot reconciled: 515 source records, 2 legacy display exclusions retained as flags.
-- [x] `migration/stage5-output/taxonomy-plan.json`, `import-report.json`, `content-map.json`, `seo-field-map.csv`, `cloudinary-url-map.csv`, `image-check.csv`, and `reviews-import.json` generation implemented and CI artifact uploaded.
+- [x] `migration/stage5-output/taxonomy-plan.json`, `import-report.json`, `content-map.json`, `seo-field-map.csv`, `seo-diff-sample.csv`, `cloudinary-url-map.csv`, `image-check.csv`, and `reviews-import.json` generation implemented and CI artifact uploaded.
 - [ ] Taxonomy terms applied to staging and content term associations verified.
 - [ ] Pages and posts imported to staging.
 - [x] Optikal Bahari byline already exists in the seed; importer preserves the source author label in `author_name`.
@@ -296,6 +296,8 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 **Outputs (checklist)**
 - [x] Preview deployment URL recorded in `migration/stage4-deploy-notes.md`.
 - [x] `scripts/audit-stage6-preview.mjs` created for authenticated URL, redirect, metadata, sitemap, endpoint, internal-link, and image checks.
+- [x] `scripts/audit-stage6-offline.mjs` created to validate source coverage, image checks, SEO field mapping, taxonomy plan, and canonical-path differences without preview credentials.
+- [ ] `migration/stage6-offline-output/offline-parity-report.md` generated and reviewed in CI.
 - [ ] `migration/stage6-output/parity-report.md` generated and reviewed.
 - [ ] `migration/stage6-output/url-audit.csv` generated and reviewed.
 - [ ] `migration/stage6-output/redirect-audit.csv` generated and reviewed.
