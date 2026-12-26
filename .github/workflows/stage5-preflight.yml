@@ -6,6 +6,8 @@ on:
     paths:
       - "migration/**"
       - "scripts/import-jekyll-to-emdash.mjs"
+      - "scripts/import-reviews-to-emdash.mjs"
+      - "migration/reviews-collection-schema.json"
       - "scripts/audit-stage6-offline.mjs"
       - "scripts/verify-stage5-stage6.mjs"
       - "package.json"
@@ -39,22 +41,24 @@ jobs:
         run: npm ci
 
       - name: Verify migration tooling and frozen inventory
+        id: verify
         run: npm run migration:verify
 
       - name: Generate Stage 5 dry-run manifests
         id: dryrun
+        if: steps.verify.outcome == 'success'
         continue-on-error: true
         run: npm run migration:prepare -- --source optikalbahari-source --output migration/stage5-output --check-images
 
       - name: Run Stage 6 offline parity preflight
         id: offline
-        if: always()
+        if: steps.dryrun.outcome == 'success'
         continue-on-error: true
         run: npm run migration:audit:offline
 
       - name: Generate Google reviews import plan
         id: reviewdryrun
-        if: always()
+        if: steps.dryrun.outcome == 'success'
         continue-on-error: true
         run: npm run migration:reviews -- --output migration/stage5-output
 
@@ -66,9 +70,13 @@ jobs:
           path: |
             migration/stage5-output/
             migration/stage6-offline-output/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Enforce clean Stage 5 and Stage 6 offline preflight
-        if: steps.dryrun.outcome == 'failure' || steps.offline.outcome == 'failure' || steps.reviewdryrun.outcome == 'failure'
-        run: exit 1
+        if: always()
+        run: |
+          if [[ "${{ steps.verify.outcome }}" != "success" || "${{ steps.dryrun.outcome }}" != "success" || "${{ steps.offline.outcome }}" != "success" || "${{ steps.reviewdryrun.outcome }}" != "success" ]]; then
+            echo "Stage 5/6 preflight failed. Review the earlier diagnostics and uploaded artifacts." >&2
+            exit 1
+          fi
