@@ -105,6 +105,8 @@ function iso(v){if(!v)return "";const d=new Date(v);return Number.isNaN(d.getTim
 function cli(args,input){return execFileSync("npx",["emdash",...args],{cwd:ROOT,env:process.env,input,encoding:"utf8",stdio:["pipe","pipe","pipe"],maxBuffer:20*1024*1024}).trim();}
 function json(raw){try{return JSON.parse(raw);}catch{return null;}}
 function revision(o){return o?._rev||o?.rev||o?.entry?._rev||o?.data?._rev||null;}
+function comparable(v){if(Array.isArray(v))return v.map(comparable);if(v&&typeof v==="object"){if("src" in v||"alt" in v)return {src:v.src||"",alt:v.alt||""};return Object.fromEntries(Object.keys(v).sort().map(k=>[k,comparable(v[k])]));}return v;}
+function sameData(existing,wanted){const data=existing?.data||existing||{};return Object.entries(wanted).every(([k,v])=>JSON.stringify(comparable(data[k]))===JSON.stringify(comparable(v)));}
 
 async function main(){
   if(apply){
@@ -191,6 +193,7 @@ async function main(){
           try{const got=json(cli(["content","get",collection,e.slug,"--url",targetUrl,"--json"]));current=got?.entry||got?.item||got;}catch{}
           if(!current||current.error){cli(["content","create",collection,"--file",file,"--slug",e.slug,"--url",targetUrl,"--json"]);report.created++;}
           else{
+            if(sameData(current,e.data)){report.skipped++;continue;}
             const rev=revision(current);if(!rev)throw Error("Existing "+collection+"/"+e.slug+" has no revision token; refusing overwrite.");
             cli(["content","update",collection,e.slug,"--rev",rev,"--data",JSON.stringify(e.data),"--url",targetUrl,"--json"]);report.updated++;
           }
