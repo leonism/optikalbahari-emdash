@@ -1,0 +1,209 @@
+#!/usr/bin/env node
+/**
+ * Stage 5 Jekyll -> EmDash importer.
+ *
+ * Safe by default: builds a deterministic plan and writes migration artifacts.
+ * Remote writes require --apply plus EMDASH_URL and EMDASH_TOKEN.
+ * Never deletes content. Existing records are matched by legacy_path or slug.
+ */
+import fs from "node:fs/promises";
+import path from "node:path";
+import process from "node:process";
+
+const args = new Set(process.argv.slice(2));
+const apply = args.has("--apply");
+const publish = args.has("--publish");
+const sourceDir = path.resolve(process.env.SOURCE_DIR || "../optikalbahari");
+const targetUrl = (process.env.EMDASH_URL || "").replace(/\/$/, "");
+const token = process.env.EMDASH_TOKEN || "";
+const root = process.cwd();
+const outDir = path.join(root, "migration");
+
+function parseCsv(text) {
+  const rows = []; let row = [], cell = "", quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted && c === '"' && text[i + 1] === '"') { cell += '"'; i++; }
+    else if (c === '"') quoted = !quoted;
+    else if (c === "," && !quoted) { row.push(cell); cell = ""; }
+    else if ((c === "\n" || c === "\r") && !quoted) {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      row.push(cell); cell = "";
+      if (row.some(v => v !== "")) rows.push(row);
+      row = [];
+    } else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const [head, ...body] = rows;
+  return body.map(r => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ""])));
+}
+function yamlScalar(s) {
+  s = s.trim();
+  if (!s) return "";
+  if ((s.startsWith("'") && s.endsWith("'")) || (s.startsWith('"') && s.endsWith('"'))) {
+    const q = s[0], v = s.slice(1, -1);
+    return q === '"' ? v.replace(/\\n/g, "\n").replace(/\\"/g, '"') : v.replace(/''/g, "'");
+  }
+  if (s === "true") return true;
+  if (s === "false") return false;
+  if (s.startsWith("[") && s.endsWith("]")) return s.slice(1, -1).split(",").map(x => yamlScalar(x)).filter(Boolean);
+  return s;
+}
+function frontmatter(raw) {
+  if (!raw.startsWith("---")) return { data: {}, body: raw, error: "missing frontmatter" };
+  const end = raw.indexOf("\n---", 3);
+  if (end < 0) return { data: {}, body: raw, error: "unterminated frontmatter" };
+  const lines = raw.slice(3, end).replace(/^\r?\n/, "").split(/\r?\n/);
+  const data = {};
+  let current = "";
+  for (const line of lines) {
+    const m = line.match(/^([A-Za-z0-9_-]+):(?:\s*(.*))?$/);
+    if (m) { current = m[1]; data[current] = yamlScalar(m[2] || ""); }
+    else if (/^\s+/.test(line) && current) {
+      const v = line.trim();
+      data[current] = (data[current] ? String(data[current]) + " " : "") + yamlScalar(v);
+    }
+  }
+  return { data, body: raw.slice(end + 4).replace(/^\r?\n/, ""), error: null };
+}
+function csvList(v) { return String(v || "").split(";").map(x => x.trim()).filter(Boolean); }
+function cloudinaryUrl(src) {
+  const clean = String(src || "").trim().replace(/^\//, "");
+  if (!clean) return "";
+  return "https://assets.optikalbahari.com/image/upload/c_fill,g_auto:subject,q_auto:good,e_sharpen:100,w_768,h_432/" + clean.replace(/^assets\//, "");
+}
+function convertBody(body) {
+  let unresolved = [];
+  let html = body;
+  html = html.replace(/\{%\s*include\s+cloudinary\/cloudinary-card-image\.html\s+([\s\S]*?)%\}/g, (_m, attrs) => {
+    const src = attrs.match(/\bsrc=['"]([^'"]+)['"]/i)?.[1];
+    const alt = attrs.match(/\balt=['"]([^'"]*)['"]/i)?.[1] || "";
+    const url = cloudinaryUrl(src);
+    return url ? `<p><img src="${url}" alt="${alt.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" loading="lazy" decoding="async"></p>` : "";
+  });
+  html = html.replace(/\{%\s*include\s+home\/home-cards-[^%]+%\}/g, "");
+  for (const m of html.matchAll(/\{%[\s\S]*?%\}|\{\{[\s\S]*?\}\}/g)) unresolved.push(m[0].slice(0, 120));
+  // Remove presentation-only Bootstrap wrappers while retaining semantic content.
+  html = html.replace(/<\/?(?:div|section|article|span)(?:\s+[^>]*)?>/gi, m => {
+    if (/^<\//.test(m)) return "\n";
+    if (/class=["'][^"']*(?:card|row|col-|container|d-flex|mb-|mt-|p-)/i.test(m)) return "\n";
+    return m;
+  });
+  html = html.replace(/\n{3,}/g, "\n\n").trim();
+  return { body: html, unresolved };
+}
+function slugify(s) { return String(s || "").normalize("NFKD").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""); }
+function imageObject(url, alt) { return url ? { src: url, alt: alt || "" } : undefined; }
+
+async function api(method, route, body) {
+  const response = await fetch(targetUrl + route, {
+    method,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json" },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const raw = await response.text();
+  let json; try { json = JSON.parse(raw); } catch { json = { raw: raw.slice(0, 1000) }; }
+  if (!response.ok || json.success === false) throw new Error(`${method} ${route}: HTTP ${response.status} ${JSON.stringify(json).slice(0, 600)}`);
+  return json.data ?? json;
+}
+
+async function main() {
+  if (apply && (!targetUrl || !token)) throw new Error("--apply requires EMDASH_URL and EMDASH_TOKEN");
+  const inventory = parseCsv(await fs.readFile(path.join(root, "migration/inventory.csv"), "utf8"));
+  const records = inventory.filter(r => ["post", "page"].includes(r.type));
+  const plan = [], failures = [], taxonomy = { category: new Map(), tag: new Map() };
+  for (const row of records) {
+    const sourcePath = path.join(sourceDir, row.source_path.trim());
+    try {
+      const raw = await fs.readFile(sourcePath, "utf8");
+      const parsed = frontmatter(raw);
+      if (parsed.error) throw new Error(parsed.error);
+      const converted = convertBody(parsed.body);
+      const title = String(parsed.data.title || row.title || "").trim();
+      const slug = slugify(row.slug || parsed.data.permalink?.replaceAll("/", "") || title);
+      if (!title || !slug) throw new Error("missing title or slug");
+      const bg = parsed.data.background || row.background;
+      const featured = imageObject(cloudinaryUrl(bg), title);
+      const data = {
+        title,
+        subtitle: String(parsed.data.subtitle || row.subtitle || ""),
+        excerpt: String(parsed.data.description || row.description || ""),
+        seo_description: String(parsed.data.description || row.description || ""),
+        seo_keywords: String(parsed.data.keywords || row.keywords || ""),
+        lang: String(parsed.data.lang || row.lang || "id-ID"),
+        legacy_path: row.old_url,
+        author_name: String(parsed.data.author || row.author || "Optikal Bahari"),
+        ...(parsed.data.date || row.date ? { published_at_override: String(parsed.data.date || row.date) } : {}),
+        comments_enabled: parsed.data.comments !== false,
+        content: converted.body,
+        ...(featured ? { featured_image: featured, og_image: featured } : {}),
+      };
+      const cats = Array.isArray(parsed.data.categories) ? parsed.data.categories : csvList(row.categories);
+      const tags = Array.isArray(parsed.data.tags) ? parsed.data.tags : csvList(row.tags);
+      for (const v of cats) taxonomy.category.set(slugify(v), v);
+      for (const v of tags) taxonomy.tag.set(slugify(v), v);
+      plan.push({ source: row.source_path, collection: row.type === "post" ? "posts" : "pages", slug, oldUrl: row.old_url, data, categories: cats, tags, unresolvedLiquid: converted.unresolved, bodyChars: converted.body.length });
+      if (converted.unresolved.length) failures.push({ source: row.source_path, error: "unresolved Liquid", examples: converted.unresolved.slice(0, 5) });
+    } catch (error) { failures.push({ source: row.source_path, error: String(error) }); }
+  }
+  const reviewsPath = path.join(sourceDir, "_data/reviews.json");
+  let reviews = [];
+  try {
+    const sourceReviews = JSON.parse(await fs.readFile(reviewsPath, "utf8"));
+    reviews = sourceReviews.map(r => ({
+      id: r.reviewId || null, author: r.name || null, text: r.textTranslated || r.text || null,
+      rating: Number(r.stars || r.rating || 0) || null, publishedAt: r.publishedAtDate || null,
+      ownerResponse: r.responseFromOwnerText || null, ownerResponseAt: r.responseFromOwnerDate || null,
+      source: r.reviewOrigin || "Google", url: r.reviewUrl || null, photos: r.reviewImageUrls || [],
+    }));
+    await fs.writeFile(path.join(outDir, "reviews-import.json"), JSON.stringify({ source: "_data/reviews.json", sourceCount: sourceReviews.length, importedCount: reviews.length, sourceScrapeDate: sourceReviews[0]?.scrapedAt || null, reviews }, null, 2) + "\n");
+  } catch (error) { failures.push({ source: "_data/reviews.json", error: String(error) }); }
+
+  const summary = {
+    generatedAt: new Date().toISOString(), sourceDir, mode: apply ? "apply" : "dry-run",
+    inventoryCount: records.length, plannedCount: plan.length, failedCount: failures.length,
+    collections: { posts: plan.filter(p => p.collection === "posts").length, pages: plan.filter(p => p.collection === "pages").length },
+    taxonomyTerms: { category: [...taxonomy.category].map(([slug,label]) => ({ slug,label })), tag: [...taxonomy.tag].map(([slug,label]) => ({ slug,label })) },
+    unresolvedLiquidCount: plan.reduce((n,p)=>n+p.unresolvedLiquid.length,0),
+  };
+  await fs.writeFile(path.join(outDir, "import-plan.json"), JSON.stringify({ summary, records: plan, failures }, null, 2) + "\n");
+  const contentMap = {};
+  if (apply && failures.length === 0) {
+    // Read existing entries first. The legacy_path field is the stable idempotency key.
+    for (const collection of ["pages", "posts"]) {
+      const list = await api("GET", `/_emdash/api/content/${collection}?limit=100&status=all`);
+      const items = list.items || list.entries || list.content || [];
+      const index = new Map(items.map(item => [item.data?.legacy_path || item.legacy_path || item.slug, item]));
+      for (const record of plan.filter(p => p.collection === collection)) {
+        const existing = index.get(record.oldUrl) || index.get(record.slug);
+        let item;
+        if (existing?.id) {
+          const current = await api("GET", `/_emdash/api/content/${collection}/${encodeURIComponent(existing.id)}`);
+          const entity = current.item || current;
+          const payload = { data: record.data, ...(entity._rev ? { _rev: entity._rev } : {}) };
+          item = await api("PUT", `/_emdash/api/content/${collection}/${encodeURIComponent(existing.id)}`, payload);
+          item = item.item || item;
+        } else {
+          item = await api("POST", `/_emdash/api/content/${collection}`, { data: record.data });
+          item = item.item || item;
+        }
+        const id = item.id;
+        if (!id) throw new Error(`EmDash did not return an ID for ${record.oldUrl}`);
+        if (item.slug !== record.slug) {
+          const fresh = await api("GET", `/_emdash/api/content/${collection}/${encodeURIComponent(id)}`);
+          const entity = fresh.item || fresh;
+          const updated = await api("PUT", `/_emdash/api/content/${collection}/${encodeURIComponent(id)}`, { slug: record.slug, _rev: entity._rev });
+          item = updated.item || updated;
+        }
+        if (publish) await api("POST", `/_emdash/api/content/${collection}/${encodeURIComponent(id)}/publish`, {});
+        contentMap[`${record.collection}:${record.slug}`] = { id, slug: record.slug, oldUrl: record.oldUrl };
+      }
+    }
+    await fs.writeFile(path.join(outDir, "content-map.json"), JSON.stringify(contentMap, null, 2) + "\n");
+  }
+  const report = { ...summary, createdOrUpdated: Object.keys(contentMap).length, failed: failures };
+  await fs.writeFile(path.join(outDir, "import-report.json"), JSON.stringify(report, null, 2) + "\n");
+  console.log(JSON.stringify(report, null, 2));
+  if (failures.length) process.exitCode = 1;
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
