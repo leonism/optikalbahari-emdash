@@ -20,6 +20,8 @@ Generated files are written to migration/stage5-output/:
 - cloudinary-url-map.csv: featured image URL mapping.
 - image-check.csv: all featured/body images awaiting HTTP checks.
 - reviews-import.json: all source review records with legacy display exclusions represented explicitly, plus source languages, reviewer metadata and review-photo URLs.
+- reviews-import-plan.json: deterministic review slugs, legacy paths, exclusions, and photo-reference counts.
+- reviews-import-report.json: dry-run or applied review counts, publication state, byline assignment, and final verification.
 - taxonomy-plan.json: category/tag terms derived from the frozen post inventory.
 
 The GitHub Actions workflow .github/workflows/stage5-preflight.yml runs this dry-run against a read-only checkout of the source repository and retains the output as a 14-day CI artifact. It does not authenticate to EmDash or write content.
