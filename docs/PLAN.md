@@ -223,27 +223,31 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] `public/_headers` parity file in place.
 - [x] Static parity files in `public/` (`google*.html`, `favicon.ico`, `llms.txt`, `llms-full.txt`, `CNAME` if needed, required `.well-known`).
 - [x] `sw.js` decision implemented (ported or explicit removal note). (explicit drop; see migration/stage4-deploy-notes.md)
-- [ ] Cloudflare deploy adapter/config confirmed for target. (wrangler.jsonc + cloudflare.config.ts + worker.ts prepared; astro DEPLOY_TARGET switch added; staging deploy blocked: no CLOUDFLARE_API_TOKEN/wrangler login)
-- [ ] Compression/cache behavior verified on preview (HTML/CSS/JS/assets). (local minified/compressHTML verified; edge br/gzip needs preview deploy; blocked by no token)
+- [ ] Cloudflare Workers adapter/config wired and build-validated. (`@astrojs/cloudflare` + EmDash D1/R2 adapters map `DB`/`MEDIA`; `cf deploy --prebuilt` path documented; active Worker name preserved as `optikalbahari-emdash`; CI build check pending)
+- [x] Mode-based isolated preview configuration added for separate Worker, D1, R2, and KV resources. (preview Worker `optikalbahari-emdash-preview`; D1 `optikalbahari-emdashcms-preview` and R2 `optikalbahari-emdashcms-media-preview` provisioned in APAC; isolated preview KV namespace created)
+- [ ] Compression/cache behavior verified on preview (HTML/CSS/JS/assets). (preview configuration ready; live `br`/`gzip`, HTML revalidation, immutable caching, and `.well-known` content-type checks remain)
 - [x] `migration/redirect-diff.md` documents any added/changed rule.
 
 **Actions**
 1. Copy `_redirects` into `public/_redirects` verbatim. Append only new rules needed by EmDash route differences (document each). Keep current live-domain redirects and slash-normalization rules.
 2. Copy/adapt `_headers` into `public/_headers` (cache rules, CORS for images if needed, `.well-known` content-types, security headers as appropriate). Preserve `/api/reviews/` access policy decision.
 3. Port static files: `google*.html`, `favicon.ico`, `llms.txt`, `llms-full.txt`, `CNAME` (if needed for repo/deploy reference), `.well-known/*` required (`agent-card.json`, `agent-skills/*`, `api-catalog`, `http-message-signatures-directory`, `mcp/server-card.json`, `oauth-protected-resource`), `sw.js` decision (port or intentionally drop with note).
-4. Ensure Cloudflare adapter/config for deployment target (Pages/Workers). Repo currently has node adapter in `astro.config.mjs` but also `cloudflare.config.ts` + `src/worker.ts`; pick one deployment path and make config consistent.
-5. Verify compression in delivery: Cloudflare serves compressed responses for text assets (HTML/CSS/JS/JSON/XML/SVG); static assets fingerprinted/cache-immutable.
+4. Use Cloudflare Workers for the EmDash runtime. Keep Node/SQLite/local uploads for local development; for `DEPLOY_TARGET=cloudflare`, use `@astrojs/cloudflare` plus EmDash `d1({ binding: "DB" })` and `r2({ binding: "MEDIA" })`. For isolated preview use `npm run build:cf:preview` then `cf deploy --prebuilt --mode preview`; this selects separate Worker, D1, R2, and KV resources plus a preview site URL. The preview D1 and R2 have already been provisioned separately in APAC. For production use `npm run build:cf` then `cf deploy --prebuilt` only at Stage 7. Preserve the existing `optikalbahari-emdash` Worker identity and production bindings; do not deploy preview code to it, rename it, or attach production domains during Stage 4. The legacy Pages project continues serving production until Stage 7.
+5. Preserve Cloudflare edge compression for text responses and immutable caching for fingerprinted assets. Keep `public/_headers` and `public/_redirects` for static assets, but apply matching legacy redirects and the old HTML security-header policy in Astro middleware because Workers static-asset rules do not apply to Worker-generated SSR responses. Preserve Markdown content negotiation for existing EmDash mirrors.
 
 **Validation**
-- `npm run build` emits `_redirects`, `_headers`, verification files in output.
-- Redirect test harness: every old redirect source returns expected 301/308 and destination.
+- `npm run typecheck` passes and `npm run build:cf` emits the Cloudflare Worker/static-asset output, including `_redirects`, `_headers`, and verification files.
+- `node scripts/verify-stage4-parity.mjs` passes: redirect source/public parity, representative exact/wildcard rules, required static files, and static header policies.
+- Redirect source and deployed static file remain byte-identical; representative exact and wildcard rules are checked by the parity script, while the same source snapshot drives SSR redirects in Astro middleware.
 - Headers test on preview: HTML cache `max-age=0/must-revalidate` (or chosen), static assets immutable, `.well-known` content-type.
 - `llms.txt` and `llms-full.txt` reachable on preview.
 - Compression check: HTML/CSS/JS responses compressed (`br`/`gzip`); no accidental no-transform on text assets.
 - `curl` Google verification file exact match.
 
 **Exit criteria**
-- C7 passes (diff old vs new redirect rules shows only documented additions).
+- C7 passes (source and target redirect files remain identical; SSR middleware applies the same rules).
+- Typecheck and Cloudflare build pass in GitHub Actions.
+- A deployed Worker preview confirms SSR redirects, security/cache headers, Markdown content negotiation, and compressed HTML/CSS/JS delivery. Until preview evidence is recorded, Stage 4 remains open.
 
 **Rollback:** restore prior `_redirects/_headers` commit.
 
@@ -365,7 +369,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 2. Align runtime config (repo currently mixed):
    - `astro.config.mjs` now uses `@astrojs/node` + local sqlite (`file:./data.db`) + local storage (`./uploads`) — dev only.
    - `cloudflare.config.ts` + `src/worker.ts` exist for Cloudflare worker runtime (`@emdash-cms/cloudflare/worker`).
-   - Pick one deploy path and make config consistent before prod: Cloudflare Workers (recommended by current EmDash CF files) or Cloudflare Pages; document choice.
+   - Deployment path confirmed: Cloudflare Workers with Astro Cloudflare adapter and EmDash D1/R2 adapters. Keep the old Pages project attached to production domains until Stage 7.
 3. Provision Cloudflare resources/bindings (names from `cloudflare.config.ts`, rename if needed):
    - D1 database: binding `DB` (`env.DB`) — create DB, run EmDash migrations, record DB name/id.
    - R2 bucket: binding `MEDIA` (`env.MEDIA`) — create bucket for uploads/media.
@@ -427,40 +431,43 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 
 Confirmed decisions:
 - Cloudflare account owner: `gerryleonugroho@gmail.com` (Cloudflare MCP connected).
-- Project/worker name: `optikalbahari-emdashcms` (prod; staging uses same codebase, separate env/resources if created).
+- EmDash Worker name: `optikalbahari-emdash` (already deployed on `workers.dev`; preserve this exact name). `optikalbahari-emdashcms` is the D1/R2 resource naming prefix, not the deployed Worker name.
 - Domain: use existing `www.optikalbahari.com` as primary; apex `optikalbahari.com` redirect (use existing Cloudflare zone/DNS).
 - D1/R2: created via Cloudflare MCP (see `migration/deploy-record.md`).
-- CI auth: `CLOUDFLARE_API_TOKEN` NOT created by agent (secret). Create manually; document id/name/scope/location only in `migration/deploy-record.md`.
+- Local deploy auth: Cloudflare CLI login has not been confirmed in the agent shell. Use `cf auth login` for an interactive local deploy. For future GitHub Actions deployment, create a narrowly scoped Cloudflare API token and store it only as a repository secret; never commit the token.
 - Plan/limits: **Free plan for trial now**. Do not enable paid-only `LOADER`/high `cpuMs`; expect site import/export limits on Free (10ms CPU) — use staged/small imports or run on paid later if needed.
 
-Known from repo (current):
+Known from repo / Cloudflare API (current):
 - `cloudflare.config.ts`:
-  - worker name: `my-emdash-site` (rename to `optikalbahari-emdashcms`)
-  - entrypoint: `./src/worker.ts`
-  - compatibilityDate: `2026-02-24`, flag: `nodejs_compat`
-  - cron trigger: `* * * * *`
-  - D1 binding: `DB` -> database name `my-emdash-site` (rename/create as `optikalbahari-emdashcms`)
-  - R2 binding: `MEDIA` -> bucket name `my-emdash-media` (rename/create as `optikalbahari-emdashcms-media`)
-  - DO binding: `EMDASH_ROOMS` -> class `EmDashRoom` (sqlite storage)
-  - optional `LOADER` binding commented (Workers paid, sandboxed plugins) — keep off for trial
-  - CPU limit commented for large site import/export on paid plan — keep off for trial
-- `src/worker.ts`: exports EmDash Cloudflare worker + DO classes from `@emdash-cms/cloudflare/worker`.
-- `astro.config.mjs`: currently node standalone + local sqlite/local uploads (dev). Must be made CF-compatible for deploy.
-- `wrangler.json` (source repo): only observability settings; not EmDash bindings.
+  - worker name: `optikalbahari-emdash` (already deployed; do not rename during migration).
+  - entrypoint: `./src/worker.ts`.
+  - compatibility date: `2026-02-24`; `nodejs_compat` enabled.
+  - D1 binding `DB` -> `optikalbahari-emdashcms`.
+  - R2 binding `MEDIA` -> `optikalbahari-emdashcms-media`.
+  - DO binding `EMDASH_ROOMS` -> `EmDashRoom` (SQLite storage).
+  - KV binding `SESSION` already configured.
+  - scheduled trigger: `* * * * *`.
+- `src/worker.ts` re-exports `EmDashWorker`, `EmDashRoom`, `EmDashRoomSite`, and `PluginBridge` from `@emdash-cms/cloudflare/worker`.
+- `astro.config.mjs` keeps Node + SQLite + local storage for local development. `DEPLOY_TARGET=cloudflare` selects `@astrojs/cloudflare` and EmDash D1/R2 adapters mapped to `DB` and `MEDIA`.
+- Cloudflare API confirms the existing `optikalbahari` Pages project remains connected to `leonism/OptikalBahari` (Jekyll) and retains `www.optikalbahari.com`, apex, dev, and staging hostnames. Keep this project/domain mapping unchanged until Stage 7.
+- The existing EmDash Worker is deployed separately at its `workers.dev` hostname and does not currently own production custom domains, but it uses the production-named D1/R2 resources. Do not use it for preview deployments; provision isolated staging resources first. No production domain changes in Stage 4.
+- The `cf` CLI (not Wrangler) is the deploy tool for `cloudflare.config.ts` with `@astrojs/cloudflare` 15. No Wrangler config file is required.
 
 Recorded / still pending:
 - [x] Cloudflare account ID: `281c94c282b3dbbc3feaaf8705972800` (zone `optikalbahari.com` `282fc5cbf98272b2c4576148089d3d70`).
 - [x] D1 prod: `optikalbahari-emdashcms` (`f113a341-19e1-4548-9661-8f06141d6199`, APAC).
 - [x] R2 prod: `optikalbahari-emdashcms-media` (APAC, default jurisdiction).
-- [ ] Staging worker/project/DB/bucket (optional).
-- [ ] `CLOUDFLARE_API_TOKEN` created manually; token id/name/scope/location documented (secret value stored in secret manager/CI, not repo).
+- [x] Preview KV namespace provisioned: `optikalbahari-emdash-preview-session` (`0fdc8dd438f04dd29acd8b36518c14e6`).
+- [x] Preview D1/R2 and KV resources provisioned separately from production.
+- [ ] Preview Worker deployment completed and live HTTP checks captured. Never reuse production resources for pre-cutover validation.
+- [ ] Cloudflare deployment credential configured for the chosen operator path (interactive `cf auth login` locally, or a narrowly scoped API token in CI secrets); never store secret values in the repository.
 - [ ] Secrets/env set: EmDash session/encryption/auth secrets, admin bootstrap, site public URL `https://www.optikalbahari.com`, importer token, analytics/Cloudinary keys as needed.
 - [ ] DNS/domain mapping confirmed in existing zone (www primary, apex redirect).
 
 Deploy command path (after config aligned):
 - Local dev: `npm run dev` (node/sqlite).
-- Create resources (MCP/CLI): D1 DB + R2 bucket + token; capture outputs in `migration/deploy-record.md`.
-- Prod deploy: `npx wrangler deploy` / CF CI (exact command depends final adapter path chosen).
+- Preview deployment: `npm run build:cf:preview && cf deploy --prebuilt --mode preview`. This selects separate preview Worker/D1/R2/KV resources; the first deploy provisions D1/R2 by their configured names.
+- Workers deploy: `cf deploy --prebuilt` after `npm run build:cf` and only after the intended environment bindings are selected. Authenticate with `cf auth login`; do not use `wrangler deploy` for this `cloudflare.config.ts` project.
 - Post-deploy: run EmDash migrations, then content importer, then parity checks.
 
 ## Run order / operator checklist

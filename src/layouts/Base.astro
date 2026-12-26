@@ -75,7 +75,8 @@ const titleIncludesSiteName =
 const fullTitle = titleIncludesSiteName ? title : `${title} — ${siteTitle}`;
 
 const menu = menuResult.data;
-const menuItems = menu?.items ?? [];
+type MenuItem = { label: string; url: string; target?: string | null };
+const menuItems = (menu?.items ?? []) as MenuItem[];
 
 // Build public page context for plugin contributions
 // SEO data is passed here and rendered securely by EmDashHead
