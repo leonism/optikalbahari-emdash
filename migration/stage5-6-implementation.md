@@ -1,0 +1,50 @@
+# Stage 5 and Stage 6 implementation notes
+
+## Stage 5: content and media migration
+
+The migration pipeline is split into a deterministic plan and an explicitly authorized write phase.
+
+### Prerequisites
+
+- Clone the legacy source repository beside this repository, or set `SOURCE_DIR` to its local checkout.
+- Confirm `migration/inventory.csv` source paths resolve. Some historical inventory paths may contain leading whitespace; the importer trims paths but the source inventory should still be checked against the checkout.
+- Ensure the preview EmDash site has completed first-run setup and its schema is seeded.
+- Create a narrowly scoped EmDash Editor/Admin personal access token with content and taxonomy read/write/publish permissions. Never store it in Git.
+- Keep the target URL on the isolated preview Worker, never production.
+
+### Safe workflow
+
+1. `node scripts/import-jekyll-to-emdash.mjs` creates a dry-run `migration/import-plan.json`, `migration/import-report.json`, and a normalized review-data snapshot. It performs no network writes.
+2. Review every failed source and every unresolved Liquid include. Do not proceed with a partial plan.
+3. `node scripts/prepare-stage5-artifacts.mjs` derives the SEO, Cloudinary, and image review CSVs from the plan.
+4. Validate the Cloudinary public-ID and transformation mapping before treating generated image URLs as production-ready. No image bytes are copied; existing external asset URLs are intended to remain external.
+5. Only after a complete reviewed plan, set `EMDASH_URL` to the preview URL and `EMDASH_TOKEN` in the shell environment, then run `node scripts/import-jekyll-to-emdash.mjs --apply`. Add `--publish` only when the preview content is ready to be publicly visible on that isolated preview host.
+6. The importer never deletes content. It uses `legacy_path` as its stable match key, writes pages/posts, creates missing category/tag terms, reconciles term assignments, and records IDs in `migration/content-map.json`.
+
+### Known constraints to close before Stage 5 can pass
+
+- EmDash REST does not expose byline administration. The source author is preserved in `author_name`; the default Optikal Bahari byline is already seeded. A separate supported byline MCP capability or a manual mapping step is required before claiming author-credit parity.
+- The source uses Liquid includes, HTML card wrappers, and a Cloudinary Jekyll filter. The importer converts the known Cloudinary card-image include and removes known home-card includes. Any remaining Liquid expression is a hard preflight failure, not silently imported.
+- The generated Cloudinary URL convention must be checked against live image responses before import.
+- The importer preserves the source date in `published_at_override`. It does not attempt to forge EmDash system timestamps. Publication dates must be reconciled through a supported EmDash workflow before the date-parity gate is signed off.
+- The source review JSON is normalized into `migration/reviews-import.json`; no dedicated reviews collection has been added yet. Reviews must not be dropped or fabricated. Their final model and rendering parity remain a Stage 5 review-data decision.
+- The GSC export remains missing. It is not safe to claim top-URL coverage until the real Search Console export is supplied.
+
+## Stage 6: preview parity audit
+
+Run `node scripts/audit-stage6-preview.mjs` with `PREVIEW_URL` set to the isolated preview Worker. For Cloudflare Access protected preview, provide `CF_ACCESS_CLIENT_ID` and `CF_ACCESS_CLIENT_SECRET` as environment variables. Do not commit them or print them in CI logs.
+
+The auditor writes:
+- `migration/url-audit.csv`
+- `migration/redirect-audit.csv`
+- `migration/broken-links-images.csv`
+- `migration/parity-report.md`
+
+The first pass checks every row in `migration/url-map.csv`, required SEO/agent endpoints, redirect responses, and Cloudinary image URLs found in preview HTML. It is an automated gate, not a substitute for manual visual review, Search Console top-page review, Rich Results validation, and form/mobile QA.
+
+## Safety
+
+- All remote writes must target the preview Worker and preview D1 only.
+- Do not run the importer with a production URL or production token.
+- No production DNS, Pages project, production Worker, production D1/R2, or `main` changes are part of Stages 5 and 6.
+- Keep the old Jekyll deployment available for rollback.
