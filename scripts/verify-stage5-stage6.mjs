@@ -8,11 +8,11 @@ function csvRows(text) {
   if(field||row.length){row.push(field.replace(/\r$/,""));rows.push(row);}
   const [head,...data]=rows;return data.map(x=>Object.fromEntries(head.map((h,i)=>[h,x[i]??""])));
 }
-const [inventoryText,urlText,reviewSummaryText,gscText,importer,reviewImporter,reviewSchemaText,auditor,offlineAuditor,packageText]=await Promise.all([
+const [inventoryText,urlText,reviewSummaryText,gscText,importer,reviewImporter,reviewSchemaText,auditor,offlineAuditor,packageText,dbMigrator]=await Promise.all([
   read("migration/inventory.csv"),read("migration/url-map.csv"),read("src/data/reviews-summary.json"),
   read("migration/gsc-top-urls.csv"),read("scripts/import-jekyll-to-emdash.mjs"),
   read("scripts/import-reviews-to-emdash.mjs"),read("migration/reviews-collection-schema.json"),
-  read("scripts/audit-stage6-preview.mjs"),read("scripts/audit-stage6-offline.mjs"),read("package.json")
+  read("scripts/audit-stage6-preview.mjs"),read("scripts/audit-stage6-offline.mjs"),read("package.json"),read("scripts/migrate-preview-database.mjs")
 ]);
 const inventory=csvRows(inventoryText),urls=csvRows(urlText),summary=JSON.parse(reviewSummaryText),reviewSchema=JSON.parse(reviewSchemaText),pkg=JSON.parse(packageText);
 const posts=inventory.filter(x=>x.type==="post").length,pages=inventory.filter(x=>x.type==="page").length;
@@ -56,6 +56,12 @@ assert.ok(pkg.scripts["migration:audit"],"migration:audit script is missing");
 assert.ok(pkg.scripts["migration:audit:offline"],"migration:audit:offline script is missing");
 assert.ok(pkg.scripts["migration:reviews"],"migration:reviews script is missing");
 assert.ok(pkg.scripts["migration:staging"],"migration:staging script is missing");
+assert.ok(pkg.scripts["migration:migrate-db"],"Staging EmDash D1 migration command is required");
+assert.match(dbMigrator,/954f1451-3eb5-46a2-a756-c1ee6b102998/,"Database migration must target the preview D1 only");
+assert.match(dbMigrator,/--take-over-lock/,"Database migration must use EmDash's supported stale-lock takeover");
+assert.match(dbMigrator,/--expected-target-fingerprint/,"Database migration must pin the reviewed target fingerprint");
+assert.match(dbMigrator,/unknownApplied/,"Database migration must fail closed on unknown migrations");
+assert.match(dbMigrator,/database-migration-report\.json/,"Database migration must preserve a verification report");
 const gscRows=gscText.split(/\r?\n/).filter(x=>x.trim()&&!x.startsWith("#")&&!x.startsWith("url,"));
 console.log(JSON.stringify({posts,pages,urlMappings:urls.length,reviewCount:summary.reviewCount,gscExportRows:gscRows.length,checks:"passed"},null,2));
 
