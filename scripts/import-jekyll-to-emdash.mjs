@@ -142,16 +142,18 @@ async function main(){
     if(!/^https:\/\/[a-z0-9-]+-preview\.[a-z0-9-]+\.workers\.dev$/i.test(targetUrl))throw Error("Only the isolated Workers Preview URL is allowed. Production/custom domains are refused.");
     if(!process.env.EMDASH_TOKEN&&!process.env.EMDASH_HEADERS)throw Error("Set EMDASH_TOKEN or EMDASH_HEADERS in the environment.");
   }
-  const [invText,configText,reviewsText,seedText]=await Promise.all([
+  const [invText,configText,reviewsText,seedText,baselineText]=await Promise.all([
     readFile(path.join(ROOT,"migration/inventory.csv"),"utf8"),
     readFile(path.join(sourceRoot,"_config.yml"),"utf8"),
     readFile(path.join(sourceRoot,"_data/reviews.json"),"utf8"),
-    readFile(path.join(ROOT,"seed/seed.json"),"utf8")
+    readFile(path.join(ROOT,"seed/seed.json"),"utf8"),
+    readFile(path.join(ROOT,"migration/baseline-live.json"),"utf8")
   ]);
   const inventory=parseCsv(invText).filter(x=>["post","page"].includes(x.type));
   sourcePosts=inventory.filter(x=>x.type==="post").sort((a,b)=>new Date(b.date||0)-new Date(a.date||0));
   const config=YAML.parse(configText)||{};
   const seed=JSON.parse(seedText);
+  const baselineByUrl=new Map(JSON.parse(baselineText).map(x=>[x.url,x]));
   const taxonomyMaps={category:new Map(),tag:new Map()};
   for(const row of inventory.filter(x=>x.type==="post")){
     for(const term of list(row.categories))taxonomyMaps.category.set(slugify(term),term);
@@ -213,6 +215,7 @@ async function main(){
   await writeFile(path.join(outputDir,"content-map.json"),JSON.stringify(entries.map(e=>({sourcePath:e.sourcePath,collection:e.collection,slug:e.slug,oldUrl:e.oldUrl,checksum:e.checksum,blocked:e.blocked})),null,2)+"\n");
   await writeFile(path.join(outputDir,"reviews-import.json"),JSON.stringify({source:"_data/reviews.json",sourceCount:reviews.length,excludedFromDisplay:report.reviewsExcludedFromDisplay,records:reviews},null,2)+"\n");
   await writeFile(path.join(outputDir,"taxonomy-plan.json"),JSON.stringify(taxonomyPlan,null,2)+"\n");
+  await writeFile(path.join(outputDir,"seo-diff-sample.csv"),toCsv(entries.map(e=>{const old=baselineByUrl.get(e.oldUrl)||{};const canonical=e.data.canonical_url||new URL(e.oldUrl,"https://www.optikalbahari.com").toString();return {url:e.oldUrl,old_title:old.title||"",old_description:old.description||"",old_canonical:old.canonical||"",old_og_image:old.og_image||"",old_h1:old.h1||"",new_title:e.data.seo_title||e.title,new_description:e.data.seo_description||"",new_canonical:canonical,new_og_image:e.data.og_image?.src||"",new_h1:e.title,notes:"Generated from source frontmatter; verify final rendered metadata in Stage 6."};}),["url","old_title","old_description","old_canonical","old_og_image","old_h1","new_title","new_description","new_canonical","new_og_image","new_h1","notes"]));
   await writeFile(path.join(outputDir,"seo-field-map.csv"),toCsv([
     {source:"title",target:"title",notes:"Required title"},{source:"subtitle",target:"subtitle",notes:"Editorial subtitle"},
     {source:"description",target:"excerpt;seo_description;og_description",notes:"Source description preserved"},
