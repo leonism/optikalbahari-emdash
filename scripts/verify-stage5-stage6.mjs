@@ -42,6 +42,9 @@ assert.ok(reviewSchema.fields.some(f=>f.slug==="excluded_from_display"&&f.type==
 assert.ok(reviewSchema.fields.some(f=>f.slug==="review_photos"&&f.type==="json"));
 assert.match(auditor,/CF_ACCESS_CLIENT_SECRET/,"Stage 6 crawler must authenticate through Access service token");
 assert.match(auditor,/sitemapMissing/,"Stage 6 crawler must compare sitemap coverage");
+assert.match(auditor,/twitterCards/,"Stage 6 crawler must verify Twitter metadata");
+assert.match(auditor,/jsonLdParity/,"Stage 6 crawler must verify structured-data type parity");
+assert.match(auditor,/seo-diff-sample\.csv/,"Stage 6 crawler must generate the post-import SEO comparison artifact");
 assert.match(auditor,/mappings\.length!==108/,"Stage 6 audit must cover all 108 URL mappings");
 assert.match(auditor,/destinationByOldUrl/,"Sitemap parity must compare canonical destinations for the 97 content records");
 assert.match(auditor,/brokenCount/,"Stage 6 crawler must report broken links/images");
