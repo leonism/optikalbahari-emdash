@@ -36,3 +36,12 @@
 - Vite production build minification remains enabled.
 - Hashed Astro assets use immutable one-year caching from `public/_headers`.
 - HTML/static cache policy and edge `br`/`gzip` encoding must be checked against the isolated preview Worker with `curl -sSI` and requests for HTML, CSS, JS, JSON, and `.well-known` files. Do not mark this item verified until response headers have been captured.
+
+## Preview CI/CD connection status (2026-12-26)
+
+- GitHub repository connection and Cloudflare Workers Builds trigger have been created for `leonism/optikalbahari-emdash`.
+- The trigger excludes `main` and runs the isolated preview build/deploy commands for non-production branches only.
+- A temporary bootstrap Worker exists as `optikalbahari-emdash-preview`; its workers.dev subdomain and preview URLs are disabled. It returns HTTP 503 and is not the EmDash application.
+- First build attempt stopped before source checkout because the pre-existing build token references a rolled/deleted Cloudflare API token. No deployment occurred.
+- Required credential recovery: create an account-owned API token named `optikalbahari-emdash-preview-deploy`, with **Individual Workers Editor** scoped only to `optikalbahari-emdash-preview`, expiring after 90 days. The token value must remain in Cloudflare's credential store and must never be committed or pasted into repository files. After its creation, retrieve its token ID through the account token list, create a replacement Workers Builds token, and update the trigger.
+- Do not grant production Worker permissions, DNS permissions, or production D1/R2 access to the preview deployment token.
