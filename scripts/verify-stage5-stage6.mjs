@@ -51,6 +51,7 @@ assert.match(auditor,/destinationByOldUrl/,"Sitemap parity must compare canonica
 assert.match(auditor,/brokenCount/,"Stage 6 crawler must report broken links/images");
 assert.match(auditor,/redirectParity/,"Stage 6 crawler must verify every redirect destination");
 assert.match(offlineAuditor,/canonicalPathChanges/,"Offline Stage 6 audit must compare canonical paths");
+assert.match(offlineAuditor,/databaseMigration/,"Post-import offline audit must validate the EmDash D1 migration report");
 assert.ok(pkg.scripts["migration:prepare"],"migration:prepare script is missing");
 assert.ok(pkg.scripts["migration:audit"],"migration:audit script is missing");
 assert.ok(pkg.scripts["migration:audit:offline"],"migration:audit:offline script is missing");
