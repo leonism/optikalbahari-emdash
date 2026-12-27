@@ -8,9 +8,9 @@
     "seed": "seed/seed.json"
   },
   "scripts": {
-    "dev": "DEPLOY_TARGET=cloudflare cf dev",
-    "build": "DEPLOY_TARGET=cloudflare astro build",
-    "preview": "DEPLOY_TARGET=cloudflare astro preview",
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
     "start": "node ./dist/server/entry.mjs",
     "typecheck": "astro check",
     "build:cf": "DEPLOY_TARGET=cloudflare astro build",

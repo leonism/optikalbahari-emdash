@@ -1,25 +1,41 @@
+import node from "@astrojs/node";
 import cloudflare from "@astrojs/cloudflare";
 import react from "@astrojs/react";
 import { defineConfig, fontProviders } from "astro/config";
-import emdash from "emdash/astro";
+import emdash, { local } from "emdash/astro";
+import { sqlite } from "emdash/db";
 import { d1, r2 } from "@emdash-cms/cloudflare";
 import { Features } from "lightningcss";
 import tailwindcss from "@tailwindcss/vite";
 
+const isCF = process.env.DEPLOY_TARGET === "cloudflare";
+
 export default defineConfig({
   output: "server",
   compressHTML: true,
-  // Local development runs on Cloudflare's workerd runtime and uses the same
-  // remote D1 binding declared in cloudflare.config.ts. No local SQLite DB.
-  adapter: cloudflare({
-    imageService: "compile",
-    remoteBindings: true,
-  }),
+  // DEPLOY_TARGET=cloudflare uses the Cloudflare runtime and shared remote D1/R2.
+  // Default local dev uses Node + SQLite + local uploads (works on macOS 12.6).
+  adapter: isCF
+    ? cloudflare({
+        imageService: "compile",
+        remoteBindings: true,
+      })
+    : node({ mode: "standalone" }),
   image: {
     layout: "constrained",
     responsiveStyles: true,
   },
   vite: {
+    resolve: {
+      alias: isCF
+        ? {}
+        : {
+            "cloudflare:workers": new URL(
+              "./src/stubs/cloudflare-workers.ts",
+              import.meta.url,
+            ).pathname,
+          },
+    },
     plugins: [tailwindcss()],
     css: {
       lightningcss: { exclude: Features.LightDark },
@@ -27,10 +43,20 @@ export default defineConfig({
   },
   integrations: [
     react(),
-    emdash({
-      database: d1({ binding: "DB" }),
-      storage: r2({ binding: "MEDIA" }),
-    }),
+    emdash(
+      isCF
+        ? {
+            database: d1({ binding: "DB" }),
+            storage: r2({ binding: "MEDIA" }),
+          }
+        : {
+            database: sqlite({ url: "file:./data.db" }),
+            storage: local({
+              directory: "./uploads",
+              baseUrl: "/_emdash/api/media/file",
+            }),
+          },
+    ),
   ],
   fonts: [
     {
