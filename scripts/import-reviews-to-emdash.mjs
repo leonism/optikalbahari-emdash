@@ -61,7 +61,7 @@ function normalizeTarget(value) {
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("Target URL must not contain credentials, query strings, or fragments.");
   }
-  if (!/^(?:[a-z0-9-]+-)?optikalbahari-emdash-preview\.gerryleonugroho\.workers\.dev$/i.test(url.hostname)) {
+  if (!/^(?:[a-z0-9-]+-)?optikalbahari-emdash\.gerryleonugroho\.workers\.dev$/i.test(url.hostname)) {
     throw new Error("Only Optikal Bahari Worker Preview URLs are allowed. Production/custom domains are refused.");
   }
   return url.origin;
