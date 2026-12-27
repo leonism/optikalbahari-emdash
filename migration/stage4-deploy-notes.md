@@ -2,6 +2,19 @@
 
 # Stage 4 deployment and static-parity notes
 
+## Latest successful PR Preview deployment (2026-12-27)
+
+- Branch: codex/stage4-disable-astro-sessions.
+- Commit: 0d96447a1aa81126153e55af51e78c4b6b465197.
+- Preview URL: https://codex-stage4-disable-astro-sessions-optikalbahari-emdash.gerryleonugroho.workers.dev.
+- Preview ID: 103a368b28394dc4bc2b9fd6cc4615b9.
+- Cloudflare build UUID: 65783295-9df7-4911-888f-8591d3a7c5fc.
+- Deployment ID: 2904d14e-ea0c-422e-8f8a-146764edb9bb.
+- Build outcome: success. The build log contains no automatic SESSION KV provisioning; it does emit the expected warning that EmDash admin sign-in is unavailable while Astro sessions are disabled.
+- GitHub Stage 4 validation run 52075789778 passed. Static parity verified 60 redirect rules (59 legacy plus one GSC-observed supplemental alias) and 17 static parity files.
+- Authenticated HTTP checks were not run because Cloudflare Access credentials are not configured for the Preview. This is a build/static validation result, not live HTTP parity.
+
+
 ## Latest PR Preview build evidence (2026-12-27)
 
 - Cloudflare Workers Builds successfully deployed the codex/stage4-disable-astro-sessions branch from commit 8a24dcb0a63591b3f6a7a4b5c313fe94648aa7c9.
