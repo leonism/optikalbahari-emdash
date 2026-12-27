@@ -12,14 +12,21 @@ const esc=v=>{const s=String(v??"");return /[",\r\n]/.test(s)?'"'+s.replace(/"/g
 const csv=(rows,cols)=>[cols.join(","),...rows.map(r=>cols.map(c=>esc(r[c])).join(","))].join("\n")+"\n";
 const read=p=>readFile(p,"utf8");
 const root=process.cwd(),stage5=path.join(root,"migration/stage5-output"),out=path.join(root,"migration/stage6-offline-output");
-const [reportText,mapText,imageText,seoText,taxonomyText,urlText,databaseMigrationText]=await Promise.all([
+const [reportText,mapText,imageText,seoText,taxonomyText,urlText,databaseMigrationText,gscText]=await Promise.all([
  read(path.join(stage5,"import-report.json")),read(path.join(stage5,"content-map.json")),
  read(path.join(stage5,"image-check.csv")),read(path.join(stage5,"seo-diff-sample.csv")),
  read(path.join(stage5,"taxonomy-plan.json")),read(path.join(root,"migration/url-map.csv")),
- read(path.join(stage5,"database-migration-report.json")).catch(()=>null)
+ read(path.join(stage5,"database-migration-report.json")).catch(()=>null),read(path.join(root,"migration/gsc-top-urls.csv"))
 ]);
 const report=JSON.parse(reportText),contentMap=JSON.parse(mapText),images=parseCsv(imageText),seo=parseCsv(seoText),taxonomy=JSON.parse(taxonomyText),urls=parseCsv(urlText);
 const databaseMigration=databaseMigrationText?JSON.parse(databaseMigrationText):null;
+const gscRows=parseCsv(gscText).filter(x=>x.url&&!x.url.startsWith("#"));
+const gscMeta=Object.fromEntries(gscText.split(/\r?\n/).filter(x=>x.startsWith("# ")&&x.includes("=")).map(x=>{const i=x.indexOf("=");return [x.slice(2,i).trim(),x.slice(i+1).trim()];}));
+const gscPath=row=>new URL(row.url).pathname;
+const specialGscRoute=p=>p==="/"||p==="/404"||p==="/posts/"||(p.startsWith("/posts/page/")&&Number.isInteger(Number(p.slice("/posts/page/".length).replace("/",""))));
+const gscSpecialRoutes=gscRows.filter(x=>specialGscRoute(gscPath(x)));
+const gscUnmappedContentUrls=gscRows.filter(x=>!specialGscRoute(gscPath(x))&&!urls.some(u=>u.old_url===gscPath(x)||u.new_url===gscPath(x))).map(x=>({url:x.url,clicks:Number(x.clicks),impressions:Number(x.impressions),reason:"Not present in the frozen URL map; manual redirect/canonical review required"}));
+const gscSummary={property:gscMeta.property||null,range:{startDate:gscMeta.start_date||null,endDate:gscMeta.end_date||null,settledThrough:gscMeta.settled_through||null},dataSource:gscMeta.data_source||null,rowCount:gscRows.length,totals:{clicks:Number(gscMeta.clicks||0),impressions:Number(gscMeta.impressions||0),ctrPercent:Number(gscMeta.ctr_percent||0),averagePosition:Number(gscMeta.average_position||0)},specialRouteUrls:gscSpecialRoutes.map(x=>x.url),unmappedContentUrls:gscUnmappedContentUrls,top20:gscRows.slice(0,20).map(x=>({url:x.url,clicks:Number(x.clicks),impressions:Number(x.impressions)}))};
 const duplicateSlugs=contentMap.filter((x,i,a)=>a.findIndex(y=>y.collection===x.collection&&y.slug===x.slug)!==i);
 const brokenImages=images.filter(x=>x.status!=="ok");
 const canonicalChanges=seo.filter(x=>x.old_canonical&&x.new_canonical&&new URL(x.old_canonical).pathname!==new URL(x.new_canonical).pathname).map(x=>({url:x.url,old:x.old_canonical,new:x.new_canonical}));
@@ -32,7 +39,8 @@ const checks={
   taxonomyPlanComplete:(taxonomy.category||[]).length===4&&(taxonomy.tag||[]).length===10,
   urlMapCoverage:urls.length===108,
   seoDiffCoverage:seo.length===97,
-  noDuplicateSlugs:duplicateSlugs.length===0
+  noDuplicateSlugs:duplicateSlugs.length===0,
+  gscTopUrlsExport:gscRows.length>0&&gscMeta.property==="sc-domain:optikalbahari.com"
 };
 if(databaseMigration){
   checks.databaseMigrations=databaseMigration.checkPassed===true&&databaseMigration.target?.resourceId==="954f1451-3eb5-46a2-a756-c1ee6b102998"&&databaseMigration.finalPending===0&&databaseMigration.finalLock===null&&databaseMigration.unknownApplied===0;
@@ -44,12 +52,13 @@ const result={
  urlMappings:urls.length,seoRows:seo.length,categories:(taxonomy.category||[]).length,tags:(taxonomy.tag||[]).length,
  canonicalPathChanges:canonicalChanges,duplicateSlugs,checks,
  databaseMigrations:databaseMigration?{checkPassed:databaseMigration.checkPassed,target:databaseMigration.target?.resourceId,finalPending:databaseMigration.finalPending,finalLock:databaseMigration.finalLock}:"pending: EmDash D1 migration report not generated yet",
- gscTopUrls:"pending: Search Console export has not been supplied",
+ gscTopUrls:gscSummary,
  livePreviewAudit:"pending: authenticated access to Cloudflare Worker Preview is not yet available"
 };
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,"offline-parity-report.json"),JSON.stringify(result,null,2)+"\n");
 await writeFile(path.join(out,"canonical-path-review.csv"),csv(canonicalChanges,["url","old","new"]));
+await writeFile(path.join(out,"gsc-url-review.csv"),csv(gscUnmappedContentUrls,["url","clicks","impressions","reason"]));
 await writeFile(path.join(out,"offline-parity-report.md"),"# Stage 6 offline parity preflight\n\n"+JSON.stringify(result,null,2)+"\n");
-console.log(JSON.stringify({checks,canonicalPathChanges:canonicalChanges.length,output:out},null,2));
+console.log(JSON.stringify({checks,canonicalPathChanges:canonicalChanges.length,gscRows:gscRows.length,gscUnmappedContentUrls:gscUnmappedContentUrls.length,output:out},null,2));
 assert.ok(Object.values(checks).every(Boolean),"Stage 6 offline parity preflight failed.");
