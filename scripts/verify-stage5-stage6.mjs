@@ -28,6 +28,7 @@ assert.match(importer,/--rev/,"Importer must use optimistic concurrency for upda
 assert.match(importer,/reviewImageUrls/,"Review manifest must preserve customer review photos");
 assert.match(importer,/const reviewImages=/,"Review photo URLs must be collected for media checks");
 assert.match(importer,/const allImages=\[\.\.\.images,\.\.\.reviewImages\]/,"Review photos must be included in the media availability check");
+assert.match(importer,/kind:"reviewer_avatar"/,"Reviewer avatars must be included in the media availability check");
 assert.match(importer,/originalLanguage/,"Review manifest must preserve source language metadata");
 assert.match(reviewImporter,/--confirm-staging/,"Review importer must require explicit staging confirmation");
 assert.match(reviewImporter,/optikalbahari-emdash/,"Review importer must reject non-preview targets");
