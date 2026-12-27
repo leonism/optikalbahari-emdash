@@ -5,12 +5,10 @@ const read = (path) => readFile(path, "utf8");
 const mustExist = async (path) => access(path);
 
 const sourceRedirects = await read("migration/redirects-source.txt");
+const supplementalRedirects = await read("migration/redirects-supplemental.txt");
 const publicRedirects = await read("public/_redirects");
-assert.equal(
-  publicRedirects,
-  sourceRedirects,
-  "public/_redirects must remain byte-identical to the legacy source snapshot",
-);
+const expectedRedirects = sourceRedirects + (sourceRedirects.endsWith("\n") || !supplementalRedirects ? "" : "\n") + supplementalRedirects;
+assert.equal(publicRedirects, expectedRedirects, "public/_redirects must preserve every legacy rule and append only reviewed supplemental rules");
 
 const headers = await read("public/_headers");
 assert.match(headers, /Cache-Control: public, max-age=0, must-revalidate/);
@@ -18,7 +16,7 @@ assert.match(headers, /Cache-Control: public, max-age=31536000, immutable/);
 assert.match(headers, /Content-Type: application\/json/);
 assert.match(headers, /Content-Type: application\/linkset\+json/);
 
-const rules = sourceRedirects
+const rules = publicRedirects
   .split(/\r?\n/)
   .map((line) => line.trim())
   .filter((line) => line && !line.startsWith("#"))
@@ -56,6 +54,10 @@ assert.equal(
   "/posts/",
 );
 assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
+assert.equal(destinationFor("/8-merk-frame-kacamata-terkenal-dunia/"), "/8-merk-kacamata-terkenal-dunia/");
+
+const astroConfig = await read("astro.config.mjs");
+assert.doesNotMatch(astroConfig, /session:\s*false/, "Astro sessions must remain enabled for EmDash admin sign-in and PAT creation");
 
 const cloudflareConfig = await read("cloudflare.config.ts");
 assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*\}\)/);
@@ -85,7 +87,7 @@ assert.match(productionRobots, /Content-Signal: search=yes,ai-train=no/);
 const robotsRoute = await read("src/pages/robots.txt.ts");
 assert.match(robotsRoute, /EMDASH_SITE_URL/);
 assert.match(robotsRoute, /cloudflare:workers/);
-assert.match(robotsRoute, /Disallow: \/\\n/);
+assert.ok(robotsRoute.includes("Disallow: /\\n"), "Preview robots policy must disallow crawling");
 
 const markdownEndpoint = await read("src/pages/[slug]/index.md.ts");
 assert.match(markdownEndpoint, /X-Markdown-Tokens/);
@@ -117,7 +119,7 @@ for (const file of requiredFiles) await mustExist(file);
 console.log(
   "Stage 4 parity checks passed: " +
     rules.length +
-    " legacy redirect rules and " +
+    " redirect rules including reviewed supplemental rules and " +
     requiredFiles.length +
     " static parity files verified.",
 );
