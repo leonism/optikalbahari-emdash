@@ -157,9 +157,10 @@ jobs:
             item.build_token_name === tokenName
           );
           if (!buildToken || selectedUuid === "380d0d67-c4ca-4d45-a131-5cf39d9629da") {
+            const { randomBytes } = await import("node:crypto");
             buildToken = await cf("POST", `/accounts/${account}/builds/tokens`, {
               build_token_name: tokenName,
-              build_token_secret: token,
+              build_token_secret: randomBytes(32).toString("hex"),
               cloudflare_token_id: tokenId,
             });
           }
