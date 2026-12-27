@@ -10,7 +10,7 @@ if (!previewUrl) throw new Error("PREVIEW_URL is required for preview post-deplo
 const url = new URL(previewUrl);
 if (
   url.protocol !== "https:" ||
-  !/^(?:[a-z0-9-]+-)?optikalbahari-emdash-preview\\.gerryleonugroho\\.workers\\.dev$/i.test(url.hostname)
+  !/^(?:[a-z0-9-]+-)?optikalbahari-emdash-preview\.gerryleonugroho\.workers\.dev$/i.test(url.hostname)
 ) {
   throw new Error("Refusing post-deploy actions against a non-preview URL: " + url.origin);
 }
