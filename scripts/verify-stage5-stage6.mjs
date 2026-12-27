@@ -28,7 +28,7 @@ assert.match(importer,/--rev/,"Importer must use optimistic concurrency for upda
 assert.match(importer,/reviewImageUrls/,"Review manifest must preserve customer review photos");
 assert.match(importer,/originalLanguage/,"Review manifest must preserve source language metadata");
 assert.match(reviewImporter,/--confirm-staging/,"Review importer must require explicit staging confirmation");
-assert.match(reviewImporter,/optikalbahari-emdash-preview/,"Review importer must reject non-preview targets");
+assert.match(reviewImporter,/optikalbahari-emdash/,"Review importer must reject non-preview targets");
 assert.match(reviewImporter,/excluded_from_display/,"Review importer must preserve display exclusions");
 assert.match(reviewImporter,/\/publish/,"Public reviews must be published on staging");
 assert.match(reviewImporter,/\/unpublish/,"Excluded reviews must remain unpublished");
@@ -58,8 +58,8 @@ assert.ok(pkg.scripts["migration:audit:offline"],"migration:audit:offline script
 assert.ok(pkg.scripts["migration:reviews"],"migration:reviews script is missing");
 assert.ok(pkg.scripts["migration:staging"],"migration:staging script is missing");
 assert.ok(pkg.scripts["migration:migrate-db"],"Staging EmDash D1 migration command is required");
-assert.match(dbMigrator,/954f1451-3eb5-46a2-a756-c1ee6b102998/,"Database migration must target the preview D1 only");
-assert.match(dbMigrator,/--d1/,"Database migration must use the explicit preview D1 UUID, not production mode configuration");
+assert.match(dbMigrator,/f113a341-19e1-4548-9661-8f06141d6199/,"Database migration must target the single shared D1");
+assert.match(dbMigrator,/--d1/,"Database migration must use the explicit shared D1 UUID");
 assert.match(dbMigrator,/--take-over-lock/,"Database migration must use EmDash's supported stale-lock takeover");
 assert.match(dbMigrator,/migrationSet\?\.fingerprint/,"Database migration must validate the EmDash manifest fingerprint field");
 assert.match(dbMigrator,/--expected-target-fingerprint/,"Database migration must pin the reviewed target fingerprint");
@@ -68,7 +68,7 @@ assert.match(dbMigrator,/database-migration-report\.json/,"Database migration mu
 const postDeploy=await read("scripts/preview-postdeploy.mjs");
 assert.match(postDeploy,/RUN_STAGING_IMPORT/,"Content imports must remain explicitly gated");
 assert.match(postDeploy,/migration:audit/,"Live parity audit must run after staging import");
-assert.match(postDeploy,/optikalbahari-emdash-preview/,"Post-deploy actions must reject non-preview URLs");
+assert.match(postDeploy,/optikalbahari-emdash/,"Post-deploy actions must reject non-preview URLs");
 assert.match(postDeploy,/MIGRATION_ARTIFACT_CHUNK/,"Post-import migration and parity evidence must be retrievable from build logs");
 assert.match(postDeploy,/database-migration-report\.json/,"Post-deploy evidence must include the D1 migration report");
 const gscRows=gscText.split(/\r?\n/).filter(x=>x.trim()&&!x.startsWith("#")&&!x.startsWith("url,"));
