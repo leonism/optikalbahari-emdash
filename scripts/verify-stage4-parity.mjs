@@ -5,12 +5,10 @@ const read = (path) => readFile(path, "utf8");
 const mustExist = async (path) => access(path);
 
 const sourceRedirects = await read("migration/redirects-source.txt");
+const supplementalRedirects = await read("migration/redirects-supplemental.txt");
 const publicRedirects = await read("public/_redirects");
-assert.equal(
-  publicRedirects,
-  sourceRedirects,
-  "public/_redirects must remain byte-identical to the legacy source snapshot",
-);
+const expectedRedirects = sourceRedirects + (sourceRedirects.endsWith("\\n") || !supplementalRedirects ? "" : "\\n") + supplementalRedirects;
+assert.equal(publicRedirects, expectedRedirects, "public/_redirects must preserve every legacy rule and append only reviewed supplemental rules");
 
 const headers = await read("public/_headers");
 assert.match(headers, /Cache-Control: public, max-age=0, must-revalidate/);
@@ -56,6 +54,7 @@ assert.equal(
   "/posts/",
 );
 assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
+assert.equal(destinationFor("/8-merk-frame-kacamata-terkenal-dunia/"), "/8-merk-kacamata-terkenal-dunia/");
 
 const astroConfig = await read("astro.config.mjs");
 assert.match(astroConfig, /session: false/, "Astro sessions must be disabled so the Worker does not auto-provision SESSION KV");
