@@ -1,6 +1,6 @@
 # Stage 5 and 6 execution runbook
 
-> Current architecture (2026-12-27): one Worker identity (optikalbahari-emdash), one D1 (optikalbahari-emdashcms, f113a341-19e1-4548-9661-8f06141d6199), and one R2 bucket (optikalbahari-emdashcms-media). Cloudflare branch Previews are versions of the same Worker and share the same D1/R2 bindings. There is no isolated preview database. Astro sessions are disabled, so the EmDash admin sign-in flow is unavailable by design. Do not add KV or a Durable Object without a new architecture decision.
+> Current architecture (2026-12-27): one Worker identity (optikalbahari-emdash), one D1 (optikalbahari-emdashcms, f113a341-19e1-4548-9661-8f06141d6199), and one R2 bucket (optikalbahari-emdashcms-media). Cloudflare branch Previews are versions of the same Worker and share the same D1/R2 bindings. There is no isolated preview database. Astro sessions are enabled so EmDash admin sign-in and PAT creation can work. Astro's Cloudflare adapter may provision/use the `SESSION` KV binding; retain the existing session namespace and verify the Preview binding after the next build. Do not add a Durable Object.
 
 ## Stage 5: content and media migration
 
@@ -26,9 +26,9 @@
 
 - Do not apply schema migrations or import content yet. The single D1 is also bound to the deployed base Worker. A write through the branch Preview would therefore change the database used by that deployed Worker. That crosses the current production-protected boundary.
 - To proceed with writes, either the architecture must be revised to provide a genuinely isolated staging D1, or the user must separately authorize writes to this shared D1 after reviewing the impact. The prior dev/staging authorization does not override the explicit production boundary.
-- EMDASH_TOKEN is not configured. A Personal Access Token cannot be invented. EmDash stores signed-in users in Astro sessions; with session:false, admin sign-in cannot create a PAT. Reintroducing a session driver requires a separate architecture decision and would add session storage back to the minimal runtime.
+- EMDASH_TOKEN is not configured. A Personal Access Token cannot be invented. EmDash stores signed-in users in Astro sessions; Astro sessions have been re-enabled in `astro.config.mjs`. After a successful Preview deployment, sign in to EmDash and create the PAT, then configure it as `EMDASH_TOKEN` only in the migration execution environment.
 - No emdash migrate, content importer --apply, or review importer --apply command has been run. The database remains unchanged by this work.
-- User decision required for media completeness: either supply refreshed URLs for the 50 Google review photos or approve importing all review text and reviewer avatars while omitting those 50 unavailable photos.
+- User approved importing all 515 review records and their working reviewer avatars while omitting only the 50 inaccessible customer review photos. The importer must record the omission count and URLs in its report. Do not omit review records or reviewer avatars.
 
 ### Safe repeatable preflight commands
 
