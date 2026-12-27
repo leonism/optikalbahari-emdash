@@ -214,7 +214,7 @@ async function main(){
   const allImages=[...images,...reviewImages];
   if(flag("--check-images")){
     const unique=[...new Set(allImages.map(x=>x.url))];let cursor=0;const results=new Map();
-    await Promise.all(Array.from({length:Math.min(8,unique.length)},async()=>{while(true){const i=cursor++;if(i>=unique.length)return;const url=unique[i];let status=0;try{let r=await fetch(url,{method:"HEAD",redirect:"follow"});if(r.status===403||r.status===405)r=await fetch(url,{method:"GET",redirect:"follow"});status=r.status;}catch{}results.set(url,status);}}));
+    await Promise.all(Array.from({length:Math.min(8,unique.length)},async()=>{while(true){const i=cursor++;if(i>=unique.length)return;const url=unique[i];let status=0;try{const headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36","Referer":"https://www.optikalbahari.com/","Accept":"image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"};let r=await fetch(url,{method:"HEAD",redirect:"follow",headers});if(r.status===403||r.status===405)r=await fetch(url,{method:"GET",redirect:"follow",headers});status=r.status;}catch{}results.set(url,status);}}));
     for(const image of allImages)image.status=results.get(image.url)>=200&&results.get(image.url)<400?"ok":"http_"+(results.get(image.url)||0);
   }
   const brokenImages=allImages.filter(x=>x.status!=="pending_http_check"&&x.status!=="ok");
