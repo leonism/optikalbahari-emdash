@@ -6,7 +6,7 @@
 
 ### Current dry-run evidence
 
-- Latest full media run: GitHub Actions run 52075789775, artifact 17961703727, source commit 0d96447a1aa81126153e55af51e78c4b6b465197. The workflow generated the Stage 5 and Stage 6 artifacts, then failed its final gate because 50 review-photo URLs returned HTTP 403.
+- Latest full media run: GitHub Actions run 52076146403, artifact 17962746444, source commit b9147b0c395039354af07fd64859fa67e0fd137e. The workflow generated the Stage 5 and Stage 6 artifacts, then failed its final gate because 50 review-photo URLs returned HTTP 403.
 
 - GitHub Actions run 52073850808 completed successfully for PR #9 and retained artifact optikalbahari-stage5-stage6-preflight (artifact ID 17961767193).
 - The reviewed dry-run prepared 97 content records (30 posts, 67 pages) and all 515 review records, including two display exclusions. Their 565 media references comprise 515 reviewer avatars and 50 customer review photos.
