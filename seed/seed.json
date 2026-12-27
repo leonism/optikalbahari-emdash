@@ -263,6 +263,18 @@
 				{
 					"slug": "lensa",
 					"label": "Lensa"
+				},
+				{
+					"slug": "trend",
+					"label": "Trend"
+				},
+				{
+					"slug": "info",
+					"label": "Info"
+				},
+				{
+					"slug": "tips",
+					"label": "Tips"
 				}
 			]
 		},
@@ -314,6 +326,34 @@
 				{
 					"slug": "frame-kacamata",
 					"label": "frame kacamata"
+				},
+				{
+					"slug": "layanan",
+					"label": "layanan"
+				},
+				{
+					"slug": "optikal",
+					"label": "optikal"
+				},
+				{
+					"slug": "produk",
+					"label": "produk"
+				},
+				{
+					"slug": "info",
+					"label": "info"
+				},
+				{
+					"slug": "gaya",
+					"label": "gaya"
+				},
+				{
+					"slug": "rambut",
+					"label": "rambut"
+				},
+				{
+					"slug": "swag",
+					"label": "swag"
 				}
 			]
 		}

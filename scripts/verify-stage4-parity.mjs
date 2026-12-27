@@ -58,17 +58,34 @@ assert.equal(
 assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
 
 const cloudflareConfig = await read("cloudflare.config.ts");
-assert.match(cloudflareConfig, /mode === "preview"/);
-assert.match(cloudflareConfig, /optikalbahari-emdash-preview/);
-assert.match(cloudflareConfig, /optikalbahari-emdashcms-preview/);
-assert.match(cloudflareConfig, /optikalbahari-emdashcms-media-preview/);
-assert.match(cloudflareConfig, /0fdc8dd438f04dd29acd8b36518c14e6/);
+assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*\}\)/);
+assert.doesNotMatch(cloudflareConfig, /mode === "preview"/);
+assert.match(cloudflareConfig, /const workerName = "optikalbahari-emdash"/);
+assert.match(cloudflareConfig, /database: "optikalbahari-emdashcms"/);
+assert.match(cloudflareConfig, /dev: \{ remote: true \}/);
+assert.doesNotMatch(
+  cloudflareConfig,
+  /optikalbahari-emdash-preview|optikalbahari-emdashcms-preview|optikalbahari-emdashcms-media-preview/,
+  "PR previews must use the existing Worker and shared D1/R2 resources",
+);
 
 const middleware = await read("src/middleware.ts");
 assert.match(middleware, /legacyRedirects/);
 assert.match(middleware, /findLegacyRedirect/);
 assert.match(middleware, /Content-Security-Policy/);
 assert.match(middleware, /markdownRewriteHeader/);
+assert.match(middleware, /X-Robots-Tag/);
+assert.match(middleware, /EMDASH_SITE_URL/);
+assert.match(middleware, /cloudflare:workers/);
+
+const productionRobots = await read("migration/robots-production.txt");
+assert.doesNotMatch(productionRobots, /\{\{\s*site\.url\s*\}\}/);
+assert.match(productionRobots, /Sitemap: https:\/\/www\.optikalbahari\.com\/sitemap\.xml/);
+assert.match(productionRobots, /Content-Signal: search=yes,ai-train=no/);
+const robotsRoute = await read("src/pages/robots.txt.ts");
+assert.match(robotsRoute, /EMDASH_SITE_URL/);
+assert.match(robotsRoute, /cloudflare:workers/);
+assert.match(robotsRoute, /Disallow: \/\\n/);
 
 const markdownEndpoint = await read("src/pages/[slug]/index.md.ts");
 assert.match(markdownEndpoint, /X-Markdown-Tokens/);
@@ -84,7 +101,8 @@ const requiredFiles = [
   "public/google4916a5a4d16ee0e6.html",
   "public/llms.txt",
   "public/llms-full.txt",
-  "public/robots.txt",
+  "migration/robots-production.txt",
+  "src/pages/robots.txt.ts",
   "public/.well-known/agent-card.json",
   "public/.well-known/agent-skills/index.json",
   "public/.well-known/agent-skills/index.schema.json",

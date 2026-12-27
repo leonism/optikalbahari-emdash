@@ -1,11 +1,13 @@
 ---
-import { getEmDashEntry, getSeoMeta, decodeSlug, getSiteSettings } from "emdash";
+import { getEmDashEntry, getEmDashCollection, getSeoMeta, decodeSlug, getSiteSettings } from "emdash";
 import { Image, PortableText } from "emdash/ui";
 import Base from "../layouts/Base.astro";
 import { formatDate } from "../utils/locale";
 import { getReadingTime } from "../utils/reading-time";
 import { resolveBlogSiteIdentity } from "../utils/site-identity";
+import reviewsSummary from "../data/reviews-summary.json";
 import "../styles/prose.css";
+import WhatsAppContactForm from "../components/WhatsAppContactForm.astro";
 import { absoluteUrl, articleSchema, breadcrumbSchema, orgSchema, webPageSchema, websiteSchema } from "../utils/seo";
 
 const slug = decodeSlug(Astro.params.slug);
@@ -27,6 +29,27 @@ if (!entry) {
 	const r = await getEmDashEntry("posts", slug);
 	if (r.error) throw r.error;
 	cacheHint = r.cacheHint; entry = r.entry; collection = "posts";
+}
+const isTestimonials = slug === "testimoni";
+const reviewCursor = Astro.url.searchParams.get("reviews_cursor") ?? undefined;
+let reviewEntries: any[] = [];
+let reviewNextCursor: string | undefined;
+if (isTestimonials) {
+  try {
+    const result = await getEmDashCollection("reviews", {
+      limit: 12,
+      cursor: reviewCursor,
+      orderBy: { published_at_source: "desc" },
+    });
+    if (result.error) {
+      console.warn("Reviews collection is not ready yet:", result.error);
+    } else {
+      reviewEntries = result.entries ?? [];
+      reviewNextCursor = result.nextCursor;
+    }
+  } catch (error) {
+    console.warn("Reviews collection is not ready yet:", error);
+  }
 }
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
 if (!entry) return Astro.rewrite("/404");
@@ -90,12 +113,77 @@ const ld = [
 			)}
 			<div class="prose page__body" {...entry.edit.content}>
 				<PortableText value={entry.data.content} />
+				{slug === "kontak" && <WhatsAppContactForm />}
 			</div>
+      {isTestimonials && (
+        <section class="reviews" aria-labelledby="reviews-title">
+          <header class="reviews__header">
+            <div>
+              <p class="eyebrow">Pengalaman pelanggan</p>
+              <h2 id="reviews-title">Ulasan pelanggan Optikal Bahari</h2>
+              <p>Rating {reviewsSummary.ratingValue}/5 dari {reviewsSummary.reviewCount} ulasan Google. Ulasan terbaru ditampilkan di bawah.</p>
+            </div>
+          </header>
+          <div class="reviews__list">
+            {reviewEntries.map((review) => (
+              <article class="review-card">
+                <div class="review-card__top">
+                  <div class="review-card__author">
+                    {review.data.reviewer_photo_url && <img src={review.data.reviewer_photo_url} alt="" loading="lazy" width="44" height="44" />}
+                    <div>
+                      <h3>{review.data.reviewer_name || "Pelanggan Optikal Bahari"}</h3>
+                      <time datetime={review.data.published_at_source || undefined}>{review.data.published_at_source ? new Date(review.data.published_at_source).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : ""}</time>
+                    </div>
+                  </div>
+                  <span class="review-card__rating" aria-label={review.data.rating + " dari 5 bintang"}>{"★".repeat(Math.max(0, Math.min(5, Number(review.data.rating) || 0)))}</span>
+                </div>
+                {review.data.review_text && <p class="review-card__text">{review.data.review_text}</p>}
+                {Array.isArray(review.data.review_photos) && review.data.review_photos.length > 0 && (
+                  <div class="review-card__photos">
+                    {review.data.review_photos.map((photo: string) => <a href={photo} target="_blank" rel="noopener noreferrer"><img src={photo} alt="Foto dari ulasan pelanggan" loading="lazy" /></a>)}
+                  </div>
+                )}
+                {review.data.owner_response && (
+                  <details class="review-card__response">
+                    <summary>Balasan dari Optikal Bahari</summary>
+                    <p>{review.data.owner_response}</p>
+                  </details>
+                )}
+                {review.data.review_url && <a class="review-card__source" href={review.data.review_url} target="_blank" rel="noopener noreferrer">Sumber ulasan Google</a>}
+              </article>
+            ))}
+          </div>
+          {reviewNextCursor && <nav class="reviews__pagination" aria-label="Navigasi ulasan"><a href={"/testimoni/?reviews_cursor=" + encodeURIComponent(reviewNextCursor)}>Ulasan berikutnya <span aria-hidden="true">→</span></a></nav>}
+          {!reviewEntries.length && <p>Ulasan pelanggan akan ditampilkan di sini.</p>}
+        </section>
+      )}
 		</div>
 	</article>
 </Base>
 
 <style>
+  .reviews { margin-top: 3rem; border-top: 1px solid var(--color-border, #ddd); padding-top: 2.5rem; }
+  .reviews__header { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 1.5rem; }
+  .reviews__header h2 { font-size: var(--font-size-heading); margin: 0 0 .5rem; }
+  .reviews__header p { color: var(--color-muted, #666); }
+  .reviews__list { display: grid; gap: 1rem; }
+  .review-card { border: 1px solid var(--color-border, #ddd); border-radius: var(--radius-lg, 12px); padding: 1.25rem; background: var(--color-surface, #fff); }
+  .review-card__top, .review-card__author { display: flex; align-items: center; gap: .75rem; justify-content: space-between; }
+  .review-card__author { justify-content: flex-start; }
+  .review-card__author img { border-radius: 50%; object-fit: cover; }
+  .review-card__author h3 { font-size: 1rem; margin: 0; }
+  .review-card__author time { color: var(--color-muted, #666); font-size: .875rem; }
+  .review-card__rating { color: #b7791f; white-space: nowrap; letter-spacing: .08em; }
+  .review-card__photos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+  .review-card__photos img { width: 6rem; height: 6rem; border-radius: .5rem; object-fit: cover; }
+  .review-card__text { margin-top: 1rem; white-space: pre-line; }
+  .review-card__response { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--color-border, #ddd); }
+  .review-card__response summary { cursor: pointer; font-weight: 600; }
+  .review-card__response p { margin-top: .75rem; white-space: pre-line; }
+  .review-card__source { display: inline-block; margin-top: .75rem; font-size: .875rem; text-decoration: underline; }
+  .reviews__pagination { margin-top: 1.5rem; text-align: center; }
+  .reviews__pagination a { color: var(--color-accent, currentColor); text-decoration: underline; text-underline-offset: .2em; }
+  @media (max-width: 640px) { .reviews__header { align-items: flex-start; flex-direction: column; } }
 	.page { padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) clamp(4rem, 3rem + 4vw, 7rem); }
 	.page__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-8); }
 	.page__title { font-size: var(--font-size-display); line-height: 1.05; max-width: 22ch; }
