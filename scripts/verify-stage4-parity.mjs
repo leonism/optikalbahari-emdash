@@ -57,7 +57,7 @@ assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
 assert.equal(destinationFor("/8-merk-frame-kacamata-terkenal-dunia/"), "/8-merk-kacamata-terkenal-dunia/");
 
 const astroConfig = await read("astro.config.mjs");
-assert.match(astroConfig, /session: false/, "Astro sessions must be disabled so the Worker does not auto-provision SESSION KV");
+assert.doesNotMatch(astroConfig, /session:\s*false/, "Astro sessions must remain enabled for EmDash admin sign-in and PAT creation");
 
 const cloudflareConfig = await read("cloudflare.config.ts");
 assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*\}\)/);
