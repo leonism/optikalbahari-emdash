@@ -1,6 +1,41 @@
+> **Session correction (2026-12-27):** Astro sessions have been re-enabled by removing `session: false` from `astro.config.mjs`. This supersedes the earlier Preview evidence below that described sessions as intentionally disabled. The next Preview build must confirm the `SESSION` binding is available; EmDash admin sign-in and PAT creation can then be tested. The existing session KV namespace is to be reused. No new KV namespace or Durable Object is authorized.
+
 > **Architecture update (2026-12-27):** This note supersedes the earlier isolated-preview setup below. Use one Worker identity, `optikalbahari-emdash`, and one D1 database, `optikalbahari-emdashcms`. Cloudflare Worker Previews create branch-specific preview URLs from that Worker. Local development uses Cloudflare remote bindings to connect to the same D1. PR CI performs build and dry-run validation only. It must not apply schema migrations or import content automatically because the shared D1 is also used by the deployed Worker. Back up and verify the D1 before any separately approved migration/import. Do not modify the production Worker deployment, `main` branch, or custom domains as part of this PR.
 
 # Stage 4 deployment and static-parity notes
+
+## Latest successful PR Preview deployment (2026-12-27)
+
+- Branch: codex/stage4-disable-astro-sessions.
+- Commit: 0d96447a1aa81126153e55af51e78c4b6b465197.
+- Preview URL: https://codex-stage4-disable-astro-sessions-optikalbahari-emdash.gerryleonugroho.workers.dev.
+- Preview ID: 103a368b28394dc4bc2b9fd6cc4615b9.
+- Cloudflare build UUID: 65783295-9df7-4911-888f-8591d3a7c5fc.
+- Deployment ID: 2904d14e-ea0c-422e-8f8a-146764edb9bb.
+- Build outcome: success. The build log contains no automatic SESSION KV provisioning; it does emit the expected warning that EmDash admin sign-in is unavailable while Astro sessions are disabled.
+- GitHub Stage 4 validation run 52075789778 passed. Static parity verified 60 redirect rules (59 legacy plus one GSC-observed supplemental alias) and 17 static parity files.
+- Authenticated HTTP checks were not run because Cloudflare Access credentials are not configured for the Preview. This is a build/static validation result, not live HTTP parity.
+
+
+## Latest PR Preview build evidence (2026-12-27)
+
+- Cloudflare Workers Builds successfully deployed the codex/stage4-disable-astro-sessions branch from commit 8a24dcb0a63591b3f6a7a4b5c313fe94648aa7c9.
+- Preview URL: https://codex-stage4-disable-astro-sessions-optikalbahari-emdash.gerryleonugroho.workers.dev.
+- Preview ID: 103a368b28394dc4bc2b9fd6cc4615b9; deployment ID: 9d6fdf98-f25e-4819-bb08-b8f3b118dbb0; build UUID: e33ec562-8150-4f50-9590-bf8b8507d859.
+- Build outcome: success. The build log no longer reports automatic Cloudflare KV session binding injection. It does warn that EmDash admin sign-in requires an Astro session; this is the expected trade-off while session storage is deliberately disabled.
+- This confirms the Preview build configuration change, not live HTTP parity. Cloudflare Access still gates the Preview, and no preview-scoped Access service-token credentials are configured. HTTP smoke tests remain pending.
+
+
+## Current dev Preview evidence (2026-12-27)
+
+- Cloudflare Workers Builds created the `dev` branch Preview from commit `438f8a2b931ca8ebeb2fb10111961ca08e99e32d`.
+- Preview URL: `https://dev-optikalbahari-emdash.gerryleonugroho.workers.dev`.
+- Preview deployment ID: `eca9ecfe-31ae-4415-9081-390a8b65e57a`; Preview ID: `50006fc239d94598b375f06e172af6ab`; build UUID: `28f150e8-ebd5-4a4e-91a6-33c7fcad7272`.
+- Cloudflare build outcome: success. This proves deployment/build only, not HTTP parity.
+- The build log explicitly reported Astro enabling KV-backed sessions with binding `SESSION`, despite `cloudflare.config.ts` containing only `DB` and `MEDIA`. This is why the current fix adds `session: false` to `astro.config.mjs` and an automated assertion to the Stage 4 parity check. A fresh Preview build must confirm the log no longer provisions `SESSION`.
+- The deployed base Worker still has its older `SESSION` KV and `EMDASH_ROOMS` Durable Object bindings. It has not been redeployed or modified. Keep production protected.
+- The Cloudflare Access application `All Workers` previously returned its sign-in page for preview requests. Authenticated HTTP smoke tests still require preview-scoped Access service-token credentials; none are configured in the Preview build environment variables.
+
 
 ## Deployment target and production boundary
 
