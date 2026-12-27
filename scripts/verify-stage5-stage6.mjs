@@ -25,7 +25,9 @@ assert.match(importer,/workers/,"Importer must reject production/custom-domain t
 assert.match(importer,/blocked\.length/,"Importer must refuse to write when conversion blockers remain");
 assert.match(importer,/content.*get/,"Importer must read existing entries before updates");
 assert.match(importer,/--rev/,"Importer must use optimistic concurrency for updates");
-assert.match(importer,/reviewImageUrls/,"Review manifest must preserve customer review photos");
+assert.match(importer,/reviewImageUrls/,
+assert.match(importer,/const reviewImages=/,"Review photo URLs must be collected for media checks");
+assert.match(importer,/const allImages=\[\.\.\.images,\.\.\.reviewImages\]/,"Review photos must be included in the media availability check");"Review manifest must preserve customer review photos");
 assert.match(importer,/originalLanguage/,"Review manifest must preserve source language metadata");
 assert.match(reviewImporter,/--confirm-staging/,"Review importer must require explicit staging confirmation");
 assert.match(reviewImporter,/optikalbahari-emdash/,"Review importer must reject non-preview targets");
