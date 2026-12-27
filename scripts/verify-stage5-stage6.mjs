@@ -29,6 +29,9 @@ assert.match(importer,/reviewImageUrls/,"Review manifest must preserve customer 
 assert.match(importer,/const reviewImages=/,"Review photo URLs must be collected for media checks");
 assert.match(importer,/const allImages=\[\.\.\.images,\.\.\.reviewImages\]/,"Review photos must be included in the media availability check");
 assert.match(importer,/kind:"reviewer_avatar"/,"Reviewer avatars must be included in the media availability check");
+assert.match(importer,/omittedReviewPhotoCount/,"Approved review-photo omissions must be explicitly counted and reported");
+assert.match(importer,/omitted_approved_http_403/,"Only approved inaccessible review photos may be excluded from the blocking image gate");
+assert.match(importer,/review\.photos=review\.photos\.filter/,"Omitted review photos must be removed from review payloads while retaining review records");
 assert.match(importer,/originalLanguage/,"Review manifest must preserve source language metadata");
 assert.match(reviewImporter,/--confirm-staging/,"Review importer must require explicit staging confirmation");
 assert.match(reviewImporter,/optikalbahari-emdash/,"Review importer must reject non-preview targets");
@@ -66,7 +69,7 @@ assert.match(cloudflareConfig,/const workerName = "optikalbahari-emdash"/,"Produ
 assert.match(cloudflareConfig,/database: "optikalbahari-emdashcms"/,"Production and preview builds must share the single D1 database");
 assert.doesNotMatch(cloudflareConfig,/optikalbahari-emdash-preview|optikalbahari-emdashcms-preview/,"No second preview Worker or D1 database may be configured");
 assert.doesNotMatch(cloudflareConfig,/EMDASH_ROOMS|EmDashRoom|durableObject/,"Initial deployment must disable optional co-editing Durable Objects");
-assert.doesNotMatch(cloudflareConfig,/SESSION|sessionNamespace|bindings\.kv/,"Initial deployment must not provision a session KV namespace");
+assert.match(await read("astro.config.mjs"),/integrations:[\s\S]*emdash\(/,"EmDash integration remains enabled with Astro sessions at the framework default");
 assert.doesNotMatch(workerEntrypoint,/EmDashRoom|EmDashRoomSite/,"Worker entrypoint must not export optional co-editing room classes");
 assert.match(dbMigrator,/--d1/,"Database migration must use the explicit shared D1 UUID");
 assert.match(dbMigrator,/--take-over-lock/,"Database migration must use EmDash's supported stale-lock takeover");
