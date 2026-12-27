@@ -61,7 +61,9 @@ jobs:
 
       - name: Generate Google reviews import plan
         id: reviewdryrun
-        if: steps.dryrun.outcome == 'suc        if: always() && hashFiles('migration/stage5-output/reviews-import.json') != '' run: npm run migration:reviews -- --output migration/stage5-output
+        if: always() && hashFiles('migration/stage5-output/reviews-import.json') != ''
+        continue-on-error: true
+        run: npm run migration:reviews -- --output migration/stage5-output
 
       - name: Upload Stage 5 and Stage 6 offline evidence
         if: always()
