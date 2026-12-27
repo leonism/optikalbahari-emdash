@@ -416,7 +416,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - Worker identity: `optikalbahari-emdash`.
 - D1: `optikalbahari-emdashcms`, ID `f113a341-19e1-4548-9661-8f06141d6199`.
 - R2: `optikalbahari-emdashcms-media`.
-- Branch Preview URL: `https://codex-stage4-disable-astro-sessions-optikalbahari-emdash.gerryleonugroho.workers.dev` (Cloudflare Access protected). Preview ID: `103a368b28394dc4bc2b9fd6cc4615b9`.
+- Branch Preview URL: `https://codex-stage4-disable-astro-sessions-optikalbahari-emdash.gerryleonugroho.workers.dev` (Cloudflare Access protected). Preview ID: `103a368b28394dc4bc2b9fd6cc4615b9`; latest successful build `65783295-9df7-4911-888f-8591d3a7c5fc`; deployment ID `2904d14e-ea0c-422e-8f8a-146764edb9bb`; source commit `0d96447a1aa81126153e55af51e78c4b6b465197`.
 - Source `cloudflare.config.ts` binds `DB` and `MEDIA` only; `src/worker.ts` exports `EmDashWorker` and `PluginBridge`, not `EmDashRoom`. `astro.config.mjs` sets `session: false`.
 - The branch Preview build log no longer shows automatic Astro `SESSION` KV injection. EmDash admin sign-in is unavailable while Astro sessions are disabled, as deliberately deferred in the minimal architecture.
 - The deployed base Worker still has its older `SESSION` KV and `EMDASH_ROOMS` Durable Object bindings. It has not been redeployed or changed.
