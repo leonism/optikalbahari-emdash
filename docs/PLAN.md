@@ -4,9 +4,9 @@ This decision supersedes older plan text below that describes separate preview r
 
 - Use only Worker `optikalbahari-emdash`.
 - Use only D1 database `optikalbahari-emdashcms` and R2 bucket `optikalbahari-emdashcms-media`.
-- Keep the initial runtime minimal: D1 binding `DB` and R2 binding `MEDIA` only. Do not provision or bind Durable Objects, KV namespaces, Worker Loader, or other optional services for this kickoff.
+- Keep the initial runtime minimal: application data bindings are D1 `DB` and R2 `MEDIA`. Do not provision Durable Objects, Worker Loader, or optional cache/services. Astro's session adapter may use the single `SESSION` KV namespace required for EmDash admin authentication.
 - Cloudflare Worker Previews provide branch-specific preview URLs from the existing Worker identity. Do not create a second preview Worker or second D1/R2 resources.
-- Local development uses Cloudflare remote D1/R2 bindings (`dev: { remote: true }`) to match the runtime resource layout.
+- Local development uses Node + SQLite + local uploads. Cloudflare builds use `DEPLOY_TARGET=cloudflare` to select the Cloudflare adapter and D1/R2 bindings.
 - PR CI is build, static verification, and dry-run only. It must not automatically apply D1 migrations or import content.
 - The D1 database is shared by the deployed Worker and preview runtimes. Before any schema migration or content import, create and verify a fresh D1 export, review the exact migration/import plan, and execute it as a separately controlled operation.
 - No production Worker deployment, custom-domain change, DNS change, or production cutover is authorized by this plan. The old Jekyll Pages project remains the production website until Stage 7 is separately authorized.
@@ -244,7 +244,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] A branch-specific PR Worker Preview is deployed from the current fix branch; exact URL, Preview ID, deployment ID, and commit are recorded in `migration/stage4-deploy-notes.md`. A fresh post-merge `dev` Preview is still required.
 - [ ] Authenticated preview HTTP evidence is captured for SSR redirects, security/cache headers, Markdown content negotiation, static MIME types, sitemap/robots/LLM files, and `br`/`gzip` compression.
 - [ ] Preview evidence confirms hashed CSS/JS assets are immutable and HTML responses use the intended revalidation policy.
-- [ ] Preview deployment configuration is confirmed to contain only the intended D1/R2 application bindings, with no KV or Durable Object bindings.
+- [ ] Preview deployment configuration is confirmed to contain only the intended D1/R2 application bindings plus the adapter-managed `SESSION` KV binding, with no Durable Object or other optional bindings.
 
 **Actions**
 1. Run `npm run typecheck`, `npm run build:cf`, `npm run build:cf:preview`, `node scripts/verify-stage4-parity.mjs`, and `npm run migration:verify`. The current `dev` commit has a successful Stage 4 validation run; keep this as build evidence, not live-runtime evidence.
@@ -261,7 +261,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - Markdown content negotiation returns `text/markdown`, `Vary: Accept`, and `X-Markdown-Tokens: true`.
 - Static `.well-known` endpoints return 200 with their expected MIME types; sitemap XML is valid; robots and LLM files are reachable.
 - HTML/CSS/JS return Brotli or gzip where supported; fingerprinted CSS/JS return immutable cache headers.
-- Preview binding inventory has D1 `DB` and R2 `MEDIA` only. No KV, Durable Object, production custom-domain, or DNS changes are introduced.
+- Preview binding inventory has D1 `DB`, R2 `MEDIA`, and the adapter-managed `SESSION` KV binding. No Durable Object, optional cache binding, production custom-domain, or DNS changes are introduced.
 
 **Exit criteria**
 - All build/static checks pass and the deployed branch Preview passes the complete HTTP smoke test with retained evidence.
@@ -371,7 +371,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 
 **Non-production preparation verified**
 - [x] Cloudflare account and existing Worker/D1/R2 resources are identified.
-- [x] Source Worker configuration binds only `DB` and `MEDIA`; source exports no EmDash collaboration Durable Object and no KV namespace.
+- [x] Source Worker configuration binds application data to `DB` and `MEDIA`; Astro's adapter-managed `SESSION` KV supports admin authentication. Source exports no EmDash collaboration Durable Object.
 - [x] Branch Preview build succeeds with Astro sessions enabled. Cloudflare build logs confirm the `SESSION` KV binding is injected; admin sign-in can now be tested once Cloudflare Access authentication is available.
 - [x] Stage 4 redirect/static checks and Stage 6 offline URL/GSC checks have automated coverage.
 
