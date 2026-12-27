@@ -10,7 +10,7 @@ if (!previewUrl) throw new Error("PREVIEW_URL is required for preview post-deplo
 const url = new URL(previewUrl);
 if (
   url.protocol !== "https:" ||
-  !/^(?:[a-z0-9-]+-)?optikalbahari-emdash-preview\.gerryleonugroho\.workers\.dev$/i.test(url.hostname)
+  !/^(?:[a-z0-9-]+-)?optikalbahari-emdash-preview\\.gerryleonugroho\\.workers\\.dev$/i.test(url.hostname)
 ) {
   throw new Error("Refusing post-deploy actions against a non-preview URL: " + url.origin);
 }
@@ -27,7 +27,6 @@ async function exists(file) {
     return false;
   }
 }
-
 
 async function publishArtifacts() {
   const files = [
@@ -70,12 +69,8 @@ async function publishArtifacts() {
   }
 }
 
-const migrationScript = path.resolve("scripts/migrate-preview-database.mjs");
-if (await exists(migrationScript)) {
-  console.log("Applying/verifying the EmDash preview D1 migration manifest.");
-  run("node", [migrationScript]);
-} else {
-  console.log("No EmDash D1 migration script on this branch; skipping the Stage 5 migration step.");
+if (await exists(path.resolve("scripts/migrate-preview-database.mjs"))) {
+  console.log("Preview D1 migrations are applied by the dedicated GitHub Actions job using the repository CLOUDFLARE_API_TOKEN secret.");
 }
 
 console.log("Running authenticated Stage 4 preview smoke checks.");
