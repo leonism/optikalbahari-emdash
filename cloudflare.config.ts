@@ -1,33 +1,17 @@
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
-const workerNames = {
-  production: "optikalbahari-emdash",
-  preview: "optikalbahari-emdash-preview",
-};
-
+const workerName = "optikalbahari-emdash";
 const resources = {
-  production: {
-    database: "optikalbahari-emdashcms",
-    databaseId: undefined,
-    media: "optikalbahari-emdashcms-media",
-    sessionNamespace: "99cfd0f15dbc4dcfb078178633219e2f",
-  },
-  preview: {
-    database: "optikalbahari-emdashcms-preview",
-    databaseId: "954f1451-3eb5-46a2-a756-c1ee6b102998",
-    media: "optikalbahari-emdashcms-media-preview",
-    sessionNamespace: "0fdc8dd438f04dd29acd8b36518c14e6",
-  },
+  database: "optikalbahari-emdashcms",
+  media: "optikalbahari-emdashcms-media",
+  sessionNamespace: "99cfd0f15dbc4dcfb078178633219e2f",
 };
 
 export default defineConfig(({ isPreview }) => {
-  // Workers Preview runs in single-editor mode, so keep the EmDashRoom binding production-only.
-  // Cloudflare supplies isPreview explicitly for cf previews deploy.
-  const environment = isPreview ? "preview" : "production";
-  const workerName = workerNames[environment];
-  const selectedResources = resources[environment];
-  const previewUrl =
-    "https://optikalbahari-emdash-preview.gerryleonugroho.workers.dev";
+  // Cloudflare Worker Previews use the existing Worker identity and its shared
+  // application resources. Preview builds omit the co-editing Durable Object
+  // binding because Worker Previews do not support Durable Object-managed state.
+  const previewUrl = "https://optikalbahari-emdash.gerryleonugroho.workers.dev";
 
   return {
     accountId: "281c94c282b3dbbc3feaaf8705972800",
@@ -47,13 +31,10 @@ export default defineConfig(({ isPreview }) => {
         : {}),
       env: {
         DB: bindings.d1({
-          name: selectedResources.database,
-          ...(selectedResources.databaseId
-            ? { id: selectedResources.databaseId }
-            : {}),
+          name: resources.database,
         }),
         MEDIA: bindings.r2({
-          name: selectedResources.media,
+          name: resources.media,
         }),
         ...(!isPreview
           ? {
@@ -64,7 +45,7 @@ export default defineConfig(({ isPreview }) => {
             }
           : {}),
         SESSION: bindings.kv({
-          id: selectedResources.sessionNamespace,
+          id: resources.sessionNamespace,
         }),
         ...(isPreview
           ? {
