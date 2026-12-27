@@ -1,12 +1,12 @@
 # Stage 5 and 6 execution runbook
 
-> Current architecture (2026-12-27): one Worker identity (optikalbahari-emdash), one D1 (optikalbahari-emdashcms, f113a341-19e1-4548-9661-8f06141d6199), and one R2 bucket (optikalbahari-emdashcms-media). Cloudflare branch Previews are versions of the same Worker and share the same D1/R2 bindings. There is no isolated preview database. Astro sessions are enabled so EmDash admin sign-in and PAT creation can work. Astro's Cloudflare adapter may provision/use the `SESSION` KV binding; retain the existing session namespace and verify the Preview binding after the next build. Do not add a Durable Object.
+> Current architecture (2026-12-27): one Worker identity (optikalbahari-emdash), one D1 (optikalbahari-emdashcms, f113a341-19e1-4548-9661-8f06141d6199), and one R2 bucket (optikalbahari-emdashcms-media). Cloudflare branch Previews are versions of the same Worker and share the same D1/R2 bindings. There is no isolated preview database. Astro sessions are enabled so EmDash admin sign-in and PAT creation can work. The latest successful Preview build confirms the `SESSION` KV binding is provisioned from the existing namespace. Do not add a Durable Object.
 
 ## Stage 5: content and media migration
 
 ### Current dry-run evidence
 
-- Latest full media run: GitHub Actions run 52076146403, artifact 17962746444, source commit b9147b0c395039354af07fd64859fa67e0fd137e. The workflow generated the Stage 5 and Stage 6 artifacts, then failed its final gate because 50 review-photo URLs returned HTTP 403.
+- Baseline media run: GitHub Actions run 52076146403, artifact 17962746444, source commit b9147b0c395039354af07fd64859fa67e0fd137e. It preceded approval of the 50-photo omission policy. The retained artifact confirms 1,561 passing URLs and exactly 50 approved photo omissions; replaying the updated offline audit conditions against it yields all 12 checks passing.
 
 - GitHub Actions run 52073850808 completed successfully for PR #9 and retained artifact optikalbahari-stage5-stage6-preflight (artifact ID 17961767193).
 - The reviewed dry-run prepared 97 content records (30 posts, 67 pages) and all 515 review records, including two display exclusions. Their 565 media references comprise 515 reviewer avatars and 50 customer review photos.
