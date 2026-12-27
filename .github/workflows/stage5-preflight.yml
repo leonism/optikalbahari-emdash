@@ -5,6 +5,7 @@ on:
     branches: [dev]
     paths:
       - "migration/**"
+      - "docs/PLAN.md"
       - "scripts/import-jekyll-to-emdash.mjs"
       - "scripts/import-reviews-to-emdash.mjs"
       - "scripts/migrate-preview-database.mjs"
