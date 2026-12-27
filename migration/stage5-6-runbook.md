@@ -1,3 +1,5 @@
+> **Architecture update (2026-12-27):** Use only Worker `optikalbahari-emdash` and D1 `optikalbahari-emdashcms`. Cloudflare Worker Previews provide branch-specific preview URLs. Local development connects to the same D1 through remote bindings. PR CI is dry-run only and must not mutate the shared database. Back up the D1 before any separately approved schema migration or content import. Earlier isolated-preview references below are historical and superseded.
+
 # Stage 5 and 6 execution runbook
 
 ## Stage 5: content import
