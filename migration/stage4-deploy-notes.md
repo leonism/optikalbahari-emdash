@@ -13,11 +13,11 @@
 ## Current PR Preview evidence
 
 - Branch: `codex/stage4-6-finalized`.
-- Source commit built: `69cfd1fa986253eba1f79990243dc921fe90720d`.
+- Source commit built: `e682d557e5493411ac2a5f4be754e4448509a075`.
 - Preview URL: `https://codex-stage4-6-finalized-optikalbahari-emdash.gerryleonugroho.workers.dev`.
 - Preview ID: `797765097be3426497413d37d64a8efe`.
-- Cloudflare build UUID: `226367cd-396b-4440-b2e4-7e76fbf25d50`.
-- Deployment ID: `2d8156c3-a5a8-434a-a06f-3d4032fe2857`.
+- Cloudflare build UUID: `69da2486-ed07-4582-beae-2940b9ff9ec9`.
+- Deployment ID: `3fe2e0d8-3109-41d9-abb4-8f3727fe7597`.
 - Build outcome: success.
 - The successful build ran `DEPLOY_TARGET=cloudflare npx cf previews deploy`. Logs confirm `@astrojs/cloudflare` was selected and Astro enabled sessions with the `SESSION` KV binding.
 - The Preview is behind Cloudflare Access (`All Workers`). Authenticated HTTP smoke tests have not yet run because no Preview-scoped service-token credentials are configured.
