@@ -8,11 +8,11 @@ function csvRows(text) {
   if(field||row.length){row.push(field.replace(/\r$/,""));rows.push(row);}
   const [head,...data]=rows;return data.map(x=>Object.fromEntries(head.map((h,i)=>[h,x[i]??""])));
 }
-const [inventoryText,urlText,reviewSummaryText,gscText,importer,reviewImporter,reviewSchemaText,auditor,offlineAuditor,packageText,dbMigrator,cloudflareConfig]=await Promise.all([
+const [inventoryText,urlText,reviewSummaryText,gscText,importer,reviewImporter,reviewSchemaText,auditor,offlineAuditor,packageText,dbMigrator,cloudflareConfig,workerEntrypoint]=await Promise.all([
   read("migration/inventory.csv"),read("migration/url-map.csv"),read("src/data/reviews-summary.json"),
   read("migration/gsc-top-urls.csv"),read("scripts/import-jekyll-to-emdash.mjs"),
   read("scripts/import-reviews-to-emdash.mjs"),read("migration/reviews-collection-schema.json"),
-  read("scripts/audit-stage6-preview.mjs"),read("scripts/audit-stage6-offline.mjs"),read("package.json"),read("scripts/migrate-preview-database.mjs"),read("cloudflare.config.ts")
+  read("scripts/audit-stage6-preview.mjs"),read("scripts/audit-stage6-offline.mjs"),read("package.json"),read("scripts/migrate-preview-database.mjs"),read("cloudflare.config.ts"),read("src/worker.ts")
 ]);
 const inventory=csvRows(inventoryText),urls=csvRows(urlText),summary=JSON.parse(reviewSummaryText),reviewSchema=JSON.parse(reviewSchemaText),pkg=JSON.parse(packageText);
 const posts=inventory.filter(x=>x.type==="post").length,pages=inventory.filter(x=>x.type==="page").length;
@@ -62,6 +62,8 @@ assert.match(dbMigrator,/f113a341-19e1-4548-9661-8f06141d6199/,"Database migrati
 assert.match(cloudflareConfig,/const workerName = "optikalbahari-emdash"/,"Production and preview builds must use the existing Worker identity");
 assert.match(cloudflareConfig,/database: "optikalbahari-emdashcms"/,"Production and preview builds must share the single D1 database");
 assert.doesNotMatch(cloudflareConfig,/optikalbahari-emdash-preview|optikalbahari-emdashcms-preview/,"No second preview Worker or D1 database may be configured");
+assert.doesNotMatch(cloudflareConfig,/EMDASH_ROOMS|EmDashRoom|durableObject|bindings\.kv/,"Initial deployment must use D1 and R2 without co-editing or optional KV cache bindings");
+assert.doesNotMatch(workerEntrypoint,/EmDashRoom|EmDashRoomSite/,"Worker entrypoint must not export optional co-editing room classes");
 assert.match(dbMigrator,/--d1/,"Database migration must use the explicit shared D1 UUID");
 assert.match(dbMigrator,/--take-over-lock/,"Database migration must use EmDash's supported stale-lock takeover");
 assert.match(dbMigrator,/migrationSet\?\.fingerprint/,"Database migration must validate the EmDash manifest fingerprint field");
