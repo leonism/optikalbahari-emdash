@@ -185,7 +185,7 @@ jobs:
 
           console.log("Workers Build token configured:", tokenName, buildTokenUuid);
           const build = await cf("POST", `/accounts/${account}/builds/triggers/${triggerId}/builds`, {
-            commit_hash: process.env.GITHUB_SHA,
+            branch: process.env.GITHUB_HEAD_REF,
           });
           console.log("Started Cloudflare preview build:", build.build_uuid || build.id || "accepted");
           NODE
