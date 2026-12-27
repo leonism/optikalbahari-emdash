@@ -175,8 +175,8 @@ const mappings = parseCsv(mapText);
 const inventory = parseCsv(inventoryText).filter((item) => ["post", "page"].includes(item.type));
 const baseline = JSON.parse(baselineText);
 const baselineByUrl = new Map(baseline.map((item) => [item.url, item]));
-if (inventory.length !== 97 || mappings.length !== 108) {
-  throw new Error("Stage 6 requires all 97 post/page inventory records and 108 URL-map records.");
+if (inventory.length !== 97 || mappings.length !== 109) {
+  throw new Error("Stage 6 requires all 97 post/page inventory records and 109 URL-map records.");
 }
 
 const urlAudit = [];
@@ -338,7 +338,7 @@ const report = {
   endpointChecks: endpoints,
   manualGscReview: "pending: migration/gsc-top-urls.csv is still a placeholder",
   checks: {
-    contentInventoryCoverage: inventory.length === 97 && mappings.length === 108,
+    contentInventoryCoverage: inventory.length === 97 && mappings.length === 109,
     urlCoverage: urlAudit.length === mappings.length,
     allUrlStatuses: urlAudit.every((item) => item.status_pass === "yes"),
     redirectParity: redirectAudit.every((item) => item.match === "yes"),
