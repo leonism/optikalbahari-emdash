@@ -41,7 +41,7 @@ const checks={
   imageUrlsClean:report.brokenImages===0&&brokenImages.length===0,
   reviewsReconciled:report.reviews===515&&report.reviewsExcludedFromDisplay===2,
   taxonomyPlanComplete:(taxonomy.category||[]).length===4&&(taxonomy.tag||[]).length===10,
-  urlMapCoverage:urls.length===108,
+  urlMapCoverage:urls.length===109,
   seoDiffCoverage:seo.length===97,
   noDuplicateSlugs:duplicateSlugs.length===0,
   gscTopUrlsExport:gscRows.length>0&&gscMeta.property==="sc-domain:optikalbahari.com",
