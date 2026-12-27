@@ -5,6 +5,7 @@ dist
 uploads
 data.db
 data.db-*
+/docs/notes.txt
 
 # Environment
 .env
