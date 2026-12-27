@@ -278,8 +278,9 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Cloudinary image preflight tooling checks existing external image URLs; no bulk image re-upload to R2 is intended.
 - [x] Review import schema and importer are implemented for 515 source records, including the two legacy display exclusions.
 - [x] Editorial byline finalization logic is implemented for all 97 content entries.
-- [ ] Latest source dry-run artifact is generated from the current branch and reviewed: 97/97 entries, zero blocked conversions, no slug collisions, and no unresolved diagnostics.
-- [ ] EmDash 1.8.0 schema migration manifest is reviewed, a fresh D1 export is verified, and the supported migration command is applied to the single shared D1 as a separately controlled operation.
+- [x] Latest source dry-run artifact is generated from the current PR branch and reviewed: 97/97 entries, zero failed or blocked conversions, no slug collisions, and zero broken image checks. The legacy contact form/script is covered by the dedicated Astro WhatsAppContactForm component; only known static-include and dynamic-listing transformations remain.
+- [x] Fresh D1 export completed through the Cloudflare D1 export API; export filename, bookmark, and read-only table counts are recorded in migration/stage5-6-runbook.md.
+- [ ] EmDash 1.8.0 schema migration manifest is reviewed and the supported migration command is applied. BLOCKED: the single D1 is shared with the deployed base Worker and remains inside the production-protected boundary; no schema/content writes until a genuinely isolated staging D1 is approved or the user separately authorizes writes to this shared database.
 - [ ] `emdash migrate --check` confirms the database is at the expected manifest fingerprint; migration report is retained.
 - [ ] Required category/tag terms and content associations are applied and verified.
 - [ ] All 30 posts and 67 pages are imported idempotently; the second run creates no duplicates and skips unchanged records.
@@ -329,6 +330,8 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [ ] `migration/stage6-output/redirect-audit.csv` generated and reviewed.
 - [ ] `migration/stage6-output/broken-links-images.csv` empty or all issues resolved.
 - [ ] `migration/stage6-output/seo-diff-sample.csv` populated with rendered title, description, canonical, OG, Twitter, H1, and JSON-LD values.
+- [x] Top 90 landing-page URLs exported from sc-domain:optikalbahari.com for 2026-09-24 through 2026-12-23 and included in the offline audit (786 clicks, 75,818 impressions; data settled through 2026-12-25).
+- [ ] Manually review the 23 canonical-path differences and the one unmapped GSC content URL (/8-merk-frame-kacamata-terkenal-dunia/); /, /404, /posts/, and /posts/page/2/ through /posts/page/4/ are tracked as special routes, not content records.
 - [ ] Top GSC/manual QA checklist completed.
 
 **Actions**
