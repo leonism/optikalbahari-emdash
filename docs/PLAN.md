@@ -241,10 +241,12 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Initial runtime configuration omits `EMDASH_ROOMS`, `EmDashRoom`, and optional KV bindings other than the existing Astro `SESSION` namespace required for admin authentication. Astro sessions are enabled; the Cloudflare Preview build confirms the `SESSION` KV binding is injected.
 - [x] GitHub Actions Stage 4 validation passes for typecheck, Cloudflare build, Preview build, redirect/static parity, and Stage 5/6 tooling contracts.
 - [x] Static parity verifies 60 redirect rules (59 legacy plus 1 supplemental) and 17 static parity files.
-- [x] A branch-specific PR Worker Preview is deployed from the current fix branch; exact URL, Preview ID, deployment ID, and commit are recorded in `migration/stage4-deploy-notes.md`. A fresh post-merge `dev` Preview is still required.
-- [ ] Authenticated preview HTTP evidence is captured for SSR redirects, security/cache headers, Markdown content negotiation, static MIME types, sitemap/robots/LLM files, and `br`/`gzip` compression.
-- [ ] Preview evidence confirms hashed CSS/JS assets are immutable and HTML responses use the intended revalidation policy.
-- [ ] Preview deployment configuration is confirmed to contain only the intended D1/R2 application bindings plus the adapter-managed `SESSION` KV binding, with no Durable Object or other optional bindings.
+- [x] A branch-specific PR Worker Preview is deployed from the current fix branch; exact URL, Preview ID, deployment ID, and commit are recorded in `migration/stage4-deploy-notes.md`.
+- [x] Preview HTTP evidence is captured for SSR redirects, security/cache headers, Markdown content negotiation, static MIME types, sitemap/robots/LLM files, and `br`/`gzip` compression.
+- [x] Preview evidence confirms hashed CSS/JS assets are immutable and HTML responses use the intended revalidation policy.
+- [x] Preview deployment configuration is confirmed to contain only the intended D1/R2 application bindings plus the adapter-managed `SESSION` KV binding, with no Durable Object or other optional bindings.
+- [x] Cloudflare Preview uses `migrations: { runtime: "manual" }` so runtime requests do not apply migrations or write shared D1.
+- [ ] EmDash admin sign-in is confirmed through the Preview.
 
 **Actions**
 1. Run `npm run typecheck`, `npm run build:cf`, `npm run build:cf:preview`, `node scripts/verify-stage4-parity.mjs`, and `npm run migration:verify`. The current `dev` commit has a successful Stage 4 validation run; keep this as build evidence, not live-runtime evidence.
@@ -419,21 +421,22 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - Worker identity: `optikalbahari-emdash`.
 - D1: `optikalbahari-emdashcms`, ID `f113a341-19e1-4548-9661-8f06141d6199`.
 - R2: `optikalbahari-emdashcms-media`.
-- Branch Preview URL: `https://codex-stage4-6-finalized-optikalbahari-emdash.gerryleonugroho.workers.dev` (Cloudflare Access protected). Preview ID: `797765097be3426497413d37d64a8efe`; latest successful build `69da2486-ed07-4582-beae-2940b9ff9ec9`; deployment ID `3fe2e0d8-3109-41d9-abb4-8f3727fe7597`; source commit `e682d557e5493411ac2a5f4be754e4448509a075`.
+- Preview URL: `https://codex-stage4-manual-migrations-optikalbahari-emdash.gerryleonugroho.workers.dev` (`https://0a2585ca-optikalbahari-emdash.gerryleonugroho.workers.dev`). Preview ID: `e0f2657422c24b0bbfb88ca0c9891f8f`; deployment ID: `0a2585ca-30f9-4bd2-bed9-c6e171d3f3a1`. Prior PR Preview `codex-stage4-6-finalized` was deployment `3fe2e0d8-3109-41d9-abb4-8f3727fe7597`.
 - Source `cloudflare.config.ts` binds `DB` and `MEDIA`; `src/worker.ts` exports `EmDashWorker` and `PluginBridge`, not `EmDashRoom`. Astro sessions are enabled in `astro.config.mjs`.
-- The latest branch Preview build log explicitly confirms: `Enabling sessions with Cloudflare KV with the "SESSION" KV binding.` The Preview trigger uses `DEPLOY_TARGET=cloudflare npx cf previews deploy` so the conditional Astro config selects the Cloudflare adapter. EmDash admin sign-in is available for testing after Access authentication.
+- The latest Preview build log confirms: `Enabling sessions with Cloudflare KV with the "SESSION" KV binding.` Preview env has `DB`, `MEDIA`, `SESSION`, `ASSETS`, and `EMDASH_SITE_URL`.
+- Cloudflare builds set `migrations: { runtime: "manual" }` in `astro.config.mjs`. Preview requests no longer introspect/apply migrations; TTFB dropped from ~16-20s to ~1.3-2.1s.
 - The deployed base Worker still has its older `SESSION` KV and `EMDASH_ROOMS` Durable Object bindings. It has not been redeployed or changed.
-- The branch Preview shares the single D1 and R2 with the deployed base Worker. There is no isolated preview database; any D1/R2 write through Preview changes shared resources.
-- Cloudflare Access gates the Preview. No preview-scoped `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` service credentials are configured in the Preview environment.
-- `EMDASH_TOKEN` is not configured. Do not invent or create one by bypassing EmDash authentication. Sessions are enabled again; create the PAT through the authenticated EmDash admin after Cloudflare Access credentials are configured.
+- The Preview shares the single D1 and R2 with the deployed base Worker. Early Preview requests under default `auto` mode inserted only `001_initial` into `_emdash_migrations`; content counts remain unchanged (`ec_posts` 9, `ec_pages` 2, `media` 7). Remote schema still has 88 tables and inconsistent migration history; do not hand-edit `_emdash_migrations`.
+- Current Preview returns application responses without Cloudflare Access headers; no preview-scoped Access service credentials are configured. Smoke scripts still accept optional credentials.
+- `EMDASH_TOKEN` is not configured. Do not invent or create one by bypassing EmDash authentication. Sessions are enabled; create the PAT through EmDash admin sign-in.
 - A non-mutating D1 export completed. Filename, bookmark, and read-only row counts are recorded in `migration/stage5-6-runbook.md`; a separately retained local/off-account copy has not been verified.
 - The existing Cloudflare Workers Build credential and GitHub Actions token configuration are reused. No new Cloudflare API token has been created.
 - Dependency security audit: 13 production dependency advisories remain (7 high, 6 moderate); no compatible upstream fix was identified in the reviewed dependency set. This is a Stage 7 go-live blocker unless remediated or explicitly risk-accepted.
 
 **Current gates**
-- Stage 4: branch Preview build succeeds with Astro sessions and the `SESSION` binding; static parity checks pass (60 redirect rules, 17 static parity files). Authenticated live HTTP smoke tests remain blocked by missing Cloudflare Access service-token credentials.
-- Stage 5: 97 content records and 515 review records are prepared; all content images and reviewer avatars pass. Exactly 50 inaccessible Google review photos are omitted by explicit user approval. Actual schema/content writes remain blocked by the shared-D1 production boundary and missing `EMDASH_TOKEN`.
-- Stage 6: GSC export, 109-row URL map, supplemental alias redirect, canonical inspections, and offline media audit pass with the approved 50-photo omission policy. Authenticated live parity remains blocked by Cloudflare Access and the Stage 5 import gate.
+- Stage 4: Preview build succeeds with Astro sessions and the `SESSION` binding; static parity checks pass (60 redirect rules, 17 static parity files); full Preview HTTP smoke test passes with manual migration mode. EmDash admin sign-in remains unconfirmed.
+- Stage 5: 97 content records and 515 review records are prepared; all content images and reviewer avatars pass. Exactly 50 inaccessible Google review photos are omitted by explicit user approval. Actual schema/content writes remain blocked by the shared-D1 production boundary, inconsistent `_emdash_migrations` state, and missing `EMDASH_TOKEN`.
+- Stage 6: GSC export, 109-row URL map, supplemental alias redirect, canonical inspections, and offline media audit pass with the approved 50-photo omission policy. Live parity remains blocked by the Stage 5 import gate.
 - Stages 7 and 8: locked pending separate production authorization and a completed Stage 5/6 staging gate.
 
 
