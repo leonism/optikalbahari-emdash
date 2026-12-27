@@ -58,7 +58,10 @@ assert.ok(pkg.scripts["migration:audit:offline"],"migration:audit:offline script
 assert.ok(pkg.scripts["migration:reviews"],"migration:reviews script is missing");
 assert.ok(pkg.scripts["migration:staging"],"migration:staging script is missing");
 assert.ok(pkg.scripts["migration:migrate-db"],"Staging EmDash D1 migration command is required");
-assert.match(dbMigrator,/f113a341-19e1-4548-9661-8f06141d6199/,"Database migration must target the single shared D1");\nassert.match(cloudflareConfig,/name: "optikalbahari-emdash"/,"Production and preview builds must use the existing Worker identity");\nassert.match(cloudflareConfig,/name: "optikalbahari-emdashcms"/,"Production and preview builds must share the single D1 database");\nassert.doesNotMatch(cloudflareConfig,/optikalbahari-emdash-preview|optikalbahari-emdashcms-preview/,"No second preview Worker or D1 database may be configured");
+assert.match(dbMigrator,/f113a341-19e1-4548-9661-8f06141d6199/,"Database migration must target the single shared D1");
+assert.match(cloudflareConfig,/name: "optikalbahari-emdash"/,"Production and preview builds must use the existing Worker identity");
+assert.match(cloudflareConfig,/database: "optikalbahari-emdashcms"/,"Production and preview builds must share the single D1 database");
+assert.doesNotMatch(cloudflareConfig,/optikalbahari-emdash-preview|optikalbahari-emdashcms-preview/,"No second preview Worker or D1 database may be configured");
 assert.match(dbMigrator,/--d1/,"Database migration must use the explicit shared D1 UUID");
 assert.match(dbMigrator,/--take-over-lock/,"Database migration must use EmDash's supported stale-lock takeover");
 assert.match(dbMigrator,/migrationSet\?\.fingerprint/,"Database migration must validate the EmDash manifest fingerprint field");
