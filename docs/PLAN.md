@@ -238,7 +238,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] `public/_headers` and static parity assets are present; required `.well-known`, Google verification, favicon, `llms.txt`, and `llms-full.txt` are covered by the parity script.
 - [x] Service-worker decision documented: do not ship the legacy Workbox service worker because it could cache obsolete Jekyll routes/assets.
 - [x] Astro Cloudflare adapter and EmDash adapters are wired to the single Worker, D1 binding `DB`, and R2 binding `MEDIA`.
-- [x] Initial runtime configuration omits `EMDASH_ROOMS`, `EmDashRoom`, `SESSION`, and all KV bindings. Single-editor mode is intentional; session-backed admin authentication may remain unavailable until session storage is deliberately reintroduced.
+- [x] Initial runtime configuration omits `EMDASH_ROOMS`, `EmDashRoom`, and optional KV bindings other than the existing Astro `SESSION` namespace required for admin authentication. Astro sessions are enabled; the Cloudflare Preview build confirms the `SESSION` KV binding is injected.
 - [x] GitHub Actions Stage 4 validation passes for typecheck, Cloudflare build, Preview build, redirect/static parity, and Stage 5/6 tooling contracts.
 - [x] Static parity verifies 60 redirect rules (59 legacy plus 1 supplemental) and 17 static parity files.
 - [x] A branch-specific PR Worker Preview is deployed from the current fix branch; exact URL, Preview ID, deployment ID, and commit are recorded in `migration/stage4-deploy-notes.md`. A fresh post-merge `dev` Preview is still required.
@@ -280,7 +280,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Review import schema and importer are implemented for 515 source records, including two legacy display exclusions and 565 review-media references (515 reviewer avatars plus 50 customer review photos).
 - [x] Editorial byline finalization logic is implemented for all 97 content entries.
 - [x] Content conversion dry-run prepared 97/97 records with zero failed or blocked conversions and no slug collisions. The review plan contains 515 records, with 2 explicitly excluded from display. The WhatsApp form is implemented by the dedicated Astro component.
-- [ ] Full media validation covers 1,611 references across 838 unique URLs. All 1,046 content images and all 515 reviewer avatars pass, but 50 customer review-photo URLs return HTTP 403 even with browser-style headers. Do not apply until refreshed photo URLs are available or the user approves omitting those 50 photos.
+- [x] Media validation covers 1,611 references across 838 unique URLs. All 1,046 content images and all 515 reviewer avatars pass. The user approved omitting only the 50 customer review-photo URLs returning HTTP 403; each omitted URL is itemized in the import report and marked `omitted_approved_http_403`.
 - [x] Fresh D1 export completed through the Cloudflare D1 export API; export filename, bookmark, and read-only table counts are recorded in migration/stage5-6-runbook.md.
 - [ ] EmDash 1.8.0 schema migration manifest is reviewed and the supported migration command is applied. BLOCKED: the single D1 is shared with the deployed base Worker and remains inside the production-protected boundary; no schema/content writes until a genuinely isolated staging D1 is approved or the user separately authorizes writes to this shared database.
 - [ ] `emdash migrate --check` confirms the database is at the expected manifest fingerprint; migration report is retained.
@@ -326,7 +326,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Preview deployment URL recorded in `migration/stage4-deploy-notes.md`.
 - [x] `scripts/audit-stage6-preview.mjs` created for authenticated URL, redirect, metadata, sitemap, endpoint, internal-link, and image checks.
 - [x] `scripts/audit-stage6-offline.mjs` created to validate source coverage, image checks, SEO field mapping, taxonomy plan, and canonical-path differences without preview credentials.
-- [x] Stage 6 offline report generated. GSC URL coverage, redirect mapping, duplicate-slug, and canonical checks pass; the report marks `imageUrlsClean` false because 50 review-photo URLs return HTTP 403.
+- [x] Stage 6 offline report generated. GSC URL coverage, redirect mapping, duplicate-slug, and canonical checks pass. The offline auditor accepts exactly the 50 approved Google `grass-cs` review-photo omissions and continues to fail on any other broken image.
 - [ ] `migration/stage6-output/parity-report.md` generated and reviewed.
 - [ ] `migration/stage6-output/url-audit.csv` generated and reviewed.
 - [ ] `migration/stage6-output/redirect-audit.csv` generated and reviewed.
@@ -335,7 +335,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Top 90 landing-page URLs exported from sc-domain:optikalbahari.com for 2026-09-24 through 2026-12-23 and included in the offline audit (786 clicks, 75,818 impressions; data settled through 2026-12-25).
 - [x] Reconcile all 23 legacy canonical sample differences against GSC URL Inspection: 19 indexed and 2 crawled-not-indexed URLs report self-canonicals matching the current URL; 2 are unknown to Google; zero live canonical mismatches.
 - [x] GSC URL coverage: all 90 URLs are mapped or classified as special routes. Seven rows are special routes (both host variants of `/`, `/404`, `/posts/`, and `/posts/page/2/` through `/posts/page/4/`). The one observed alias has a supplemental 301.
-- [ ] Resolve the 50 unavailable review-photo URLs before Stage 6 image parity can pass.
+- [x] User approved omitting exactly the 50 unavailable customer review-photo URLs. All review records and reviewer avatars remain included; the 50 omitted URLs are preserved in the audit report.
 - [ ] Top GSC/manual QA checklist completed.
 
 **Actions**
@@ -372,7 +372,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 **Non-production preparation verified**
 - [x] Cloudflare account and existing Worker/D1/R2 resources are identified.
 - [x] Source Worker configuration binds only `DB` and `MEDIA`; source exports no EmDash collaboration Durable Object and no KV namespace.
-- [x] Branch Preview build succeeds with Astro sessions disabled and no automatic `SESSION` KV injection. EmDash admin sign-in is unavailable by design while sessions are disabled.
+- [x] Branch Preview build succeeds with Astro sessions enabled. Cloudflare build logs confirm the `SESSION` KV binding is injected; admin sign-in can now be tested once Cloudflare Access authentication is available.
 - [x] Stage 4 redirect/static checks and Stage 6 offline URL/GSC checks have automated coverage.
 
 **Production readiness outputs (intentionally unchecked)**
@@ -386,7 +386,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 **Actions after separate production authorization**
 1. Confirm the exact production scope, cutover window, and rollback owner.
 2. Complete Stage 4 live Preview HTTP checks and Stage 5/6 staging import/parity checks first.
-3. Resolve EmDash authentication: `EMDASH_TOKEN` is missing, and the current no-session runtime cannot sign in to create a Personal Access Token.
+3. Resolve EmDash authentication: `EMDASH_TOKEN` is still missing. Astro sessions are enabled again, so sign in through the authenticated Preview and create a Personal Access Token once Cloudflare Access credentials are available.
 4. Resolve the shared-D1 write boundary. The branch Preview uses the same D1 as the deployed base Worker; do not treat it as isolated staging.
 5. Review/remediate the production dependency audit and verify the rollback procedure.
 6. Generate and verify a production D1 export, then deploy only the approved Worker version and bindings.
@@ -419,21 +419,21 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - Worker identity: `optikalbahari-emdash`.
 - D1: `optikalbahari-emdashcms`, ID `f113a341-19e1-4548-9661-8f06141d6199`.
 - R2: `optikalbahari-emdashcms-media`.
-- Branch Preview URL: `https://codex-stage4-disable-astro-sessions-optikalbahari-emdash.gerryleonugroho.workers.dev` (Cloudflare Access protected). Preview ID: `103a368b28394dc4bc2b9fd6cc4615b9`; latest successful build `65783295-9df7-4911-888f-8591d3a7c5fc`; deployment ID `2904d14e-ea0c-422e-8f8a-146764edb9bb`; source commit `0d96447a1aa81126153e55af51e78c4b6b465197`.
-- Source `cloudflare.config.ts` binds `DB` and `MEDIA` only; `src/worker.ts` exports `EmDashWorker` and `PluginBridge`, not `EmDashRoom`. `astro.config.mjs` sets `session: false`.
-- The branch Preview build log no longer shows automatic Astro `SESSION` KV injection. EmDash admin sign-in is unavailable while Astro sessions are disabled, as deliberately deferred in the minimal architecture.
+- Branch Preview URL: `https://codex-stage4-disable-astro-sessions-optikalbahari-emdash.gerryleonugroho.workers.dev` (Cloudflare Access protected). Preview ID: `103a368b28394dc4bc2b9fd6cc4615b9`; latest successful build `e3c5237d-b130-4730-a187-292304488bbf`; deployment ID `eb675a01-681d-45b5-bf66-b851c0e47a5c`; source commit `9cb966ef8a8dd682530cb0709f205fe07e244ce5`.
+- Source `cloudflare.config.ts` binds `DB` and `MEDIA`; `src/worker.ts` exports `EmDashWorker` and `PluginBridge`, not `EmDashRoom`. Astro sessions are enabled in `astro.config.mjs`.
+- The latest branch Preview build log explicitly confirms: `Enabling sessions with Cloudflare KV with the "SESSION" KV binding.` EmDash admin sign-in is available for testing after Access authentication.
 - The deployed base Worker still has its older `SESSION` KV and `EMDASH_ROOMS` Durable Object bindings. It has not been redeployed or changed.
 - The branch Preview shares the single D1 and R2 with the deployed base Worker. There is no isolated preview database; any D1/R2 write through Preview changes shared resources.
 - Cloudflare Access gates the Preview. No preview-scoped `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` service credentials are configured in the Preview environment.
-- `EMDASH_TOKEN` is not configured. Do not invent or create one by bypassing EmDash authentication. With sessions disabled, admin sign-in cannot create a PAT until a session driver or another supported bootstrap path is approved.
+- `EMDASH_TOKEN` is not configured. Do not invent or create one by bypassing EmDash authentication. Sessions are enabled again; create the PAT through the authenticated EmDash admin after Cloudflare Access credentials are configured.
 - A non-mutating D1 export completed. Filename, bookmark, and read-only row counts are recorded in `migration/stage5-6-runbook.md`; a separately retained local/off-account copy has not been verified.
 - The existing Cloudflare Workers Build credential and GitHub Actions token configuration are reused. No new Cloudflare API token has been created.
 - Dependency security audit: 13 production dependency advisories remain (7 high, 6 moderate); no compatible upstream fix was identified in the reviewed dependency set. This is a Stage 7 go-live blocker unless remediated or explicitly risk-accepted.
 
 **Current gates**
-- Stage 4: branch Preview build and static parity checks pass (60 redirect rules, 17 static parity files); authenticated live HTTP smoke tests are blocked by Cloudflare Access credentials.
-- Stage 5: 97 content records and 515 review records are prepared; 50 Google review photos still return HTTP 403. Actual schema/content writes are blocked by the shared-D1 production boundary and missing `EMDASH_TOKEN`.
-- Stage 6: GSC export, 109-row URL map, supplemental alias redirect, and canonical inspections pass offline; media parity is blocked by 50 review photos, and authenticated live parity is blocked by Cloudflare Access and the Stage 5 import gate.
+- Stage 4: branch Preview build succeeds with Astro sessions and the `SESSION` binding; static parity checks pass (60 redirect rules, 17 static parity files). Authenticated live HTTP smoke tests remain blocked by missing Cloudflare Access service-token credentials.
+- Stage 5: 97 content records and 515 review records are prepared; all content images and reviewer avatars pass. Exactly 50 inaccessible Google review photos are omitted by explicit user approval. Actual schema/content writes remain blocked by the shared-D1 production boundary and missing `EMDASH_TOKEN`.
+- Stage 6: GSC export, 109-row URL map, supplemental alias redirect, canonical inspections, and offline media audit pass with the approved 50-photo omission policy. Authenticated live parity remains blocked by Cloudflare Access and the Stage 5 import gate.
 - Stages 7 and 8: locked pending separate production authorization and a completed Stage 5/6 staging gate.
 
 
