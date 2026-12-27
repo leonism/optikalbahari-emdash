@@ -278,7 +278,8 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Cloudinary image preflight tooling checks existing external image URLs; no bulk image re-upload to R2 is intended.
 - [x] Review import schema and importer are implemented for 515 source records, including the two legacy display exclusions.
 - [x] Editorial byline finalization logic is implemented for all 97 content entries.
-- [ ] Final source dry-run including all 565 review-photo and reviewer-avatar references is pending. The first expanded check found 50 Google review-photo URLs returning HTTP 403; a retry with browser-style headers is running. Do not apply until all media is reachable or the user approves omitting unavailable photos. Content conversion itself prepared all 97 entries with zero failed or blocked records; the WhatsApp form is implemented by the dedicated Astro component.
+- [x] Content conversion dry-run prepared 97/97 records with zero failed or blocked conversions and no slug collisions. The review plan contains 515 records, with 2 explicitly excluded from display. The WhatsApp form is implemented by the dedicated Astro component.
+- [ ] Full media validation covers 1,611 references across 838 unique URLs. All 1,046 content images and all 515 reviewer avatars pass, but 50 customer review-photo URLs return HTTP 403 even with browser-style headers. Do not apply until refreshed photo URLs are available or the user approves omitting those 50 photos.
 - [x] Fresh D1 export completed through the Cloudflare D1 export API; export filename, bookmark, and read-only table counts are recorded in migration/stage5-6-runbook.md.
 - [ ] EmDash 1.8.0 schema migration manifest is reviewed and the supported migration command is applied. BLOCKED: the single D1 is shared with the deployed base Worker and remains inside the production-protected boundary; no schema/content writes until a genuinely isolated staging D1 is approved or the user separately authorizes writes to this shared database.
 - [ ] `emdash migrate --check` confirms the database is at the expected manifest fingerprint; migration report is retained.
@@ -427,9 +428,9 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - Dependency security audit: 13 production dependency advisories remain (7 high, 6 moderate); no compatible upstream fix was identified in the reviewed dependency set. This is a Stage 7 go-live blocker unless remediated or explicitly risk-accepted.
 
 **Current gates**
-- Stage 4: build/static parity work is validated; authenticated live HTTP smoke tests are blocked by Cloudflare Access credentials.
-- Stage 5: dry-run manifests are generated, but full review-media validation is pending because Google review-photo URLs returned HTTP 403; actual schema/content writes are blocked by the shared-D1 production boundary and missing `EMDASH_TOKEN`.
-- Stage 6: GSC export, URL map, supplemental alias redirect, and canonical inspections are covered offline; authenticated live parity is blocked by Cloudflare Access and depends on Stage 5 import.
+- Stage 4: branch Preview build and static parity checks pass (60 redirect rules, 17 static parity files); authenticated live HTTP smoke tests are blocked by Cloudflare Access credentials.
+- Stage 5: 97 content records and 515 review records are prepared; 50 Google review photos still return HTTP 403. Actual schema/content writes are blocked by the shared-D1 production boundary and missing `EMDASH_TOKEN`.
+- Stage 6: GSC export, 109-row URL map, supplemental alias redirect, and canonical inspections pass offline; media parity is blocked by 50 review photos, and authenticated live parity is blocked by Cloudflare Access and the Stage 5 import gate.
 - Stages 7 and 8: locked pending separate production authorization and a completed Stage 5/6 staging gate.
 
 
