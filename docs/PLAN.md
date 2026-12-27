@@ -419,9 +419,9 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - Worker identity: `optikalbahari-emdash`.
 - D1: `optikalbahari-emdashcms`, ID `f113a341-19e1-4548-9661-8f06141d6199`.
 - R2: `optikalbahari-emdashcms-media`.
-- Branch Preview URL: `https://codex-stage4-disable-astro-sessions-optikalbahari-emdash.gerryleonugroho.workers.dev` (Cloudflare Access protected). Preview ID: `103a368b28394dc4bc2b9fd6cc4615b9`; latest successful build `e3c5237d-b130-4730-a187-292304488bbf`; deployment ID `eb675a01-681d-45b5-bf66-b851c0e47a5c`; source commit `9cb966ef8a8dd682530cb0709f205fe07e244ce5`.
+- Branch Preview URL: `https://codex-stage4-6-finalized-optikalbahari-emdash.gerryleonugroho.workers.dev` (Cloudflare Access protected). Preview ID: `797765097be3426497413d37d64a8efe`; latest successful build `621c68da-4700-4855-895f-1d478b6f7dec`; deployment ID `a182e908-802a-4eb5-88a8-7c82114fe504`; source commit `e71361a11813b4040e47bf66fa8497a63b808ff7`.
 - Source `cloudflare.config.ts` binds `DB` and `MEDIA`; `src/worker.ts` exports `EmDashWorker` and `PluginBridge`, not `EmDashRoom`. Astro sessions are enabled in `astro.config.mjs`.
-- The latest branch Preview build log explicitly confirms: `Enabling sessions with Cloudflare KV with the "SESSION" KV binding.` EmDash admin sign-in is available for testing after Access authentication.
+- The latest branch Preview build log explicitly confirms: `Enabling sessions with Cloudflare KV with the "SESSION" KV binding.` The Preview trigger uses `DEPLOY_TARGET=cloudflare npx cf previews deploy` so the conditional Astro config selects the Cloudflare adapter. EmDash admin sign-in is available for testing after Access authentication.
 - The deployed base Worker still has its older `SESSION` KV and `EMDASH_ROOMS` Durable Object bindings. It has not been redeployed or changed.
 - The branch Preview shares the single D1 and R2 with the deployed base Worker. There is no isolated preview database; any D1/R2 write through Preview changes shared resources.
 - Cloudflare Access gates the Preview. No preview-scoped `CF_ACCESS_CLIENT_ID` / `CF_ACCESS_CLIENT_SECRET` service credentials are configured in the Preview environment.
