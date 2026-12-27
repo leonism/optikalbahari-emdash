@@ -71,3 +71,5 @@
 
 /posts/posts/page/2/index.html           /posts/                                    301
 /posts/posts/* /posts/                                    301
+# GSC-observed legacy alias; the page title matches the canonical 8-merk-kacamata-terkenal-dunia article.
+/8-merk-frame-kacamata-terkenal-dunia/ /8-merk-kacamata-terkenal-dunia/ 301
