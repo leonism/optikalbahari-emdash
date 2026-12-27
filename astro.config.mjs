@@ -8,6 +8,8 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   output: "server",
+  // The kickoff architecture intentionally excludes Astro session storage and KV.
+  session: false,
   compressHTML: true,
   // Local development runs on Cloudflare's workerd runtime and uses the same
   // remote D1 binding declared in cloudflare.config.ts. No local SQLite DB.
