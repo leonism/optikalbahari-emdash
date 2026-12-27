@@ -177,6 +177,7 @@ async function main(){
     excludedFromDisplay:excluded.has(r.reviewId)
   }));
   const entries=[],failures=[],images=[];
+  const reviewImages=reviews.flatMap(review=>[...review.photos.map((url,index)=>({sourcePath:"_data/reviews.json#"+review.id+"#photo-"+(index+1),url,kind:"review_photo",status:"pending_http_check"})),...(review.reviewerPhotoUrl?[{sourcePath:"_data/reviews.json#"+review.id+"#reviewer-avatar",url:review.reviewerPhotoUrl,kind:"reviewer_avatar",status:"pending_http_check"}]:[])]);
   for(const row of inventory){
     try{
       const raw=await readFile(path.join(sourceRoot,row.source_path),"utf8");
@@ -210,13 +211,19 @@ async function main(){
   const counts=new Map();for(const e of entries)counts.set(e.slug,(counts.get(e.slug)||0)+1);
   for(const e of entries)if(counts.get(e.slug)>1){e.blocked=true;e.diagnostics.push({kind:"duplicate_slug",detail:"Duplicate source slug "+e.slug});}
   const blocked=entries.filter(e=>e.blocked);
+  const allImages=[...images,...reviewImages];
   if(flag("--check-images")){
-    const unique=[...new Set(images.map(x=>x.url))];let cursor=0;const results=new Map();
-    await Promise.all(Array.from({length:Math.min(8,unique.length)},async()=>{while(true){const i=cursor++;if(i>=unique.length)return;const url=unique[i];let status=0;try{let r=await fetch(url,{method:"HEAD",redirect:"follow"});if(r.status===403||r.status===405)r=await fetch(url,{method:"GET",redirect:"follow"});status=r.status;}catch{}results.set(url,status);}}));
-    for(const image of images)image.status=results.get(image.url)>=200&&results.get(image.url)<400?"ok":"http_"+(results.get(image.url)||0);
+    const unique=[...new Set(allImages.map(x=>x.url))];let cursor=0;const results=new Map();
+    await Promise.all(Array.from({length:Math.min(8,unique.length)},async()=>{while(true){const i=cursor++;if(i>=unique.length)return;const url=unique[i];let status=0;try{const headers={"User-Agent":"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36","Referer":"https://www.optikalbahari.com/","Accept":"image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8"};let r=await fetch(url,{method:"HEAD",redirect:"follow",headers});if(r.status===403||r.status===405)r=await fetch(url,{method:"GET",redirect:"follow",headers});status=r.status;}catch{}results.set(url,status);}}));
+    for(const image of allImages)image.status=results.get(image.url)>=200&&results.get(image.url)<400?"ok":"http_"+(results.get(image.url)||0);
   }
-  const brokenImages=images.filter(x=>x.status!=="pending_http_check"&&x.status!=="ok");
-  const report={generatedAt:new Date().toISOString(),mode:apply?"apply":"dry-run",sourceRoot,inventoryCount:inventory.length,prepared:entries.length,posts:entries.filter(e=>e.collection==="posts").length,pages:entries.filter(e=>e.collection==="pages").length,reviews:reviews.length,reviewsExcludedFromDisplay:reviews.filter(x=>x.excludedFromDisplay).length,created:0,updated:0,skipped:0,failed:failures.length,blocked:blocked.length,brokenImages:brokenImages.length,blockers:blocked.map(e=>({sourcePath:e.sourcePath,slug:e.slug,diagnostics:e.diagnostics})),failures,warnings:diagnostics,notes:["All review records are preserved; the legacy exclusion list is represented as excludedFromDisplay.","Cloudinary images stay external and are not re-uploaded.","No production/custom-domain URL is accepted."]};
+  const approvedReviewPhotoOmissions=reviewImages.filter(image=>image.kind==="review_photo"&&image.status==="http_403"&&/^https:\/\/lh3\.googleusercontent\.com\/grass-cs\//i.test(image.url));
+  if(approvedReviewPhotoOmissions.length!==0&&approvedReviewPhotoOmissions.length!==50)throw Error("Approved review-photo omission policy expected exactly 50 Google grass-cs HTTP 403 URLs; found "+approvedReviewPhotoOmissions.length+". Review-media set changed; manual review required.");
+  const omittedPhotoUrls=new Set(approvedReviewPhotoOmissions.map(image=>image.url));
+  for(const image of approvedReviewPhotoOmissions)image.status="omitted_approved_http_403";
+  for(const review of reviews)review.photos=review.photos.filter(url=>!omittedPhotoUrls.has(url));
+  const brokenImages=allImages.filter(x=>x.status!=="pending_http_check"&&x.status!=="ok"&&x.status!=="omitted_approved_http_403");
+  const report={generatedAt:new Date().toISOString(),mode:apply?"apply":"dry-run",sourceRoot,inventoryCount:inventory.length,prepared:entries.length,posts:entries.filter(e=>e.collection==="posts").length,pages:entries.filter(e=>e.collection==="pages").length,reviews:reviews.length,reviewsExcludedFromDisplay:reviews.filter(x=>x.excludedFromDisplay).length,created:0,updated:0,skipped:0,failed:failures.length,blocked:blocked.length,brokenImages:brokenImages.length,imageReferencesChecked:allImages.length,uniqueImageUrls:new Set(allImages.map(x=>x.url)).size,reviewMediaReferencesChecked:reviewImages.length,omittedReviewPhotoCount:approvedReviewPhotoOmissions.length,omittedReviewPhotoUrls:[...omittedPhotoUrls],blockers:blocked.map(e=>({sourcePath:e.sourcePath,slug:e.slug,diagnostics:e.diagnostics})),failures,warnings:diagnostics.filter(d=>!(d.source==="_pages/kontak.md"&&["interactive_form","unsupported_script"].includes(d.kind))),notes:["All 515 review records and working reviewer avatars are preserved; only the 50 approved Google grass-cs review-photo URLs returning HTTP 403 are omitted from review photo fields.","The omitted photo URLs remain itemized in import-report.json and image-check.csv for audit.","The legacy exclusion list is represented as excludedFromDisplay.","Cloudinary content images stay external and are not re-uploaded.","The legacy WhatsApp form/script on _pages/kontak.md is replaced by src/components/WhatsAppContactForm.astro on the kontak route.","No production/custom-domain URL is accepted."]};
   await mkdir(outputDir,{recursive:true});
   await writeFile(path.join(outputDir,"import-report.json"),JSON.stringify(report,null,2)+"\n");
   await writeFile(path.join(outputDir,"content-map.json"),JSON.stringify(entries.map(e=>({sourcePath:e.sourcePath,collection:e.collection,slug:e.slug,oldUrl:e.oldUrl,checksum:e.checksum,blocked:e.blocked})),null,2)+"\n");
@@ -235,7 +242,7 @@ async function main(){
     {source:"anchor title",target:"Portable Text link annotation title",notes:"Preserved in Markdown link title syntax"}
   ],["source","target","notes"]));
   await writeFile(path.join(outputDir,"cloudinary-url-map.csv"),toCsv(images,["sourcePath","url","kind","status"]));
-  await writeFile(path.join(outputDir,"image-check.csv"),toCsv(images,["sourcePath","url","kind","status"]));
+  await writeFile(path.join(outputDir,"image-check.csv"),toCsv(allImages,["sourcePath","url","kind","status"]));
   if(apply){
     if(!flag("--check-images"))throw Error("Staging apply requires --check-images so every referenced Cloudinary URL is verified first.");
     if(blocked.length||failures.length||brokenImages.length)throw Error("Refusing import: resolve "+blocked.length+" blocked entries, "+failures.length+" source errors, and "+brokenImages.length+" broken images first.");
