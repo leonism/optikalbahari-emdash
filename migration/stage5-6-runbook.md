@@ -42,7 +42,7 @@ These commands are dry-run/offline checks only. Do not run npm run migration:sta
 
 ### Offline evidence
 
-- The Stage 6 offline report covers 97 content records, 108 URL mappings, 515 reviews, 1,046 image references and 273 unique image URLs. No broken image references or duplicate slugs were found.
+- The Stage 6 offline report covers 97 content records, 109 URL mappings (108 legacy mappings plus one GSC-observed supplemental alias), 515 reviews, 1,046 image references and 273 unique image URLs. No broken image references or duplicate slugs were found.
 - The SEO sample contains 23 old canonical differences, but all 23 were checked through current GSC URL Inspection. Nineteen are indexed and two crawled-not-indexed; all 21 report user and Google canonicals matching the current URL. Two are unknown to Google and return no canonical. No live canonical mismatch was found; the old sample is stale baseline evidence and is retained in legacy-canonical-baseline-review.csv.
 - The Google Search Console top-pages export is captured in migration/gsc-top-urls.csv from sc-domain:optikalbahari.com for 2026-09-24 through 2026-12-23, settled through 2026-12-25. It contains 90 URLs and represents 786 clicks and 75,818 impressions.
 - Five GSC rows are special routes (/, /404, /posts/, and /posts/page/2/ through /posts/page/4/). One content URL, /8-merk-frame-kacamata-terkenal-dunia/, is not in the frozen URL map and is listed in stage6-offline-output/gsc-url-review.csv for manual redirect/canonical review. URL Inspection currently reports that alias as unknown to Google.
