@@ -63,7 +63,7 @@ assert.match(cloudflareConfig,/const workerName = "optikalbahari-emdash"/,"Produ
 assert.match(cloudflareConfig,/database: "optikalbahari-emdashcms"/,"Production and preview builds must share the single D1 database");
 assert.doesNotMatch(cloudflareConfig,/optikalbahari-emdash-preview|optikalbahari-emdashcms-preview/,"No second preview Worker or D1 database may be configured");
 assert.doesNotMatch(cloudflareConfig,/EMDASH_ROOMS|EmDashRoom|durableObject/,"Initial deployment must disable optional co-editing Durable Objects");
-assert.match(cloudflareConfig,/SESSION: bindings\.kv/,"Astro Cloudflare sessions must retain their required KV binding");
+assert.doesNotMatch(cloudflareConfig,/SESSION|sessionNamespace|bindings\.kv/,"Initial deployment must not provision a session KV namespace");
 assert.doesNotMatch(workerEntrypoint,/EmDashRoom|EmDashRoomSite/,"Worker entrypoint must not export optional co-editing room classes");
 assert.match(dbMigrator,/--d1/,"Database migration must use the explicit shared D1 UUID");
 assert.match(dbMigrator,/--take-over-lock/,"Database migration must use EmDash's supported stale-lock takeover");
