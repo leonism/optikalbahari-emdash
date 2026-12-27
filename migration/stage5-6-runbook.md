@@ -10,7 +10,7 @@
 
 - GitHub Actions run 52073850808 completed successfully for PR #9 and retained artifact optikalbahari-stage5-stage6-preflight (artifact ID 17961767193).
 - The reviewed dry-run prepared 97 content records (30 posts, 67 pages) and all 515 review records, including two display exclusions. Their 565 media references comprise 515 reviewer avatars and 50 customer review photos.
-- Content dry-run: 97 prepared, 0 failed, 0 blocked, 0 slug collisions. The full media check covers 1,611 references across 838 unique URLs: 1,561 pass and 50 review-photo URLs return HTTP 403. All 1,046 content images and 515 reviewer avatars pass; the 50 failing URLs are customer review photos under lh3.googleusercontent.com/grass-cs/. Cloudinary URLs remain external; there is no bulk R2 re-upload.
+- Content dry-run: 97 prepared, 0 failed, 0 blocked, 0 slug collisions. The full media check covers 1,611 references across 838 unique URLs: 1,561 pass and the 50 inaccessible customer review-photo URLs under `lh3.googleusercontent.com/grass-cs/` are explicitly marked `omitted_approved_http_403` per user approval. All 1,046 content images and 515 reviewer avatars pass. The importer records all 50 omitted URLs and retains all 515 reviews. Cloudinary URLs remain external; there is no bulk R2 re-upload.
 - The contact page WhatsApp form is implemented by src/components/WhatsAppContactForm.astro and rendered by src/pages/[slug].astro. The importer treats the matching legacy script/form as an intentional Astro replacement rather than an unresolved conversion diagnostic.
 - Static Liquid includes and dynamic post listings are explicit conversion transformations, not silently dropped content. Review their output in the retained artifact before any write.
 
@@ -28,7 +28,7 @@
 - To proceed with writes, either the architecture must be revised to provide a genuinely isolated staging D1, or the user must separately authorize writes to this shared D1 after reviewing the impact. The prior dev/staging authorization does not override the explicit production boundary.
 - EMDASH_TOKEN is not configured. A Personal Access Token cannot be invented. EmDash stores signed-in users in Astro sessions; Astro sessions have been re-enabled in `astro.config.mjs`. After a successful Preview deployment, sign in to EmDash and create the PAT, then configure it as `EMDASH_TOKEN` only in the migration execution environment.
 - No emdash migrate, content importer --apply, or review importer --apply command has been run. The database remains unchanged by this work.
-- User approved importing all 515 review records and their working reviewer avatars while omitting only the 50 inaccessible customer review photos. The importer must record the omission count and URLs in its report. Do not omit review records or reviewer avatars.
+- User approved importing all 515 review records and their working reviewer avatars while omitting only the 50 inaccessible customer review photos. The importer records the omission count and exact URLs; the Stage 6 offline audit accepts only exactly 50 `review_photo` omissions from the approved Google `grass-cs` URL prefix. Do not omit review records or reviewer avatars.
 
 ### Safe repeatable preflight commands
 
