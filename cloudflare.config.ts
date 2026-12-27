@@ -3,7 +3,9 @@ import { bindings, defineConfig, triggers } from "cf/config";
 const workerName = "optikalbahari-emdash";
 const resources = {
   database: "optikalbahari-emdashcms",
+  databaseId: "f113a341-19e1-4548-9661-8f06141d6199",
   media: "optikalbahari-emdashcms-media",
+  sessionNamespace: "99cfd0f15dbc4dcfb078178633219e2f",
 };
 
 export default defineConfig(({ isPreview }) => {
@@ -27,11 +29,15 @@ export default defineConfig(({ isPreview }) => {
         : {}),
       env: {
         DB: bindings.d1({
+          id: resources.databaseId,
           name: resources.database,
           dev: { remote: true },
         }),
         MEDIA: bindings.r2({
           name: resources.media,
+        }),
+        SESSION: bindings.kv({
+          id: resources.sessionNamespace,
         }),
         ...(isPreview
           ? {
