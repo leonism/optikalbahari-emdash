@@ -57,6 +57,9 @@ assert.equal(
 );
 assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
 
+const astroConfig = await read("astro.config.mjs");
+assert.match(astroConfig, /session: false/, "Astro sessions must be disabled so the Worker does not auto-provision SESSION KV");
+
 const cloudflareConfig = await read("cloudflare.config.ts");
 assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*\}\)/);
 assert.doesNotMatch(cloudflareConfig, /mode === "preview"/);
