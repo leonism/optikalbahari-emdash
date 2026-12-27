@@ -12,11 +12,11 @@ const esc=v=>{const s=String(v??"");return /[",\r\n]/.test(s)?'"'+s.replace(/"/g
 const csv=(rows,cols)=>[cols.join(","),...rows.map(r=>cols.map(c=>esc(r[c])).join(","))].join("\n")+"\n";
 const read=p=>readFile(p,"utf8");
 const root=process.cwd(),stage5=path.join(root,"migration/stage5-output"),out=path.join(root,"migration/stage6-offline-output");
-const [reportText,mapText,imageText,seoText,taxonomyText,urlText,databaseMigrationText,gscText]=await Promise.all([
+const [reportText,mapText,imageText,seoText,taxonomyText,urlText,databaseMigrationText,gscText,gscInspectionText]=await Promise.all([
  read(path.join(stage5,"import-report.json")),read(path.join(stage5,"content-map.json")),
  read(path.join(stage5,"image-check.csv")),read(path.join(stage5,"seo-diff-sample.csv")),
  read(path.join(stage5,"taxonomy-plan.json")),read(path.join(root,"migration/url-map.csv")),
- read(path.join(stage5,"database-migration-report.json")).catch(()=>null),read(path.join(root,"migration/gsc-top-urls.csv"))
+ read(path.join(stage5,"database-migration-report.json")).catch(()=>null),read(path.join(root,"migration/gsc-top-urls.csv")),read(path.join(root,"migration/gsc-url-inspections.csv"))
 ]);
 const report=JSON.parse(reportText),contentMap=JSON.parse(mapText),images=parseCsv(imageText),seo=parseCsv(seoText),taxonomy=JSON.parse(taxonomyText),urls=parseCsv(urlText);
 const databaseMigration=databaseMigrationText?JSON.parse(databaseMigrationText):null;
@@ -29,7 +29,11 @@ const gscUnmappedContentUrls=gscRows.filter(x=>!specialGscRoute(gscPath(x))&&!ur
 const gscSummary={property:gscMeta.property||null,range:{startDate:gscMeta.start_date||null,endDate:gscMeta.end_date||null,settledThrough:gscMeta.settled_through||null},dataSource:gscMeta.data_source||null,rowCount:gscRows.length,totals:{clicks:Number(gscMeta.clicks||0),impressions:Number(gscMeta.impressions||0),ctrPercent:Number(gscMeta.ctr_percent||0),averagePosition:Number(gscMeta.average_position||0)},specialRouteUrls:gscSpecialRoutes.map(x=>x.url),unmappedContentUrls:gscUnmappedContentUrls,top20:gscRows.slice(0,20).map(x=>({url:x.url,clicks:Number(x.clicks),impressions:Number(x.impressions)}))};
 const duplicateSlugs=contentMap.filter((x,i,a)=>a.findIndex(y=>y.collection===x.collection&&y.slug===x.slug)!==i);
 const brokenImages=images.filter(x=>x.status!=="ok");
-const canonicalChanges=seo.filter(x=>x.old_canonical&&x.new_canonical&&new URL(x.old_canonical).pathname!==new URL(x.new_canonical).pathname).map(x=>({url:x.url,old:x.old_canonical,new:x.new_canonical}));
+const legacyCanonicalSampleDifferences=seo.filter(x=>x.old_canonical&&x.new_canonical&&new URL(x.old_canonical).pathname!==new URL(x.new_canonical).pathname).map(x=>({url:x.url,old:x.old_canonical,new:x.new_canonical}));
+const gscInspectionRows=parseCsv(gscInspectionText).filter(x=>x.url&&!x.url.startsWith("#"));
+const gscCanonicalMismatches=gscInspectionRows.filter(x=>x.user_canonical&&x.google_canonical&&(x.user_canonical!==x.url||x.google_canonical!==x.url));
+const gscCanonicalUnknowns=gscInspectionRows.filter(x=>!x.user_canonical||!x.google_canonical);
+const canonicalChanges=gscCanonicalMismatches;
 const checks={
   sourceContentCoverage:report.prepared===97&&report.posts===30&&report.pages===67,
   sourceReadClean:report.failed===0,
@@ -40,7 +44,9 @@ const checks={
   urlMapCoverage:urls.length===108,
   seoDiffCoverage:seo.length===97,
   noDuplicateSlugs:duplicateSlugs.length===0,
-  gscTopUrlsExport:gscRows.length>0&&gscMeta.property==="sc-domain:optikalbahari.com"
+  gscTopUrlsExport:gscRows.length>0&&gscMeta.property==="sc-domain:optikalbahari.com",
+  gscInspectionCoverage:gscInspectionRows.length===23,
+  canonicalParity:gscInspectionRows.length===23&&gscCanonicalMismatches.length===0
 };
 if(databaseMigration){
   checks.databaseMigrations=databaseMigration.checkPassed===true&&databaseMigration.target?.resourceId==="954f1451-3eb5-46a2-a756-c1ee6b102998"&&databaseMigration.finalPending===0&&databaseMigration.finalLock===null&&databaseMigration.unknownApplied===0;
@@ -50,7 +56,7 @@ const result={
  posts:report.posts,pages:report.pages,reviews:report.reviews,reviewsExcluded:report.reviewsExcludedFromDisplay,
  uniqueImageUrls:[...new Set(images.map(x=>x.url))].length,imagesChecked:images.length,brokenImages:brokenImages.length,
  urlMappings:urls.length,seoRows:seo.length,categories:(taxonomy.category||[]).length,tags:(taxonomy.tag||[]).length,
- canonicalPathChanges:canonicalChanges,duplicateSlugs,checks,
+ canonicalPathChanges:canonicalChanges,legacyCanonicalSampleDifferences,gscCanonicalInspection:{inspected:gscInspectionRows.length,indexed:gscInspectionRows.filter(x=>x.coverage_state==="Submitted and indexed").length,crawledNotIndexed:gscInspectionRows.filter(x=>x.coverage_state==="Crawled - currently not indexed").length,unknown:gscInspectionRows.filter(x=>x.coverage_state==="URL is unknown to Google").length,mismatches:gscCanonicalMismatches.length,canonicalUnknowns:gscCanonicalUnknowns.map(x=>x.url)},duplicateSlugs,checks,
  databaseMigrations:databaseMigration?{checkPassed:databaseMigration.checkPassed,target:databaseMigration.target?.resourceId,finalPending:databaseMigration.finalPending,finalLock:databaseMigration.finalLock}:"pending: EmDash D1 migration report not generated yet",
  gscTopUrls:gscSummary,
  livePreviewAudit:"pending: authenticated access to Cloudflare Worker Preview is not yet available"
@@ -58,7 +64,8 @@ const result={
 await mkdir(out,{recursive:true});
 await writeFile(path.join(out,"offline-parity-report.json"),JSON.stringify(result,null,2)+"\n");
 await writeFile(path.join(out,"canonical-path-review.csv"),csv(canonicalChanges,["url","old","new"]));
+await writeFile(path.join(out,"legacy-canonical-baseline-review.csv"),csv(legacyCanonicalSampleDifferences,["url","old","new"]));
 await writeFile(path.join(out,"gsc-url-review.csv"),csv(gscUnmappedContentUrls,["url","clicks","impressions","reason"]));
 await writeFile(path.join(out,"offline-parity-report.md"),"# Stage 6 offline parity preflight\n\n"+JSON.stringify(result,null,2)+"\n");
-console.log(JSON.stringify({checks,canonicalPathChanges:canonicalChanges.length,gscRows:gscRows.length,gscUnmappedContentUrls:gscUnmappedContentUrls.length,output:out},null,2));
+console.log(JSON.stringify({checks,canonicalPathChanges:canonicalChanges.length,gscRows:gscRows.length,gscUnmappedContentUrls:gscUnmappedContentUrls.length,gscCanonicalMismatches:gscCanonicalMismatches.length,gscCanonicalInspections:gscInspectionRows.length,output:out},null,2));
 assert.ok(Object.values(checks).every(Boolean),"Stage 6 offline parity preflight failed.");
