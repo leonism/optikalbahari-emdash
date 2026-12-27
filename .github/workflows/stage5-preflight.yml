@@ -149,10 +149,14 @@ jobs:
 
           const tokenName = "optikalbahari-emdash-build-token";
           const buildTokens = await cf("GET", `/accounts/${account}/builds/tokens?per_page=100`);
+          const currentConfig = await cf("GET", workerPath);
+          const selectedUuid = currentConfig.production_settings?.build_token_uuid;
           let buildToken = buildTokens.find((item) =>
-            item.cloudflare_token_id === tokenId && item.build_token_name === tokenName
+            item.build_token_uuid === selectedUuid &&
+            item.cloudflare_token_id === tokenId &&
+            item.build_token_name === tokenName
           );
-          if (!buildToken) {
+          if (!buildToken || selectedUuid === "380d0d67-c4ca-4d45-a131-5cf39d9629da") {
             buildToken = await cf("POST", `/accounts/${account}/builds/tokens`, {
               build_token_name: tokenName,
               build_token_secret: token,
