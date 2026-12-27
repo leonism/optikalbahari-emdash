@@ -77,7 +77,12 @@ assert.match(postDeploy,/migration:audit/,"Live parity audit must run after stag
 assert.match(postDeploy,/optikalbahari-emdash/,"Post-deploy actions must reject non-preview URLs");
 assert.match(postDeploy,/MIGRATION_ARTIFACT_CHUNK/,"Post-import migration and parity evidence must be retrievable from build logs");
 assert.match(postDeploy,/database-migration-report\.json/,"Post-deploy evidence must include the D1 migration report");
-const gscRows=gscText.split(/\r?\n/).filter(x=>x.trim()&&!x.startsWith("#")&&!x.startsWith("url,"));
+const gscRows=csvRows(gscText).filter(x=>x.url&&!x.url.startsWith("#"));
+assert.ok(gscRows.length>0,"Stage 6 requires a captured Google Search Console top-URL export");
+const contactForm=await read("src/components/WhatsAppContactForm.astro");
+const contentRoute=await read("src/pages/[slug].astro");
+assert.match(contactForm,/whatsapp-contact-form/,"Dedicated WhatsApp contact form component must exist");
+assert.match(contentRoute,/slug === "kontak" && <WhatsAppContactForm \/>/,"Contact route must render the dedicated form component");
 console.log(JSON.stringify({posts,pages,urlMappings:urls.length,reviewCount:summary.reviewCount,gscExportRows:gscRows.length,checks:"passed"},null,2));
 
 // Keep this contract gate aligned with the final staging importer and live parity audit.
