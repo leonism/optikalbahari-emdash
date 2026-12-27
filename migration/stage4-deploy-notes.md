@@ -2,6 +2,17 @@
 
 # Stage 4 deployment and static-parity notes
 
+## Current dev Preview evidence (2026-12-27)
+
+- Cloudflare Workers Builds created the `dev` branch Preview from commit `438f8a2b931ca8ebeb2fb10111961ca08e99e32d`.
+- Preview URL: `https://dev-optikalbahari-emdash.gerryleonugroho.workers.dev`.
+- Preview deployment ID: `eca9ecfe-31ae-4415-9081-390a8b65e57a`; Preview ID: `50006fc239d94598b375f06e172af6ab`; build UUID: `28f150e8-ebd5-4a4e-91a6-33c7fcad7272`.
+- Cloudflare build outcome: success. This proves deployment/build only, not HTTP parity.
+- The build log explicitly reported Astro enabling KV-backed sessions with binding `SESSION`, despite `cloudflare.config.ts` containing only `DB` and `MEDIA`. This is why the current fix adds `session: false` to `astro.config.mjs` and an automated assertion to the Stage 4 parity check. A fresh Preview build must confirm the log no longer provisions `SESSION`.
+- The deployed base Worker still has its older `SESSION` KV and `EMDASH_ROOMS` Durable Object bindings. It has not been redeployed or modified. Keep production protected.
+- The Cloudflare Access application `All Workers` previously returned its sign-in page for preview requests. Authenticated HTTP smoke tests still require preview-scoped Access service-token credentials; none are configured in the Preview build environment variables.
+
+
 ## Deployment target and production boundary
 
 - EmDash runtime target: **Cloudflare Workers**, using Astro 7, `@astrojs/cloudflare` 15, and `@emdash-cms/cloudflare`.
