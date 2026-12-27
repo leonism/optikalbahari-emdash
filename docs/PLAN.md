@@ -419,7 +419,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - Worker identity: `optikalbahari-emdash`.
 - D1: `optikalbahari-emdashcms`, ID `f113a341-19e1-4548-9661-8f06141d6199`.
 - R2: `optikalbahari-emdashcms-media`.
-- Branch Preview URL: `https://codex-stage4-6-finalized-optikalbahari-emdash.gerryleonugroho.workers.dev` (Cloudflare Access protected). Preview ID: `797765097be3426497413d37d64a8efe`; latest successful build `226367cd-396b-4440-b2e4-7e76fbf25d50`; deployment ID `2d8156c3-a5a8-434a-a06f-3d4032fe2857`; source commit `69cfd1fa986253eba1f79990243dc921fe90720d`.
+- Branch Preview URL: `https://codex-stage4-6-finalized-optikalbahari-emdash.gerryleonugroho.workers.dev` (Cloudflare Access protected). Preview ID: `797765097be3426497413d37d64a8efe`; latest successful build `69da2486-ed07-4582-beae-2940b9ff9ec9`; deployment ID `3fe2e0d8-3109-41d9-abb4-8f3727fe7597`; source commit `e682d557e5493411ac2a5f4be754e4448509a075`.
 - Source `cloudflare.config.ts` binds `DB` and `MEDIA`; `src/worker.ts` exports `EmDashWorker` and `PluginBridge`, not `EmDashRoom`. Astro sessions are enabled in `astro.config.mjs`.
 - The latest branch Preview build log explicitly confirms: `Enabling sessions with Cloudflare KV with the "SESSION" KV binding.` The Preview trigger uses `DEPLOY_TARGET=cloudflare npx cf previews deploy` so the conditional Astro config selects the Cloudflare adapter. EmDash admin sign-in is available for testing after Access authentication.
 - The deployed base Worker still has its older `SESSION` KV and `EMDASH_ROOMS` Durable Object bindings. It has not been redeployed or changed.
