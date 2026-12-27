@@ -240,7 +240,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Astro Cloudflare adapter and EmDash adapters are wired to the single Worker, D1 binding `DB`, and R2 binding `MEDIA`.
 - [x] Initial runtime configuration omits `EMDASH_ROOMS`, `EmDashRoom`, `SESSION`, and all KV bindings. Single-editor mode is intentional; session-backed admin authentication may remain unavailable until session storage is deliberately reintroduced.
 - [x] GitHub Actions build validation passes for typecheck, Cloudflare build, preview build, redirect/static parity, and Stage 5/6 tooling contracts.
-- [ ] Current branch Worker Preview is deployed and its exact preview URL/commit recorded.
+- [x] Current `dev` branch Worker Preview is deployed; exact URL, deployment ID, and commit are recorded in `migration/stage4-deploy-notes.md` (2026-12-27).
 - [ ] Authenticated preview HTTP evidence is captured for SSR redirects, security/cache headers, Markdown content negotiation, static MIME types, sitemap/robots/LLM files, and `br`/`gzip` compression.
 - [ ] Preview evidence confirms hashed CSS/JS assets are immutable and HTML responses use the intended revalidation policy.
 - [ ] Preview deployment configuration is confirmed to contain only the intended D1/R2 application bindings, with no KV or Durable Object bindings.
@@ -333,7 +333,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 
 **Actions**
 1. Complete the preview-scoped Cloudflare Access service-token secret configuration and pass the authenticated Stage 4 smoke test. Do not change the account-wide `All Workers` Access policy.
-2. Complete Stage 5 import into the isolated preview before comparing migrated content.
+2. The branch Preview shares the single D1 database with the deployed base Worker. Do not run content/schema writes while this shared database remains within the production-protected boundary; obtain explicit authorization or establish a genuinely isolated staging database under a revised architecture decision.
 3. Run `npm run migration:audit` with `PREVIEW_URL`, `CF_ACCESS_CLIENT_ID`, and `CF_ACCESS_CLIENT_SECRET` supplied as environment variables. The crawler writes CSV and JSON/Markdown evidence to `migration/stage6-output/`.
 4. Compare the old URL baseline, metadata, canonical paths, redirects, sitemap, robots, llms files, .well-known resources, markdown mirrors, image URLs, and internal links.
 5. Manual QA: home, contact, lokasi, periksa-mata-gratis, kacamata-cicilan, testimoni, KJP pages; one post per category/tag; mobile navigation, WhatsApp CTA and forms; `/index.md` and no-trailing-slash variants.
