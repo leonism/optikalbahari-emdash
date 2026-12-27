@@ -32,6 +32,9 @@ assert.match(importer,/kind:"reviewer_avatar"/,"Reviewer avatars must be include
 assert.match(importer,/omittedReviewPhotoCount/,"Approved review-photo omissions must be explicitly counted and reported");
 assert.match(importer,/omitted_approved_http_403/,"Only approved inaccessible review photos may be excluded from the blocking image gate");
 assert.match(importer,/review\.photos=review\.photos\.filter/,"Omitted review photos must be removed from review payloads while retaining review records");
+assert.match(offlineAuditor,/omitted_approved_http_403/,"Stage 6 offline audit must recognize the approved review-photo omission status");
+assert.match(offlineAuditor,/approvedReviewPhotoOmissions\.length===50/,"Stage 6 offline audit must require exactly 50 approved review-photo omissions");
+assert.match(offlineAuditor,/invalidApprovedOmissions\.length===0/,"Stage 6 offline audit must reject omissions outside the approved Google review-photo URL set");
 assert.match(importer,/originalLanguage/,"Review manifest must preserve source language metadata");
 assert.match(reviewImporter,/--confirm-staging/,"Review importer must require explicit staging confirmation");
 assert.match(reviewImporter,/optikalbahari-emdash/,"Review importer must reject non-preview targets");
