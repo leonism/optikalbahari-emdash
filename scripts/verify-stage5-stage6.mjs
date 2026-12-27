@@ -18,7 +18,7 @@ const inventory=csvRows(inventoryText),urls=csvRows(urlText),summary=JSON.parse(
 const posts=inventory.filter(x=>x.type==="post").length,pages=inventory.filter(x=>x.type==="page").length;
 assert.equal(posts,30,"Expected 30 source posts in the frozen inventory");
 assert.equal(pages,67,"Expected 67 source pages in the frozen inventory");
-assert.equal(urls.length,108,"Expected complete 108-row legacy URL map");
+assert.equal(urls.length,109,"Expected complete 108-row legacy URL map plus one reviewed GSC-observed alias");
 assert.equal(summary.reviewCount,515,"Expected 515 source review records in the baseline summary");
 assert.match(importer,/--confirm-staging/,"Importer must require explicit staging confirmation");
 assert.match(importer,/workers/,"Importer must reject production/custom-domain targets");
@@ -26,6 +26,15 @@ assert.match(importer,/blocked\.length/,"Importer must refuse to write when conv
 assert.match(importer,/content.*get/,"Importer must read existing entries before updates");
 assert.match(importer,/--rev/,"Importer must use optimistic concurrency for updates");
 assert.match(importer,/reviewImageUrls/,"Review manifest must preserve customer review photos");
+assert.match(importer,/const reviewImages=/,"Review photo URLs must be collected for media checks");
+assert.match(importer,/const allImages=\[\.\.\.images,\.\.\.reviewImages\]/,"Review photos must be included in the media availability check");
+assert.match(importer,/kind:"reviewer_avatar"/,"Reviewer avatars must be included in the media availability check");
+assert.match(importer,/omittedReviewPhotoCount/,"Approved review-photo omissions must be explicitly counted and reported");
+assert.match(importer,/omitted_approved_http_403/,"Only approved inaccessible review photos may be excluded from the blocking image gate");
+assert.match(importer,/review\.photos=review\.photos\.filter/,"Omitted review photos must be removed from review payloads while retaining review records");
+assert.match(offlineAuditor,/omitted_approved_http_403/,"Stage 6 offline audit must recognize the approved review-photo omission status");
+assert.match(offlineAuditor,/approvedReviewPhotoOmissions\.length===50/,"Stage 6 offline audit must require exactly 50 approved review-photo omissions");
+assert.match(offlineAuditor,/invalidApprovedOmissions\.length===0/,"Stage 6 offline audit must reject omissions outside the approved Google review-photo URL set");
 assert.match(importer,/originalLanguage/,"Review manifest must preserve source language metadata");
 assert.match(reviewImporter,/--confirm-staging/,"Review importer must require explicit staging confirmation");
 assert.match(reviewImporter,/optikalbahari-emdash/,"Review importer must reject non-preview targets");
@@ -46,7 +55,7 @@ assert.match(auditor,/sitemapMissing/,"Stage 6 crawler must compare sitemap cove
 assert.match(auditor,/twitterCards/,"Stage 6 crawler must verify Twitter metadata");
 assert.match(auditor,/jsonLdParity/,"Stage 6 crawler must verify structured-data type parity");
 assert.match(auditor,/seo-diff-sample\.csv/,"Stage 6 crawler must generate the post-import SEO comparison artifact");
-assert.match(auditor,/mappings\.length\s*!==\s*108/,"Stage 6 audit must cover all 108 URL mappings");
+assert.match(auditor,/mappings\.length\s*!==\s*109/,"Stage 6 audit must cover all 109 URL mappings");
 assert.match(auditor,/destinationByOldUrl/,"Sitemap parity must compare canonical destinations for the 97 content records");
 assert.match(auditor,/brokenCount/,"Stage 6 crawler must report broken links/images");
 assert.match(auditor,/redirectParity/,"Stage 6 crawler must verify every redirect destination");
@@ -63,7 +72,7 @@ assert.match(cloudflareConfig,/const workerName = "optikalbahari-emdash"/,"Produ
 assert.match(cloudflareConfig,/database: "optikalbahari-emdashcms"/,"Production and preview builds must share the single D1 database");
 assert.doesNotMatch(cloudflareConfig,/optikalbahari-emdash-preview|optikalbahari-emdashcms-preview/,"No second preview Worker or D1 database may be configured");
 assert.doesNotMatch(cloudflareConfig,/EMDASH_ROOMS|EmDashRoom|durableObject/,"Initial deployment must disable optional co-editing Durable Objects");
-assert.doesNotMatch(cloudflareConfig,/SESSION|sessionNamespace|bindings\.kv/,"Initial deployment must not provision a session KV namespace");
+assert.match(await read("astro.config.mjs"),/integrations:[\s\S]*emdash\(/,"EmDash integration remains enabled with Astro sessions at the framework default");
 assert.doesNotMatch(workerEntrypoint,/EmDashRoom|EmDashRoomSite/,"Worker entrypoint must not export optional co-editing room classes");
 assert.match(dbMigrator,/--d1/,"Database migration must use the explicit shared D1 UUID");
 assert.match(dbMigrator,/--take-over-lock/,"Database migration must use EmDash's supported stale-lock takeover");
@@ -77,7 +86,12 @@ assert.match(postDeploy,/migration:audit/,"Live parity audit must run after stag
 assert.match(postDeploy,/optikalbahari-emdash/,"Post-deploy actions must reject non-preview URLs");
 assert.match(postDeploy,/MIGRATION_ARTIFACT_CHUNK/,"Post-import migration and parity evidence must be retrievable from build logs");
 assert.match(postDeploy,/database-migration-report\.json/,"Post-deploy evidence must include the D1 migration report");
-const gscRows=gscText.split(/\r?\n/).filter(x=>x.trim()&&!x.startsWith("#")&&!x.startsWith("url,"));
+const gscRows=csvRows(gscText).filter(x=>x.url&&!x.url.startsWith("#"));
+assert.ok(gscRows.length>0,"Stage 6 requires a captured Google Search Console top-URL export");
+const contactForm=await read("src/components/WhatsAppContactForm.astro");
+const contentRoute=await read("src/pages/[slug].astro");
+assert.match(contactForm,/whatsapp-contact-form/,"Dedicated WhatsApp contact form component must exist");
+assert.match(contentRoute,/slug === "kontak" && <WhatsAppContactForm \/>/,"Contact route must render the dedicated form component");
 console.log(JSON.stringify({posts,pages,urlMappings:urls.length,reviewCount:summary.reviewCount,gscExportRows:gscRows.length,checks:"passed"},null,2));
 
 // Keep this contract gate aligned with the final staging importer and live parity audit.
