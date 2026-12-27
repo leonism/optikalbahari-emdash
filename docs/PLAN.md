@@ -234,12 +234,13 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 **Goal:** preserve legacy Cloudflare edge and SSR behavior in a branch-specific Worker Preview without changing production.
 
 **Outputs (checklist)**
-- [x] `public/_redirects` remains byte-identical to the legacy source snapshot.
+- [x] `public/_redirects` preserves all legacy rules byte-for-byte and appends one separately tracked GSC-observed supplemental 301 from `/8-merk-frame-kacamata-terkenal-dunia/` to `/8-merk-kacamata-terkenal-dunia/`.
 - [x] `public/_headers` and static parity assets are present; required `.well-known`, Google verification, favicon, `llms.txt`, and `llms-full.txt` are covered by the parity script.
 - [x] Service-worker decision documented: do not ship the legacy Workbox service worker because it could cache obsolete Jekyll routes/assets.
 - [x] Astro Cloudflare adapter and EmDash adapters are wired to the single Worker, D1 binding `DB`, and R2 binding `MEDIA`.
 - [x] Initial runtime configuration omits `EMDASH_ROOMS`, `EmDashRoom`, `SESSION`, and all KV bindings. Single-editor mode is intentional; session-backed admin authentication may remain unavailable until session storage is deliberately reintroduced.
-- [x] GitHub Actions build validation passes for typecheck, Cloudflare build, preview build, redirect/static parity, and Stage 5/6 tooling contracts.
+- [x] GitHub Actions Stage 4 validation passes for typecheck, Cloudflare build, Preview build, redirect/static parity, and Stage 5/6 tooling contracts.
+- [x] Static parity verifies 60 redirect rules (59 legacy plus 1 supplemental) and 17 static parity files.
 - [x] A branch-specific PR Worker Preview is deployed from the current fix branch; exact URL, Preview ID, deployment ID, and commit are recorded in `migration/stage4-deploy-notes.md`. A fresh post-merge `dev` Preview is still required.
 - [ ] Authenticated preview HTTP evidence is captured for SSR redirects, security/cache headers, Markdown content negotiation, static MIME types, sitemap/robots/LLM files, and `br`/`gzip` compression.
 - [ ] Preview evidence confirms hashed CSS/JS assets are immutable and HTML responses use the intended revalidation policy.
@@ -276,7 +277,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Taxonomy source inventory and idempotent term creation logic are implemented.
 - [x] Source-backed dry-run tooling accounts for 97 content entries (30 posts and 67 pages); prior preflight reported zero source read failures and zero conversion blockers. Re-run and retain current-commit evidence before applying.
 - [x] Cloudinary image preflight tooling checks existing external image URLs; no bulk image re-upload to R2 is intended.
-- [x] Review import schema and importer are implemented for 515 source records, including the two legacy display exclusions.
+- [x] Review import schema and importer are implemented for 515 source records, including two legacy display exclusions and 565 review-media references (515 reviewer avatars plus 50 customer review photos).
 - [x] Editorial byline finalization logic is implemented for all 97 content entries.
 - [x] Content conversion dry-run prepared 97/97 records with zero failed or blocked conversions and no slug collisions. The review plan contains 515 records, with 2 explicitly excluded from display. The WhatsApp form is implemented by the dedicated Astro component.
 - [ ] Full media validation covers 1,611 references across 838 unique URLs. All 1,046 content images and all 515 reviewer avatars pass, but 50 customer review-photo URLs return HTTP 403 even with browser-style headers. Do not apply until refreshed photo URLs are available or the user approves omitting those 50 photos.
@@ -325,14 +326,16 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Preview deployment URL recorded in `migration/stage4-deploy-notes.md`.
 - [x] `scripts/audit-stage6-preview.mjs` created for authenticated URL, redirect, metadata, sitemap, endpoint, internal-link, and image checks.
 - [x] `scripts/audit-stage6-offline.mjs` created to validate source coverage, image checks, SEO field mapping, taxonomy plan, and canonical-path differences without preview credentials.
-- [x] `migration/stage6-offline-output/offline-parity-report.md` generated and reviewed in CI. All offline checks passed; 23 legacy canonical-path differences are listed for manual review because the baseline points to other URLs.
+- [x] Stage 6 offline report generated. GSC URL coverage, redirect mapping, duplicate-slug, and canonical checks pass; the report marks `imageUrlsClean` false because 50 review-photo URLs return HTTP 403.
 - [ ] `migration/stage6-output/parity-report.md` generated and reviewed.
 - [ ] `migration/stage6-output/url-audit.csv` generated and reviewed.
 - [ ] `migration/stage6-output/redirect-audit.csv` generated and reviewed.
 - [ ] `migration/stage6-output/broken-links-images.csv` empty or all issues resolved.
 - [ ] `migration/stage6-output/seo-diff-sample.csv` populated with rendered title, description, canonical, OG, Twitter, H1, and JSON-LD values.
 - [x] Top 90 landing-page URLs exported from sc-domain:optikalbahari.com for 2026-09-24 through 2026-12-23 and included in the offline audit (786 clicks, 75,818 impressions; data settled through 2026-12-25).
-- [ ] Manually review the 23 canonical-path differences and the one unmapped GSC content URL (/8-merk-frame-kacamata-terkenal-dunia/); /, /404, /posts/, and /posts/page/2/ through /posts/page/4/ are tracked as special routes, not content records.
+- [x] Reconcile all 23 legacy canonical sample differences against GSC URL Inspection: 19 indexed and 2 crawled-not-indexed URLs report self-canonicals matching the current URL; 2 are unknown to Google; zero live canonical mismatches.
+- [x] GSC URL coverage: all 90 URLs are mapped or classified as special routes. Seven rows are special routes (both host variants of `/`, `/404`, `/posts/`, and `/posts/page/2/` through `/posts/page/4/`). The one observed alias has a supplemental 301.
+- [ ] Resolve the 50 unavailable review-photo URLs before Stage 6 image parity can pass.
 - [ ] Top GSC/manual QA checklist completed.
 
 **Actions**
