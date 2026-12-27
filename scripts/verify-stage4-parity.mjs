@@ -87,7 +87,7 @@ assert.match(productionRobots, /Content-Signal: search=yes,ai-train=no/);
 const robotsRoute = await read("src/pages/robots.txt.ts");
 assert.match(robotsRoute, /EMDASH_SITE_URL/);
 assert.match(robotsRoute, /cloudflare:workers/);
-assert.match(robotsRoute, /Disallow: \/\n/);
+assert.ok(robotsRoute.includes("Disallow: /\\n"), "Preview robots policy must disallow crawling");
 
 const markdownEndpoint = await read("src/pages/[slug]/index.md.ts");
 assert.match(markdownEndpoint, /X-Markdown-Tokens/);
