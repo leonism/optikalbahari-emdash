@@ -1,3 +1,18 @@
+# Architecture decision update (2026-12-27)
+
+This decision supersedes older plan text below that describes separate preview resources.
+
+- Use only Worker `optikalbahari-emdash`.
+- Use only D1 database `optikalbahari-emdashcms` for local development and remote runtime.
+- Cloudflare Worker Previews provide branch-specific preview URLs from the existing Worker.
+- Local development uses Cloudflare remote bindings (`dev: { remote: true }`) rather than local SQLite.
+- PR CI is build and dry-run only. It must not automatically apply D1 migrations or import content because the shared D1 is also used by the deployed Worker.
+- Before a shared-D1 migration or content import, create and verify a D1 backup, then run the reviewed operation separately.
+- Do not deploy `main`, change the production Worker, or alter production custom domains as part of this PR.
+- Do not create a second preview Worker or D1. Obsolete preview-only resources are cleanup candidates only after checking active references.
+
+---
+
 # Jekyll -> EmDash migration stages (Optikal Bahari)
 
 Source: `https://github.com/leonism/optikalbahari` (Jekyll/Bootstrap/Cloudflare Pages)  
