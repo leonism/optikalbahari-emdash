@@ -4,6 +4,7 @@ const workerName = "optikalbahari-emdash";
 const resources = {
   database: "optikalbahari-emdashcms",
   media: "optikalbahari-emdashcms-media",
+  sessionNamespace: "99cfd0f15dbc4dcfb078178633219e2f",
 };
 
 export default defineConfig(({ isPreview }) => {
@@ -32,6 +33,9 @@ export default defineConfig(({ isPreview }) => {
         }),
         MEDIA: bindings.r2({
           name: resources.media,
+        }),
+        SESSION: bindings.kv({
+          id: resources.sessionNamespace,
         }),
         ...(isPreview
           ? {
