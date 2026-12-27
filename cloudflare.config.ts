@@ -32,6 +32,7 @@ export default defineConfig(({ isPreview }) => {
       env: {
         DB: bindings.d1({
           name: resources.database,
+          dev: { remote: true },
         }),
         MEDIA: bindings.r2({
           name: resources.media,
