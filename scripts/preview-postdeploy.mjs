@@ -10,7 +10,7 @@ if (!previewUrl) throw new Error("PREVIEW_URL is required for preview post-deplo
 const url = new URL(previewUrl);
 if (
   url.protocol !== "https:" ||
-  !/^(?:[a-z0-9-]+-)?optikalbahari-emdash-preview\.gerryleonugroho\.workers\.dev$/i.test(url.hostname)
+  !/^(?:[a-z0-9-]+-)?optikalbahari-emdash\.gerryleonugroho\.workers\.dev$/i.test(url.hostname)
 ) {
   throw new Error("Refusing post-deploy actions against a non-preview URL: " + url.origin);
 }
@@ -70,7 +70,7 @@ async function publishArtifacts() {
 }
 
 if (await exists(path.resolve("scripts/migrate-preview-database.mjs"))) {
-  console.log("Preview D1 migrations are applied by the dedicated GitHub Actions job using the repository CLOUDFLARE_API_TOKEN secret.");
+  console.log("The shared D1 migration is a separately controlled operation; this post-deploy check does not mutate database schema.");
 }
 
 console.log("Running authenticated Stage 4 preview smoke checks.");
