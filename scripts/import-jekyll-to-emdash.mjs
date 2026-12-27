@@ -140,7 +140,7 @@ async function main(){
   if(apply){
     if(!confirm)throw Error("Remote writes require --apply --confirm-staging.");
     const targetHost=new URL(targetUrl).hostname.toLowerCase();
-    if(!/^(?:[a-z0-9-]+-)?optikalbahari-emdash-preview\.gerryleonugroho\.workers\.dev$/i.test(targetHost))throw Error("Only the isolated Optikal Bahari preview Worker is allowed. Production/custom domains are refused.");
+    if(!/^(?:[a-z0-9-]+-)?optikalbahari-emdash\\.gerryleonugroho\\.workers\\.dev$/i.test(targetHost))throw Error("Only Optikal Bahari Worker Preview URLs are allowed. Production/custom domains are refused.");
     if(!process.env.EMDASH_TOKEN)throw Error("Set EMDASH_TOKEN in the staging secret manager; EMDASH_HEADERS only authenticates the Access proxy.");
     if(!process.env.EMDASH_HEADERS&&process.env.CF_ACCESS_CLIENT_ID&&process.env.CF_ACCESS_CLIENT_SECRET){
       process.env.EMDASH_HEADERS="CF-Access-Client-Id: "+process.env.CF_ACCESS_CLIENT_ID+"\nCF-Access-Client-Secret: "+process.env.CF_ACCESS_CLIENT_SECRET;
