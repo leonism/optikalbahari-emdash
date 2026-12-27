@@ -111,3 +111,76 @@ jobs:
 
       - name: Apply and verify migrations against the fixed staging D1
         run: npm run migration:migrate-db
+
+      - name: Refresh the staging Workers Build token and deploy this PR preview
+        env:
+          GITHUB_HEAD_REF: ${{ github.head_ref }}
+          GITHUB_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          node --input-type=module <<'NODE'
+          const token = process.env.CLOUDFLARE_API_TOKEN;
+          if (!token) throw new Error("CLOUDFLARE_API_TOKEN GitHub Actions secret is missing.");
+          const account = process.env.CLOUDFLARE_ACCOUNT_ID;
+          const scriptTag = "b3d99919eeb04d36bee2ac0167443bb4";
+          const triggerId = "c59b326d-5e43-4891-b70f-b8cbfc111a83";
+          const workerPath = `/accounts/${account}/builds/workers/${scriptTag}`;
+          const api = "https://api.cloudflare.com/client/v4";
+
+          async function cf(method, path, body) {
+            const response = await fetch(api + path, {
+              method,
+              headers: {
+                Authorization: `Bearer ${token}`,
+                ...(body ? { "Content-Type": "application/json" } : {}),
+              },
+              ...(body ? { body: JSON.stringify(body) } : {}),
+            });
+            const payload = await response.json();
+            if (!response.ok || payload.success !== true) {
+              const errors = (payload.errors || []).map((error) => `${error.code}: ${error.message}`).join("; ");
+              throw new Error(`Cloudflare ${method} ${path} failed (HTTP ${response.status}): ${errors || "unknown API error"}`);
+            }
+            return payload.result;
+          }
+
+          const verified = await cf("GET", "/user/tokens/verify");
+          const tokenId = verified.id;
+          if (!tokenId) throw new Error("Cloudflare token verification did not return a token ID.");
+
+          const tokenName = "optikalbahari-emdash-build-token";
+          const buildTokens = await cf("GET", `/accounts/${account}/builds/tokens?per_page=100`);
+          let buildToken = buildTokens.find((item) =>
+            item.cloudflare_token_id === tokenId && item.build_token_name === tokenName
+          );
+          if (!buildToken) {
+            buildToken = await cf("POST", `/accounts/${account}/builds/tokens`, {
+              build_token_name: tokenName,
+              build_token_secret: token,
+              cloudflare_token_id: tokenId,
+            });
+          }
+          const buildTokenUuid = buildToken.build_token_uuid;
+          if (!buildTokenUuid) throw new Error("Cloudflare did not return a Workers Build token UUID.");
+
+          await cf("PATCH", workerPath, {
+            git_repository: { branch: "dev" },
+            production_settings: { build_token_uuid: buildTokenUuid },
+            previews_base_config: { build_token_uuid: buildTokenUuid },
+          });
+          await cf("PATCH", `/accounts/${account}/builds/triggers/${triggerId}`, {
+            build_token_uuid: buildTokenUuid,
+          });
+
+          const previews = await cf("GET", workerPath + "/previews");
+          const preview = previews.find((item) => item.branch === process.env.GITHUB_HEAD_REF);
+          if (!preview) throw new Error("No Cloudflare Preview exists for PR branch " + process.env.GITHUB_HEAD_REF);
+          await cf("PATCH", workerPath + "/previews/" + preview.preview_id, {
+            settings: { build_token_uuid: buildTokenUuid },
+          });
+
+          console.log("Workers Build token configured:", tokenName, buildTokenUuid);
+          const build = await cf("POST", `/accounts/${account}/builds/triggers/${triggerId}/builds`, {
+            commit_hash: process.env.GITHUB_SHA,
+          });
+          console.log("Started Cloudflare preview build:", build.build_uuid || build.id || "accepted");
+          NODE
