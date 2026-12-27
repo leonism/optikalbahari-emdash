@@ -10,10 +10,10 @@ const TARGET_ARGS = ["--d1", EXPECTED_SHARED_D1_ID];
 const outputDir = path.resolve("migration/stage5-output");
 
 if (process.env.CLOUDFLARE_ACCOUNT_ID !== EXPECTED_ACCOUNT_ID) {
-  throw new Error("Refusing migration: CLOUDFLARE_ACCOUNT_ID does not match the authorized staging account.");
+  throw new Error("Refusing migration: CLOUDFLARE_ACCOUNT_ID does not match the authorized Cloudflare account.");
 }
 if (!process.env.CLOUDFLARE_API_TOKEN) {
-  throw new Error("CLOUDFLARE_API_TOKEN is missing. Add the staging D1-edit token as a Cloudflare Build secret.");
+  throw new Error("CLOUDFLARE_API_TOKEN is missing. Use the existing CLOUDFLARE_API_TOKEN secret with D1 migration permissions.");
 }
 
 const manifestPath = path.resolve(".emdash/migrations.json");
