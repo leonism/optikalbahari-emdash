@@ -1,17 +1,22 @@
 ---
-import { getEmDashEntry, getEmDashCollection, getSeoMeta, decodeSlug, getSiteSettings } from "emdash";
-import { Image, PortableText } from "emdash/ui";
+import { getEmDashEntry, getEmDashCollection, decodeSlug, getSiteSettings } from "emdash";
+import PortableText from "../components/PortableText.astro";
 import Base from "../layouts/Base.astro";
+import { SITE } from "../utils/seo";
 import { formatDate } from "../utils/locale";
 import { getReadingTime } from "../utils/reading-time";
 import { resolveBlogSiteIdentity } from "../utils/site-identity";
 import reviewsSummary from "../data/reviews-summary.json";
-import "../styles/prose.css";
+
 import WhatsAppContactForm from "../components/WhatsAppContactForm.astro";
-import { absoluteUrl, articleSchema, breadcrumbSchema, orgSchema, webPageSchema, websiteSchema } from "../utils/seo";
+
+import { absoluteUrl, legacyTitle, legacyDescription, legacyOgDescription, cloudinaryOgImage, cloudinaryTwitterImage, legacyPageSchemas, normalizeImageSrc } from "../utils/seo";
+
+import KenapaOptikalBahari from "../components/KenapaOptikalBahari.astro";
+import SnippetBlock from "../components/SnippetBlock.astro";
 
 const slug = decodeSlug(Astro.params.slug);
-const reserved = new Set(["posts","pages","category","tag","search","api","rss.xml","404","sitemap.xml","sitemap-images.xml","robots.txt","llms.txt","llms-full.txt"]);
+const reserved = new Set(["posts","pages","category","tag","search","api","rss.xml","404","404.html","sitemap.xml","sitemap-images.xml","robots.txt","llms.txt","llms-full.txt"]);
 if (!slug || reserved.has(slug)) return Astro.rewrite("/404");
 
 // Try page first, then post.
@@ -54,141 +59,117 @@ if (isTestimonials) {
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
 if (!entry) return Astro.rewrite("/404");
 
-const { siteTitle } = resolveBlogSiteIdentity(await getSiteSettings());
-function getImageUrl(img: unknown): string | undefined {
-	if (!img || typeof img !== "object") return undefined;
-	const image = img as Record<string, unknown>;
-	if (typeof image.src === "string" && image.src) return image.src.startsWith("http") ? image.src : `${Astro.url.origin}${image.src}`;
-	const meta = image.meta as Record<string, unknown> | undefined;
-	const storageKey = (typeof meta?.storageKey === "string" ? meta.storageKey : undefined) || (typeof image.id === "string" ? image.id : undefined);
-	if (storageKey) return `${Astro.url.origin}/_emdash/api/media/file/${storageKey}`;
-	return undefined;
-}
-const featuredImageUrl = getImageUrl(entry.data.featured_image) || getImageUrl((entry.data as any).og_image);
-const seo = getSeoMeta(entry, { siteTitle, siteUrl: Astro.url.origin, path: Astro.url.pathname.replace(/\/$/, "") || "/", defaultOgImage: featuredImageUrl });
-const title = (entry.data as any).seo_title || seo.title;
-const description = (entry.data as any).seo_description || seo.description;
-const canonical = (entry.data as any).canonical_url || absoluteUrl(`/${slug}/`);
-const robots = (entry.data as any).robots || seo.robots;
-const ogTitle = (entry.data as any).og_title || (entry.data as any).seo_title || seo.ogTitle;
-const ogImage = getImageUrl((entry.data as any).og_image) || seo.ogImage || featuredImageUrl;
-const imageAlt = (entry.data as any).og_image?.alt || (entry.data as any).featured_image?.alt || entry.data.title;
+const d: any = entry.data as any;
+const rawTitle = d.seo_title || d.og_title || d.title || "";
+const { ogTitle, fullTitle } = legacyTitle(rawTitle);
+const description = legacyDescription(d.seo_description || d.excerpt, d.seo_description);
+const ogDescription = legacyOgDescription(d.seo_description || d.excerpt, d.seo_description);
+const canonical = d.canonical_url || absoluteUrl(`/${slug}/`);
+const robots = d.robots || undefined;
+const sourceImage = normalizeImageSrc(d.og_image, Astro.url.origin) || normalizeImageSrc(d.featured_image, Astro.url.origin) || undefined;
+const ogImage = cloudinaryOgImage(sourceImage) || undefined;
+const twitterImage = cloudinaryTwitterImage(sourceImage) || undefined;
+const imageAlt = d.og_image?.alt || d.featured_image?.alt || d.title || ogTitle;
 const publishedAt = entry.data.publishedAt ?? null;
 const readingTime = collection === "posts" ? getReadingTime(entry.data.content) : null;
 const publishDate = publishedAt ? formatDate(publishedAt, "long") : null;
-const ld = [
-  orgSchema(),
-  websiteSchema(),
-  collection === "posts"
-    ? articleSchema({ title, description, url: canonical, image: ogImage, published: publishedAt?.toISOString?.() ?? null, modified: entry.data.updatedAt?.toISOString?.() ?? null, author: (entry.data as any).author_name || undefined })
-    : webPageSchema({ title, description, url: canonical, image: ogImage }),
-  breadcrumbSchema([{ name: "Home", url: absoluteUrl("/") }, { name: entry.data.title, url: canonical }]),
-];
+const dateCreated = d.published_at_override || d.publishedAt?.toISOString?.() || null;
+const ld = legacyPageSchemas({
+  title: ogTitle,
+  description,
+  ogDescription,
+  canonical,
+  image: sourceImage || undefined,
+  dateCreated,
+  breadcrumbs: [
+    { name: "Optikal Bahari", url: `${SITE.url}/` },
+    { name: `${ogTitle}`, url: `${SITE.url}/${slug}/` },
+  ],
+});
+
+function imgUrl(b: any){ return b?.asset?.url || b?.url || b?.src || ''; }
+const rawBlocks: any[] = Array.isArray(entry.data.content) ? [...(entry.data.content as any[])] : [];
+const hasSnippets = rawBlocks.some((b:any)=>b?._type==="snippet" && b.name);
+const groups: Array<{kind:"pt"; blocks:any[]} | {kind:"snippet"; name:string}> = [];
+let _buf:any[] = [];
+const _flush = () => { if (_buf.length) { groups.push({kind:"pt", blocks:_buf}); _buf = []; } };
+for (const b of rawBlocks) {
+  if (b?._type === "snippet" && b.name) { _flush(); groups.push({kind:"snippet", name:String(b.name)}); }
+  else if (b?._type === "image" && _buf.length > 0) { _flush(); _buf.push(b); }
+  else _buf.push(b);
+}
+_flush();
 ---
 <Base
-	title={title}
+	title={fullTitle}
 	pageTitle={ogTitle}
 	description={description}
+	ogDescription={ogDescription}
+	twitterDescription={description}
 	image={ogImage}
+	twitterImage={twitterImage}
 	imageAlt={imageAlt}
 	canonical={canonical}
 	robots={robots}
+	keywords={d.seo_keywords || undefined}
 	type={collection === "posts" ? "article" : "website"}
 	publishedTime={publishedAt?.toISOString?.() ?? null}
 	modifiedTime={entry.data.updatedAt?.toISOString?.() ?? null}
 	jsonLd={ld}
 	content={{ collection, id: entry.data.id, slug }}
+	mastheadTitle={ogTitle}
+	mastheadSubtitle={d.subtitle || description}
+	mastheadImage={cloudinaryOgImage(normalizeImageSrc(d.featured_image, Astro.url.origin) || sourceImage) || undefined}
+	mastheadImageAlt={imageAlt}
 >
-	<article class="band page">
-		<div class="frame page__layout">
-			<header class="page__header">
-				{collection === "posts" && <p class="eyebrow">{publishDate}{readingTime ? ` · ${readingTime} min read` : ""}</p>}
-				<h1 class="page__title" {...entry.edit.title}>{entry.data.title}</h1>
-				{entry.data.excerpt && <p class="intro__lead" {...entry.edit.excerpt}>{entry.data.excerpt}</p>}
-			</header>
-			{entry.data.featured_image && (
-				<div class="post-hero__media" {...entry.edit.featured_image}>
-					<Image image={entry.data.featured_image} sizes="(min-width: 1264px) 1136px, 92vw" priority />
-				</div>
-			)}
-			<div class="prose page__body" {...entry.edit.content}>
-				<PortableText value={entry.data.content} />
-				{slug === "kontak" && <WhatsAppContactForm />}
-			</div>
-      {isTestimonials && (
-        <section class="reviews" aria-labelledby="reviews-title">
-          <header class="reviews__header">
-            <div>
-              <p class="eyebrow">Pengalaman pelanggan</p>
-              <h2 id="reviews-title">Ulasan pelanggan Optikal Bahari</h2>
-              <p>Rating {reviewsSummary.ratingValue}/5 dari {reviewsSummary.reviewCount} ulasan Google. Ulasan terbaru ditampilkan di bawah.</p>
-            </div>
-          </header>
-          <div class="reviews__list">
-            {reviewEntries.map((review) => (
-              <article class="review-card">
-                <div class="review-card__top">
-                  <div class="review-card__author">
-                    {review.data.reviewer_photo_url && <img src={review.data.reviewer_photo_url} alt="" loading="lazy" width="44" height="44" />}
-                    <div>
-                      <h3>{review.data.reviewer_name || "Pelanggan Optikal Bahari"}</h3>
-                      <time datetime={review.data.published_at_source || undefined}>{review.data.published_at_source ? new Date(review.data.published_at_source).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" }) : ""}</time>
-                    </div>
-                  </div>
-                  <span class="review-card__rating" aria-label={review.data.rating + " dari 5 bintang"}>{"★".repeat(Math.max(0, Math.min(5, Number(review.data.rating) || 0)))}</span>
-                </div>
-                {review.data.review_text && <p class="review-card__text">{review.data.review_text}</p>}
-                {Array.isArray(review.data.review_photos) && review.data.review_photos.length > 0 && (
-                  <div class="review-card__photos">
-                    {review.data.review_photos.map((photo: string) => <a href={photo} target="_blank" rel="noopener noreferrer"><img src={photo} alt="Foto dari ulasan pelanggan" loading="lazy" /></a>)}
-                  </div>
-                )}
-                {review.data.owner_response && (
-                  <details class="review-card__response">
-                    <summary>Balasan dari Optikal Bahari</summary>
-                    <p>{review.data.owner_response}</p>
-                  </details>
-                )}
-                {review.data.review_url && <a class="review-card__source" href={review.data.review_url} target="_blank" rel="noopener noreferrer">Sumber ulasan Google</a>}
-              </article>
-            ))}
-          </div>
-          {reviewNextCursor && <nav class="reviews__pagination" aria-label="Navigasi ulasan"><a href={"/testimoni/?reviews_cursor=" + encodeURIComponent(reviewNextCursor)}>Ulasan berikutnya <span aria-hidden="true">→</span></a></nav>}
-          {!reviewEntries.length && <p>Ulasan pelanggan akan ditampilkan di sini.</p>}
-        </section>
-      )}
+	<div class="container container-overlap">
+		<div class="row">
+			<article class="col-lg-10 col-md-10 mx-auto">
+				{groups.map((g:any, i:number) => g.kind === "snippet"
+					? <SnippetBlock name={g.name} />
+					: (
+						<div class="card-deck mb-3">
+							<div class="card shadow p-3 mb-5 rounded">
+								{g.blocks[0]?._type === "image" && <PortableText value={[g.blocks[0]]} />}
+								<div class="card-body">
+{/* post meta hidden */}
+									<div class="card-text text-start typeset typeset-docs" {...(i === 0 ? entry.edit.content : {})}>
+										<PortableText value={g.blocks[0]?._type === "image" ? g.blocks.slice(1) : g.blocks} />
+										{i === 0 && slug === "kontak" && <WhatsAppContactForm />}
+									</div>
+								</div>
+							</div>
+						</div>
+					)
+				)}
+				{!hasSnippets && <KenapaOptikalBahari />}
+				{isTestimonials && (
+					<section class="card shadow p-4 mb-5 rounded" aria-labelledby="reviews-title">
+						<div class="card-body">
+							<h3 id="reviews-title" class="card-title">Ulasan pelanggan Optikal Bahari</h3>
+							<p class="card-text">Rating {reviewsSummary.ratingValue}/5 dari {reviewsSummary.reviewCount} ulasan Google.</p>
+							<div class="reviews__list">
+								{reviewEntries.map((review) => (
+									<article class="review-card mb-4 pb-3 border-bottom">
+										<div class="d-flex align-items-start gap-3">
+											{review.data.reviewer_photo_url && <img src={review.data.reviewer_photo_url} alt="" loading="lazy" width="44" height="44" style="border-radius:50%" />}
+											<div>
+												<p class="mb-1 fw-bold">{review.data.reviewer_name || "Pelanggan"}</p>
+												<p class="mb-1 text-muted small">{review.data.stars ? `${review.data.stars}/5` : ""} {review.data.review_date ? `· ${review.data.review_date}` : ""}</p>
+												<p class="mb-0">{review.data.review_text || ""}</p>
+											</div>
+										</div>
+									</article>
+								))}
+							</div>
+						</div>
+					</section>
+				)}
+			</article>
 		</div>
-	</article>
+	</div>
 </Base>
-
 <style>
-  .reviews { margin-top: 3rem; border-top: 1px solid var(--color-border, #ddd); padding-top: 2.5rem; }
-  .reviews__header { display: flex; justify-content: space-between; align-items: end; gap: 1.5rem; margin-bottom: 1.5rem; }
-  .reviews__header h2 { font-size: var(--font-size-heading); margin: 0 0 .5rem; }
-  .reviews__header p { color: var(--color-muted, #666); }
-  .reviews__list { display: grid; gap: 1rem; }
-  .review-card { border: 1px solid var(--color-border, #ddd); border-radius: var(--radius-lg, 12px); padding: 1.25rem; background: var(--color-surface, #fff); }
-  .review-card__top, .review-card__author { display: flex; align-items: center; gap: .75rem; justify-content: space-between; }
-  .review-card__author { justify-content: flex-start; }
-  .review-card__author img { border-radius: 50%; object-fit: cover; }
-  .review-card__author h3 { font-size: 1rem; margin: 0; }
-  .review-card__author time { color: var(--color-muted, #666); font-size: .875rem; }
-  .review-card__rating { color: #b7791f; white-space: nowrap; letter-spacing: .08em; }
-  .review-card__photos { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
-  .review-card__photos img { width: 6rem; height: 6rem; border-radius: .5rem; object-fit: cover; }
-  .review-card__text { margin-top: 1rem; white-space: pre-line; }
-  .review-card__response { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid var(--color-border, #ddd); }
-  .review-card__response summary { cursor: pointer; font-weight: 600; }
-  .review-card__response p { margin-top: .75rem; white-space: pre-line; }
-  .review-card__source { display: inline-block; margin-top: .75rem; font-size: .875rem; text-decoration: underline; }
-  .reviews__pagination { margin-top: 1.5rem; text-align: center; }
-  .reviews__pagination a { color: var(--color-accent, currentColor); text-decoration: underline; text-underline-offset: .2em; }
-  @media (max-width: 640px) { .reviews__header { align-items: flex-start; flex-direction: column; } }
-	.page { padding-block: clamp(3rem, 2rem + 4vw, 5.5rem) clamp(4rem, 3rem + 4vw, 7rem); }
-	.page__layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-8); }
-	.page__title { font-size: var(--font-size-display); line-height: 1.05; max-width: 22ch; }
-	.post-hero__media { border-radius: var(--radius-xl); overflow: hidden; }
-	@media (min-width: 960px) {
-		.page__layout { grid-template-columns: minmax(0, var(--content-width)); justify-content: center; }
-	}
+	.typeset-docs :global(img){max-width:100%;height:auto;border-radius:0.25rem}
+	.typeset-docs :global(a){text-decoration:underline}
 </style>

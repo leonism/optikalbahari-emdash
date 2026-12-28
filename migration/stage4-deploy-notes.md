@@ -10,17 +10,28 @@
 - The branch Preview shares the existing D1 and R2 with the deployed base Worker. It is not an isolated database. Do not run schema/content/review writes through Preview.
 - The existing Jekyll Cloudflare Pages project and `www.optikalbahari.com` remain production. No production Worker deployment, DNS, custom-domain, Pages, or content changes have been made.
 
-## Current PR Preview evidence
+## Current Preview evidence
 
-- Branch: `codex/stage4-6-finalized`.
-- Source commit built: `e682d557e5493411ac2a5f4be754e4448509a075`.
-- Preview URL: `https://codex-stage4-6-finalized-optikalbahari-emdash.gerryleonugroho.workers.dev`.
-- Preview ID: `797765097be3426497413d37d64a8efe`.
-- Cloudflare build UUID: `69da2486-ed07-4582-beae-2940b9ff9ec9`.
-- Deployment ID: `3fe2e0d8-3109-41d9-abb4-8f3727fe7597`.
-- Build outcome: success.
-- The successful build ran `DEPLOY_TARGET=cloudflare npx cf previews deploy`. Logs confirm `@astrojs/cloudflare` was selected and Astro enabled sessions with the `SESSION` KV binding.
-- The Preview is behind Cloudflare Access (`All Workers`). Authenticated HTTP smoke tests have not yet run because no Preview-scoped service-token credentials are configured.
+- Branch: `dev` (manual runtime migration policy added to `astro.config.mjs`).
+- Preview name: `codex-stage4-manual-migrations`.
+- Preview URL: `https://codex-stage4-manual-migrations-optikalbahari-emdash.gerryleonugroho.workers.dev`.
+- Deployment URL: `https://0a2585ca-optikalbahari-emdash.gerryleonugroho.workers.dev`.
+- Preview ID: `e0f2657422c24b0bbfb88ca0c9891f8f`.
+- Deployment ID: `0a2585ca-30f9-4bd2-bed9-c6e171d3f3a1`.
+- Build outcome: local forced Preview build (`CLOUDFLARE_PREVIEW_BUILD=true DEPLOY_TARGET=cloudflare npm run build:cf:preview`) passed, then `DEPLOY_TARGET=cloudflare npx cf previews deploy --prebuilt --preview-name codex-stage4-manual-migrations` succeeded.
+- Built virtual EmDash config contains `"migrations": { "runtime": "manual" }`.
+- Preview bindings confirmed through the Cloudflare API: D1 `DB` (`f113a341-19e1-4548-9661-8f06141d6199`), R2 `MEDIA` (`optikalbahari-emdashcms-media`), KV `SESSION` (`99cfd0f15dbc4dcfb078178633219e2f`), `ASSETS`, and `EMDASH_SITE_URL`.
+- Smoke test passed: `PREVIEW_URL=https://0a2585ca-optikalbahari-emdash.gerryleonugroho.workers.dev node scripts/verify-stage4-preview.mjs` reported all checks passing (homepage/security headers/cache/Vary/noindex, robots/LLM files, sitemaps, `.well-known` resources, EmDash admin route, Markdown negotiation, exact/wildcard SSR redirects, HTML/CSS/JS compression and immutable caching).
+- Admin route returns EmDash Admin HTML. Admin sign-in remains unconfirmed.
+- The Preview currently returns application responses without Cloudflare Access headers. The smoke scripts still accept optional preview-scoped Access service-token credentials.
+
+## Runtime migration policy and shared-D1 finding
+
+- Root cause of slow Preview TTFB: EmDash defaulted to runtime migration mode `auto`. Remote `_emdash_migrations` had zero rows, so cold initialization introspected all tables (~176 D1 queries) and attempted pending migrations starting at `002_media_status`. That migration adds `media.status`, which already exists on the shared D1, causing `MigrationFailedError` and a 30s per-isolate backoff. Fresh isolates repeated the work, producing ~16-20s TTFB.
+- Early smoke requests caused EmDash runtime `auto` mode to record `001_initial` in `_emdash_migrations` (`applied_at` `2026-12-27T10:24:37.892Z`) and create `_emdash_migrations_lock`. No content rows changed: `ec_posts` 9, `ec_pages` 2, `media` 7.
+- Cloudflare builds now use `migrations: { runtime: "manual" }` in `astro.config.mjs`. Runtime requests no longer check or apply migrations and no longer write to shared D1.
+- Shared D1 schema remains inconsistent: 88 tables and only `001_initial` recorded; remote has `media.status` already but lacks local FTS tables and 79 indexes. Do not hand-edit `_emdash_migrations`. Remediation requires explicit shared-D1 write authorization and EmDash's supported `emdash migrate` workflow with a reviewed manifest.
+- After deploying manual mode, Preview TTFB dropped to ~1.3-2.1s and all Stage 4 smoke checks passed.
 
 ## Cloudflare Preview build command
 
@@ -65,11 +76,11 @@ The legacy Workbox service worker is not shipped. Its precache could retain obso
 
 ## Remaining Stage 4 gate
 
-- [x] TypeScript/Astro validation and Cloudflare Worker build pass in GitHub Actions.
-- [x] Isolated Cloudflare Preview build passes.
+- [x] TypeScript/Astro validation and Cloudflare Worker build pass.
+- [x] Cloudflare Preview build passes.
 - [x] Redirect/static parity passes: 60 rules and 17 files.
-- [ ] Authenticated HTTP smoke tests pass for redirects, headers, static MIME types, Markdown negotiation, sitemap/robots/LLM files, and compression.
-- [ ] Admin sign-in is confirmed through the authenticated Preview.
+- [x] HTTP smoke tests pass for redirects, headers, static MIME types, Markdown negotiation, sitemap/robots/LLM files, and compression.
+- [ ] Admin sign-in is confirmed through the Preview.
 
 ## Production boundary
 

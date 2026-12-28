@@ -1,9 +1,63 @@
 @import "tailwindcss";
+@import "./typeset.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
 
-@theme {
-  --color-brand: #0f5f5c;
-  --color-brand-dark: #0b4a48;
-  --color-accent: #d4a853;
-  --color-surface: #ffffff;
-  --color-ink: #1a1a1a;
+:root {
+  --font-geist: 'Geist Variable', sans-serif;
+  --font-inter: 'Inter Variable', sans-serif;
+  --font-jetbrains-mono: 'JetBrains Mono Variable', monospace;
+}
+
+.typeset-docs {
+  --typeset-font-body: var(--font-geist);
+  --typeset-font-heading: var(--font-inter);
+  --typeset-font-mono: var(--font-jetbrains-mono);
+  --typeset-size: 18px;
+  --typeset-leading: 1.6;
+  --typeset-flow: 1em;
+}
+
+/* shadcn skeleton (replaces shimmer) */
+@keyframes skeleton-pulse {
+  50% { opacity: 0.5; }
+}
+.skeleton {
+  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  background-color: color-mix(in oklab, currentColor 12%, transparent);
+  border-radius: 0.625rem;
+}
+.loading-skeleton,
+.loading-skeleton .card-text,
+.loading-skeleton .card-title,
+.loading-skeleton .btn,
+.loading-skeleton .badge,
+.loading-skeleton h3,
+.loading-skeleton h4,
+.loading-skeleton h5,
+.loading-skeleton p,
+.loading-skeleton a,
+.loading-skeleton li {
+  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
+  background-image: none !important;
+}
+
+/* shadcn-style pagination */
+.pagination-root { display:flex; width:100%; justify-content:center; margin: 1.5rem 0 2.5rem; }
+.pagination-content { display:flex; flex-direction:row; align-items:center; gap:.25rem; list-style:none; padding:0; margin:0; flex-wrap:wrap; }
+.pagination-link {
+  display:inline-flex; align-items:center; gap:.5rem;
+  height:2.25rem; padding:0 .75rem;
+  border-radius:.625rem; border:1px solid transparent;
+  font-size:.875rem; font-weight:500; line-height:1;
+  text-decoration:none; color:inherit; background:transparent;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.pagination-link:hover { background: color-mix(in oklab, currentColor 8%, transparent); text-decoration:none; }
+.pagination-link.is-disabled { pointer-events:none; opacity:.5; }
+.pagination-prev, .pagination-next { padding-inline: .75rem; }
+@media (max-width: 640px) {
+  .pagination-content { justify-content:space-between; width:100%; }
+  .pagination-link span { font-size:.8125rem; }
 }

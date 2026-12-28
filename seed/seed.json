@@ -40,7 +40,7 @@
 				},
 				{
 					"slug": "featured_image",
-					"label": "Featured Image",
+					"label": "Background / Masthead Image",
 					"type": "image"
 				},
 				{
@@ -161,7 +161,7 @@
 				},
 				{
 					"slug": "featured_image",
-					"label": "Featured Image",
+					"label": "Background / Masthead Image",
 					"type": "image"
 				},
 				{

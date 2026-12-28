@@ -48,6 +48,8 @@ export default defineConfig({
         ? {
             database: d1({ binding: "DB" }),
             storage: r2({ binding: "MEDIA" }),
+            // Shared D1 schema changes only through the controlled `emdash migrate` CLI.
+            migrations: { runtime: "manual" },
           }
         : {
             database: sqlite({ url: "file:./data.db" }),

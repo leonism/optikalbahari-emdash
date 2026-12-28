@@ -2,6 +2,7 @@
 interface Props {
   title: string;
   description?: string | null;
+  twitterDescription?: string | null;
   canonical: string;
   image?: string | null;
   imageAlt?: string | null;
@@ -12,11 +13,20 @@ interface Props {
   modifiedTime?: string | null;
   author?: string | null;
   twitterCard?: string;
+  twitterSite?: string | null;
+  twitterCreator?: string | null;
+  twitterImage?: string | null;
+  imageWidth?: number | string;
+  imageHeight?: number | string;
+  imageType?: string | null;
 }
 const p = Astro.props;
 const desc = p.description ?? undefined;
+const twDesc = p.twitterDescription ?? desc;
 const img = p.image ?? undefined;
-const card = p.twitterCard ?? (img ? "summary_large_image" : "summary");
+const twImg = p.twitterImage ?? img;
+const card = p.twitterCard ?? "summary_large_image";
+const imageType = p.imageType ?? (img ? "image/jpeg" : undefined);
 ---
 <link rel="canonical" href={p.canonical} />
 <meta property="og:site_name" content={p.siteName} />
@@ -25,13 +35,19 @@ const card = p.twitterCard ?? (img ? "summary_large_image" : "summary");
 {desc && <meta property="og:description" content={desc} />}
 <meta property="og:url" content={p.canonical} />
 {img && <meta property="og:image" content={img} />}
+{img && <meta property="og:image:secure_url" content={img} />}
+{img && imageType && <meta property="og:image:type" content={imageType} />}
+{img && p.imageWidth && <meta property="og:image:width" content={String(p.imageWidth)} />}
+{img && p.imageHeight && <meta property="og:image:height" content={String(p.imageHeight)} />}
 {img && p.imageAlt && <meta property="og:image:alt" content={p.imageAlt} />}
 <meta property="og:locale" content={p.locale ?? "id_ID"} />
 {p.publishedTime && <meta property="article:published_time" content={p.publishedTime} />}
 {p.modifiedTime && <meta property="article:modified_time" content={p.modifiedTime} />}
 {p.author && <meta property="article:author" content={p.author} />}
 <meta name="twitter:card" content={card} />
+{p.twitterSite && <meta name="twitter:site" content={p.twitterSite} />}
+{p.twitterCreator && <meta name="twitter:creator" content={p.twitterCreator} />}
 <meta name="twitter:title" content={p.title} />
-{desc && <meta name="twitter:description" content={desc} />}
-{img && <meta name="twitter:image" content={img} />}
-{img && p.imageAlt && <meta name="twitter:image:alt" content={p.imageAlt} />}
+{twDesc && <meta name="twitter:description" content={twDesc} />}
+{twImg && <meta name="twitter:image" content={twImg} />}
+{twImg && p.imageAlt && <meta name="twitter:image:alt" content={p.imageAlt} />}

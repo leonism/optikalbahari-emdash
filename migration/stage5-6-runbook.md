@@ -20,7 +20,15 @@
 - Cloudflare D1 export status: complete.
 - Export file: f113a341-19e1-4548-9661-8f06141d6199-00000015-00000000-0000514e-bd9d0d932d750a9bc090f9726a1f43b2.sql.
 - Export bookmark: 00000015-00000000-0000514e-bd9d0d932d750a9bc090f9726a1f43b2.
-- Read-only row-count snapshot: ec_pages 2, ec_posts 9, users 2, media 7, taxonomies 18, _emdash_migrations 0, _emdash_migrations_lock 0. The D1 export API reported completion; a separately retained local/off-account copy has not been verified.
+- Read-only row-count snapshot at export time: ec_pages 2, ec_posts 9, users 2, media 7, taxonomies 18, _emdash_migrations 0, _emdash_migrations_lock 0. The D1 export API reported completion; a separately retained local/off-account copy has not been verified.
+
+### Runtime migration discovery
+
+- Early Preview smoke requests ran with EmDash default runtime migration mode `auto` and inserted `001_initial` into `_emdash_migrations` (`2026-12-27T10:24:37.892Z`) plus the `_emdash_migrations_lock` row (`is_locked=0`).
+- Current read-only check confirms `_emdash_migrations` has only `001_initial`; content counts remain `ec_posts` 9, `ec_pages` 2, `media` 7.
+- Remote schema has 88 tables and already includes `media.status`, but lacks local FTS tables and 79 indexes. This leaves the migration state inconsistent.
+- Cloudflare builds now set `migrations: { runtime: "manual" }` in `astro.config.mjs`, so Preview runtime requests do not check or apply migrations and do not write shared D1.
+- Do not hand-edit `_emdash_migrations`. Before Stage 5 writes, obtain explicit shared-D1 authorization, create a fresh D1 export, review the EmDash 1.8.0 migration manifest, and use the supported `emdash migrate` command to reconcile the schema and migration record.
 
 ### Write boundary and blockers
 
