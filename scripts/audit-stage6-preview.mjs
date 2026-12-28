@@ -4,14 +4,15 @@ import path from "node:path";
 import process from "node:process";
 
 const base = process.env.PREVIEW_URL;
-const id = process.env.CF_ACCESS_CLIENT_ID || "";
-const secret = process.env.CF_ACCESS_CLIENT_SECRET || "";
-if (!base) throw new Error("Set PREVIEW_URL.");
+const id = process.env.CF_ACCESS_CLIENT_ID;
+const secret = process.env.CF_ACCESS_CLIENT_SECRET;
+if (!base || !id || !secret) throw new Error("Set PREVIEW_URL, CF_ACCESS_CLIENT_ID and CF_ACCESS_CLIENT_SECRET.");
 
 const root = process.cwd();
 const out = path.resolve("migration/stage6-output");
 const headers = {
-  ...(id && secret ? {"CF-Access-Client-Id": id, "CF-Access-Client-Secret": secret} : {}),
+  "CF-Access-Client-Id": id,
+  "CF-Access-Client-Secret": secret,
   "Accept-Encoding": "br, gzip",
 };
 
@@ -174,8 +175,8 @@ const mappings = parseCsv(mapText);
 const inventory = parseCsv(inventoryText).filter((item) => ["post", "page"].includes(item.type));
 const baseline = JSON.parse(baselineText);
 const baselineByUrl = new Map(baseline.map((item) => [item.url, item]));
-if (inventory.length !== 97 || mappings.length !== 108) {
-  throw new Error("Stage 6 requires all 97 post/page inventory records and 108 URL-map records.");
+if (inventory.length !== 97 || mappings.length !== 109) {
+  throw new Error("Stage 6 requires all 97 post/page inventory records and 109 URL-map records.");
 }
 
 const urlAudit = [];
@@ -208,18 +209,11 @@ for (const mapping of mappings) {
     html = await final.text();
     fields = extract(html);
     for (const match of html.matchAll(/<(?:img|source)\b[^>]*>/gi)) {
-      const tag = match[0];
-      const src = tag.match(/\bsrc=["']([^"']+)["']/i)?.[1];
-      if (src) {
-        try { images.add(new URL(src, base).toString()); } catch {}
-      }
-      const srcset = tag.match(/\bsrcset=["']([^"']+)["']/i)?.[1];
-      if (srcset) {
-        for (const part of srcset.split(",")) {
-          const candidate = part.trim().split(/\s+/)[0];
-          if (!candidate) continue;
-          try { images.add(new URL(candidate, base).toString()); } catch {}
-        }
+      const source = match[0].match(/\b(?:src|srcset)=["']([^"'\s,]+)/i)?.[1];
+      if (source) {
+        try {
+          images.add(new URL(source, base).toString());
+        } catch {}
       }
     }
     for (const match of html.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>/gi)) {
@@ -256,7 +250,7 @@ for (const mapping of mappings) {
     og_description: fields.og_description || "",
     og_description_match: textMatch(fields.og_description, before.og_description) ? "yes" : "no",
     og_image: fields.og_image || "",
-    og_image_match: (!before.og_image ? (fields.og_image ? "yes" : "n/a") : (fields.og_image === before.og_image ? "yes" : "no")),
+    og_image_match: Boolean(fields.og_image) && (!before.og_image || fields.og_image === before.og_image) ? "yes" : "no",
     twitter_card: fields.twitter_card || "",
     twitter_card_match: Boolean(fields.twitter_card) && (!before.twitter_card || fields.twitter_card === before.twitter_card) ? "yes" : "no",
     twitter_title: fields.twitter_title || "",
@@ -264,7 +258,7 @@ for (const mapping of mappings) {
     twitter_description: fields.twitter_description || "",
     twitter_description_present: fields.twitter_description ? "yes" : "no",
     twitter_image: fields.twitter_image || "",
-    twitter_image_present: (!before.og_image && !fields.twitter_image) ? "n/a" : (fields.twitter_image ? "yes" : "no"),
+    twitter_image_present: fields.twitter_image ? "yes" : "no",
     h1: fields.h1 || "",
     jsonld_count: fields.jsonld?.length || 0,
     jsonld_types: (fields.jsonldTypes || []).join(";"),
@@ -344,7 +338,7 @@ const report = {
   endpointChecks: endpoints,
   manualGscReview: "pending: migration/gsc-top-urls.csv is still a placeholder",
   checks: {
-    contentInventoryCoverage: inventory.length === 97 && mappings.length === 108,
+    contentInventoryCoverage: inventory.length === 97 && mappings.length === 109,
     urlCoverage: urlAudit.length === mappings.length,
     allUrlStatuses: urlAudit.every((item) => item.status_pass === "yes"),
     redirectParity: redirectAudit.every((item) => item.match === "yes"),
@@ -352,14 +346,14 @@ const report = {
     metaDescriptions: htmlAudit.every((item) => item.description_match === "yes"),
     canonicals: htmlAudit.every((item) => item.canonical_match === "yes"),
     openGraph: htmlAudit.every(
-      (item) => item.og_title_match === "yes" && item.og_description_match === "yes" && (item.og_image_match === "yes" || item.og_image_match === "n/a"),
+      (item) => item.og_title_match === "yes" && item.og_description_match === "yes" && item.og_image_match === "yes",
     ),
     twitterCards: htmlAudit.every(
       (item) =>
         item.twitter_card_match === "yes" &&
         item.twitter_title_present === "yes" &&
         item.twitter_description_present === "yes" &&
-        (item.twitter_image_present === "yes" || item.twitter_image_present === "n/a"),
+        item.twitter_image_present === "yes",
     ),
     jsonLdParity: htmlAudit.every((item) => item.jsonld_types_match === "yes"),
     noBrokenResources: broken.length === 0,

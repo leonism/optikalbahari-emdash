@@ -18,7 +18,7 @@ const inventory=csvRows(inventoryText),urls=csvRows(urlText),summary=JSON.parse(
 const posts=inventory.filter(x=>x.type==="post").length,pages=inventory.filter(x=>x.type==="page").length;
 assert.equal(posts,30,"Expected 30 source posts in the frozen inventory");
 assert.equal(pages,67,"Expected 67 source pages in the frozen inventory");
-assert.equal(urls.length,108,"Expected 108-row legacy URL map plus one reviewed GSC-observed alias (ads.txt removed; absent in production)");
+assert.equal(urls.length,109,"Expected complete 108-row legacy URL map plus one reviewed GSC-observed alias");
 assert.equal(summary.reviewCount,515,"Expected 515 source review records in the baseline summary");
 assert.match(importer,/--confirm-staging/,"Importer must require explicit staging confirmation");
 assert.match(importer,/workers/,"Importer must reject production/custom-domain targets");
@@ -55,7 +55,7 @@ assert.match(auditor,/sitemapMissing/,"Stage 6 crawler must compare sitemap cove
 assert.match(auditor,/twitterCards/,"Stage 6 crawler must verify Twitter metadata");
 assert.match(auditor,/jsonLdParity/,"Stage 6 crawler must verify structured-data type parity");
 assert.match(auditor,/seo-diff-sample\.csv/,"Stage 6 crawler must generate the post-import SEO comparison artifact");
-assert.match(auditor,/mappings\.length\s*!==\s*108/,"Stage 6 audit must cover all 108 URL mappings");
+assert.match(auditor,/mappings\.length\s*!==\s*109/,"Stage 6 audit must cover all 109 URL mappings");
 assert.match(auditor,/destinationByOldUrl/,"Sitemap parity must compare canonical destinations for the 97 content records");
 assert.match(auditor,/brokenCount/,"Stage 6 crawler must report broken links/images");
 assert.match(auditor,/redirectParity/,"Stage 6 crawler must verify every redirect destination");
