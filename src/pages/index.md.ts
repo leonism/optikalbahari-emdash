@@ -25,7 +25,7 @@ export const GET: APIRoute = async () => {
     "Optikal Bahari menyediakan pemeriksaan mata gratis, kacamata cicilan 0%, serta pilihan frame dan lensa di Kemayoran, Jakarta Pusat.";
 
   const serviceLinks = services
-    .map(([label, href]) => "- [" + label + "](https://www.optikalbahari.com" + href + ")")
+    .map(([label, href]) => "- [" + label + "](" + (import.meta.env.SITE_URL || import.meta.env.EMDASH_SITE_URL || "https://v2.optikalbahari.com").replace(/\/$/, "") + href + ")")
     .join("\n");
 
   const markdown = [
@@ -33,7 +33,7 @@ export const GET: APIRoute = async () => {
     "title: " + JSON.stringify(title),
     "description: " + JSON.stringify(description),
     "lang: id-ID",
-    "url: https://www.optikalbahari.com/",
+    "url: " + (import.meta.env.SITE_URL || import.meta.env.EMDASH_SITE_URL || "https://v2.optikalbahari.com").replace(/\/$/, "") + "/",
     "---",
     "",
     "# " + title,
@@ -50,7 +50,7 @@ export const GET: APIRoute = async () => {
     "Telepon/WhatsApp: +62 819-3223-5445.",
     "Jam operasional: setiap hari, 09.00–21.00 WIB.",
     "",
-    "Website: https://www.optikalbahari.com/",
+    "Website: " + (import.meta.env.SITE_URL || import.meta.env.EMDASH_SITE_URL || "https://v2.optikalbahari.com").replace(/\/$/, "") + "/",
     "",
   ].join("\n");
 

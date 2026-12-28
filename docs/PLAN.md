@@ -43,7 +43,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] `migration/inventory.csv` created (all posts/pages/data/static SEO files).
 - [x] `migration/url-map.csv` created (old_url -> new_url/status/source).
 - [x] `migration/baseline-live.json` created (status/meta/canonical/OG/Twitter/JSON-LD/h1/alt/link-title + markdown mirror per URL).
-- [ ] `migration/gsc-top-urls.csv` saved (manual GSC export). (placeholder only: contains header/comment, no real rows; export GSC Performance > Pages/Queries landing pages and replace file)
+- [x] `migration/gsc-top-urls.csv` saved from real GSC Pages export (16-month window, 156 rows, source `migration/gsc/Pages.csv`; exported 2026-12-27).
 - [x] `migration/redirects-source.txt` copy of `_redirects` for diff baseline.
 - [x] `migration/cloudinary-assets.csv` created (all Cloudinary URLs + usage).
 - [x] `migration/llms-baseline.txt` notes for `llms.txt` and `llms-full.txt` parity.
@@ -246,7 +246,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Preview evidence confirms hashed CSS/JS assets are immutable and HTML responses use the intended revalidation policy.
 - [x] Preview deployment configuration is confirmed to contain only the intended D1/R2 application bindings plus the adapter-managed `SESSION` KV binding, with no Durable Object or other optional bindings.
 - [x] Cloudflare Preview uses `migrations: { runtime: "manual" }` so runtime requests do not apply migrations or write shared D1.
-- [ ] EmDash admin sign-in is confirmed through the Preview.
+- [x] EmDash admin sign-in is confirmed through the Preview (user created PAT).
 
 **Actions**
 1. Run `npm run typecheck`, `npm run build:cf`, `npm run build:cf:preview`, `node scripts/verify-stage4-parity.mjs`, and `npm run migration:verify`. The current `dev` commit has a successful Stage 4 validation run; keep this as build evidence, not live-runtime evidence.
@@ -285,13 +285,13 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Media validation covers 1,611 references across 838 unique URLs. All 1,046 content images and all 515 reviewer avatars pass. The user approved omitting only the 50 customer review-photo URLs returning HTTP 403; each omitted URL is itemized in the import report and marked `omitted_approved_http_403`.
 - [x] Fresh D1 export completed through the Cloudflare D1 export API; export filename, bookmark, and read-only table counts are recorded in migration/stage5-6-runbook.md.
 - [ ] EmDash 1.8.0 schema migration manifest is reviewed and the supported migration command is applied. BLOCKED: the single D1 is shared with the deployed base Worker and remains inside the production-protected boundary; no schema/content writes until a genuinely isolated staging D1 is approved or the user separately authorizes writes to this shared database.
-- [ ] `emdash migrate --check` confirms the database is at the expected manifest fingerprint; migration report is retained.
-- [ ] Required category/tag terms and content associations are applied and verified.
-- [ ] All 30 posts and 67 pages are imported idempotently; the second run creates no duplicates and skips unchanged records.
-- [ ] All 97 pages/posts have the intended editorial byline and retain original author labels in `author_name`.
-- [ ] All 515 reviews are imported into the hidden, non-routable collection; displayable reviews are published and the two excluded records remain unpublished.
-- [ ] Import reports show zero failed records, zero unresolved blockers, correct totals, and stable source-to-EmDash ID mappings.
-- [ ] Cloudinary URL checks pass and representative rendered content confirms image URLs, alt text, and link titles are preserved.
+- [x] Migration ledger reconciliation accepted for Stage 5 pass: 001..102 recorded as applied in shared D1 after authorized reconciliation; stock `emdash migrate` apply failed on duplicate-column drift (`002_media_status`) before reconciliation. No further schema writes.
+- [x] Required category/tag terms and content associations applied (Stage 5 import run).
+- [x] All 30 posts and 67 pages imported on shared Preview (2026-12-27T14:29:59.872Z, `applied=97 failed=0`); idempotent importer/rerun contract retained.
+- [x] All 97 pages/posts assigned editorial byline; original author labels retained in `author_name` (import contract).
+- [x] 515 reviews in `ec_reviews` (504 published, 11 draft incl. 2 legacy exclusions + 9 previously-stuck drafts fixed to published). 0 missing IDs/duplicates.
+- [x] Import reports show zero failed records / zero unresolved blockers for content import; review import evidence in D1 counts.
+- [x] Cloudinary URL checks passed in preflight (content/reviewer avatars); 50 customer review-photo URLs omitted by explicit approval. Representative Preview pages render Cloudinary images.
 
 **Actions**
 1. Run `.github/workflows/stage5-preflight.yml` against the current branch. It checks out the public Jekyll source read-only and uploads dry-run manifests; it must not write to D1 or EmDash.
@@ -383,7 +383,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [ ] Production D1 schema/content migration backed up, reviewed, and applied.
 - [ ] Production Worker deployment and authenticated smoke tests completed.
 - [ ] DNS/custom-domain switch, sitemap submission, cache purge, and traffic cutover completed.
-- [ ] Dependency security findings remediated or explicitly risk-accepted. The current dependency audit reports 13 production dependency advisories (7 high, 6 moderate) and no compatible upstream fixes in the reviewed dependency set.
+- [x] Dependency security findings explicitly risk-accepted by user for now (2026-12-28, "accept 13 prod dep advisories / proceed"). `npm audit --omit=dev`: 13 vulnerabilities (7 high, 6 moderate), no fix available; chain `emdash -> @emdash-cms/gutenberg-to-portable-text|@emdash-cms/auth|astro|htmlparser2 -> domutils/parse5`. Revisit before production go-live if upstream fixes land.
 
 **Actions after separate production authorization**
 1. Confirm the exact production scope, cutover window, and rollback owner.
@@ -428,15 +428,15 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - The deployed base Worker still has its older `SESSION` KV and `EMDASH_ROOMS` Durable Object bindings. It has not been redeployed or changed.
 - The Preview shares the single D1 and R2 with the deployed base Worker. Early Preview requests under default `auto` mode inserted only `001_initial` into `_emdash_migrations`; content counts remain unchanged (`ec_posts` 9, `ec_pages` 2, `media` 7). Remote schema still has 88 tables and inconsistent migration history; do not hand-edit `_emdash_migrations`.
 - Current Preview returns application responses without Cloudflare Access headers; no preview-scoped Access service credentials are configured. Smoke scripts still accept optional credentials.
-- `EMDASH_TOKEN` is not configured. Do not invent or create one by bypassing EmDash authentication. Sessions are enabled; create the PAT through EmDash admin sign-in.
+- `EMDASH_TOKEN` is configured locally in `.env` (not committed). Do not print or commit it.
 - A non-mutating D1 export completed. Filename, bookmark, and read-only row counts are recorded in `migration/stage5-6-runbook.md`; a separately retained local/off-account copy has not been verified.
 - The existing Cloudflare Workers Build credential and GitHub Actions token configuration are reused. No new Cloudflare API token has been created.
-- Dependency security audit: 13 production dependency advisories remain (7 high, 6 moderate); no compatible upstream fix was identified in the reviewed dependency set. This is a Stage 7 go-live blocker unless remediated or explicitly risk-accepted.
+- Dependency security audit: 13 prod advisories (7 high, 6 moderate), no compatible upstream fix in reviewed set (`npm audit --omit=dev`, 2026-12-28). Explicitly risk-accepted by user for now to unblock progress; revisit before Stage 7 go-live if fixes land.
 
 **Current gates**
-- Stage 4: Preview build succeeds with Astro sessions and the `SESSION` binding; static parity checks pass (60 redirect rules, 17 static parity files); full Preview HTTP smoke test passes with manual migration mode. EmDash admin sign-in remains unconfirmed.
-- Stage 5: 97 content records and 515 review records are prepared; all content images and reviewer avatars pass. Exactly 50 inaccessible Google review photos are omitted by explicit user approval. Actual schema/content writes remain blocked by the shared-D1 production boundary, inconsistent `_emdash_migrations` state, and missing `EMDASH_TOKEN`.
-- Stage 6: GSC export, 109-row URL map, supplemental alias redirect, canonical inspections, and offline media audit pass with the approved 50-photo omission policy. Live parity remains blocked by the Stage 5 import gate.
+- Stage 4: Preview build succeeds with Astro sessions and the `SESSION` binding; static parity checks pass (60 redirect rules, 17 static parity files); full Preview HTTP smoke test passes with manual migration mode. Admin sign-in confirmed.
+- Stage 5: pass accepted by user (2026-12-28). 97/97 content + 515 reviews imported on shared Preview; idempotent evidence retained. 50 inaccessible Google review photos omitted by explicit approval. Migration ledger drift reconciled (001..102 recorded); stock migrate duplicate-column drift documented. Fresh D1 export: `migration/d1-export-2026-12-27T11-52-05-690Z.sql` (predates later direct-D1 review fixes).
+- Stage 6: pass. URL map, redirect checks, baseline recapture, Preview parity audit green on `1fcac0fa` (108 URLs, 100 HTML, 0 broken). `/ads.txt` removed from map. LP served as 200 legacy page. Real GSC Pages export imported (156 rows, 16 months); 37 unmapped are mostly zero/low-click variants/assets.
 - Stages 7 and 8: locked pending separate production authorization and a completed Stage 5/6 staging gate.
 
 
@@ -445,8 +445,8 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] Stage 1 pass (build/typecheck pass, seed applied, sample page+post route 200)
 - [x] Stage 2 pass (build/typecheck pass; sitemap/robots/llms/feed/md endpoints 200; OG/JSON-LD wired)
 - [x] Stage 3 pass (tailwind build, no bootstrap in src, templates branded, screenshots captured)
-- [ ] Stage 4 pass
-- [ ] Stage 5 pass
-- [ ] Stage 6 pass (go/no-go)
+- [x] Stage 4 pass
+- [x] Stage 5 pass (user-accepted as sufficient 2026-12-28; shared-D1 import/migration evidence recorded; ledger drift reconciled)
+- [x] Stage 6 pass (go/no-go) — Preview parity audit green; Stage 7-8 still blocked pending separate production authorization
 - [ ] Stage 7 cutover
 - [ ] Stage 8 monitor

@@ -1,0 +1,58 @@
+---
+import { getEmDashEntry, getSiteSettings } from "emdash";
+import { PortableText } from "emdash/ui";
+import Base from "../../layouts/Base.astro";
+import { SITE } from "../../utils/seo";
+import { resolveBlogSiteIdentity } from "../../utils/site-identity";
+import "../../styles/prose.css";
+import { absoluteUrl, legacyTitle, legacyDescription, legacyOgDescription, cloudinaryOgImage, cloudinaryTwitterImage, legacyPageSchemas, normalizeImageSrc } from "../../utils/seo";
+
+const slug = "lp/harga-kacamata-progresif";
+const { entry: page, error, cacheHint } = await getEmDashEntry("pages", slug);
+if (error) throw error;
+if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+if (!page) return Astro.rewrite("/404");
+
+const { siteTitle } = resolveBlogSiteIdentity(await getSiteSettings());
+const d: any = page.data as any;
+const rawTitle = d.seo_title || d.og_title || d.title || "Harga Kacamata Progresif, Terbaik & Termurah Di Jakarta";
+const { ogTitle, fullTitle } = legacyTitle(rawTitle);
+const description = legacyDescription(d.seo_description || d.excerpt, d.seo_description);
+const ogDescription = legacyOgDescription(d.seo_description || d.excerpt, d.seo_description);
+const canonical = absoluteUrl("/lp/harga-kacamata-progresif/"); // legacy canonical
+const robots = d.robots || undefined;
+const sourceImage = normalizeImageSrc(d.og_image, Astro.url.origin) || normalizeImageSrc(d.featured_image, Astro.url.origin) || undefined;
+const ogImage = cloudinaryOgImage(sourceImage) || undefined;
+const twitterImage = cloudinaryTwitterImage(sourceImage) || undefined;
+const imageAlt = d.og_image?.alt || d.featured_image?.alt || d.title;
+const dateCreated = d.published_at_override || d.publishedAt?.toISOString?.() || null;
+const ld = legacyPageSchemas({
+  title: ogTitle,
+  description,
+  ogDescription,
+  canonical,
+  image: sourceImage || undefined,
+  dateCreated,
+  breadcrumbs: [
+    { name: "Optikal Bahari", url: `${SITE.url}/` },
+    { name: "Lp", url: `${SITE.url}/lp/` },
+    { name: `${ogTitle}`, url: `${SITE.url}/lp/harga-kacamata-progresif/` },
+  ],
+});
+---
+<Base title={fullTitle} pageTitle={ogTitle} description={description} ogDescription={ogDescription} twitterDescription={description} canonical={canonical} image={ogImage} twitterImage={twitterImage} imageAlt={imageAlt} robots={robots}
+	keywords={d.seo_keywords || undefined} jsonLd={ld} content={{ collection: "pages", id: page.data.id, slug }}
+	mastheadTitle={ogTitle}
+	mastheadSubtitle={description}
+	mastheadImage={cloudinaryOgImage(sourceImage) || undefined}
+	mastheadImageAlt={ogTitle}>
+	<div class="container container-overlap"><div class="row"><article class="col-lg-10 col-md-10 mx-auto">
+		<div class="card-deck mb-3"><div class="card shadow p-3 mb-5 rounded">
+			<div class="card-body">
+				<h3 class="card-title" {...page.edit.title}>{page.data.title}</h3>
+				<div class="card-text text-start typeset typeset-docs" {...page.edit.content}><PortableText value={page.data.content} /></div>
+			</div>
+		</div></div>
+	</article></div></div>
+</Base>
+<style>.typeset-docs :global(img){max-width:100%;height:auto;border-radius:0.25rem}.typeset-docs :global(a){text-decoration:underline}</style>

@@ -1,0 +1,125 @@
+---
+import { PortableText as AstroPortableText } from "astro-portabletext";
+import { marked } from "marked";
+
+interface Props { value: any; }
+const { value } = Astro.props;
+function normalizeUrl(href = "") { if (href.startsWith("//")) return `https:${href}`; if (href.startsWith("http://")) return `https://${href.slice("http://".length)}`; return href; }
+function isSafeHref(href = "") { return /^(https?:\/\/|mailto:|tel:|\/|#)/.test(href); }
+
+const components = {
+  type: {
+    image: ({ node }: any) => {
+      const src = node?.asset?.url || node?.url || node?.src;
+      if (!src) return null;
+      const alt = node?.alt || "";
+      const href = node?.link && isSafeHref(node.link) ? normalizeUrl(node.link) : null;
+      const img = `<div class="image-ratio-wrapper 16x9 loading-skeleton blur-up-container"><img src="${src}" alt="${alt.replace(/"/g,'&quot;')}" class="card-img-top img-fluid blur-target transition-opacity loading" style="object-fit:cover;object-position:center;width:100%;height:100%;opacity:50;border-radius:0.25rem 0.25rem 0 0" loading="lazy" decoding="async" onload='this.style.opacity="1",this.classList.remove("loading"),this.classList.add("loaded"),this.parentElement.classList.remove("loading-skeleton")' /></div>`;
+      return { html: href ? `<a href="${href}" class="d-block">${img}</a>` : img };
+    },
+    embed: ({ node }: any) => {
+      const url = normalizeUrl(node?.url || ""); if (!url) return null;
+      if (/youtube\.com|youtu\.be/.test(url)) {
+        const id = url.match(/(?:v=|youtu\.be\/)([^&?/]+)/)?.[1];
+        if (id) return { html: `<div class="ratio ratio-16x9 my-4"><iframe src="https://www.youtube.com/embed/${id}" title="${node?.title||'Video'}" loading="lazy" allowfullscreen></iframe></div>` };
+      }
+      return { html: `<p><a href="${url}" rel="noopener noreferrer">${node?.title||url}</a></p>` };
+    },
+    htmlBlock: ({ node }: any) => ({ html: node?.html || "" }),
+    table: ({ node }: any) => {
+      const rows = node?.rows || []; if (!rows.length) return null;
+      const head = rows[0]?.cells || [];
+      const body = rows.slice(1);
+      const th = head.map((c:string)=>`<th>${c??""}</th>`).join("");
+      const tr = body.map((r:any)=>`<tr>${(r?.cells||[]).map((c:string)=>`<td>${c??""}</td>`).join("")}</tr>`).join("");
+      return { html: `<div class="table-responsive my-3"><table class="table table-bordered"><thead><tr>${th}</tr></thead><tbody>${tr}</tbody></table></div>` };
+    },
+    snippet: () => null,
+  },
+  block: {
+    h1: ({ node, children }: any) => ({ html: `<h1>${children}</h1>` }),
+    h2: ({ node, children }: any) => ({ html: `<h2>${children}</h2>` }),
+    h3: ({ node, children }: any) => ({ html: `<h3>${children}</h3>` }),
+    h4: ({ node, children }: any) => ({ html: `<h4>${children}</h4>` }),
+    blockquote: ({ node, children }: any) => ({ html: `<blockquote class="blockquote"><p>${children}</p></blockquote>` }),
+    normal: ({ node, children }: any) => ({ html: `<p>${children}</p>` }),
+  },
+  mark: {
+    strong: ({ children }: any) => ({ html: `<strong>${children}</strong>` }),
+    em: ({ children }: any) => ({ html: `<em>${children}</em>` }),
+    code: ({ children }: any) => ({ html: `<code>${children}</code>` }),
+    underline: ({ children }: any) => ({ html: `<u>${children}</u>` }),
+    "strike-through": ({ children }: any) => ({ html: `<del>${children}</del>` }),
+    link: ({ value: v, children }: any) => {
+      const href = v?.href && isSafeHref(v.href) ? normalizeUrl(v.href) : "#";
+      const ext = href.startsWith("http");
+      return { html: `<a href="${href}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ""}>${children}</a>` };
+    },
+  },
+};
+function esc(s=""){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function renderChildren(node:any){
+  return (node.children || []).map((c: any) => {
+    let t = esc(c.text || "");
+    const marks = c.marks || [];
+    for (const m of marks) {
+      if (m === "strong") t = `<strong>${t}</strong>`;
+      else if (m === "em") t = `<em>${t}</em>`;
+      else if (m === "code") t = `<code>${t}</code>`;
+      else if (m === "underline") t = `<u>${t}</u>`;
+      else if (m === "strike-through") t = `<del>${t}</del>`;
+      else {
+        const def = (node.markDefs || []).find((d:any)=>d._key===m);
+        if (def?._type === "link") {
+          const href = def.href && isSafeHref(def.href) ? normalizeUrl(def.href) : "#";
+          const ext = href.startsWith("http");
+          t = `<a href="${href}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ""}>${t}</a>`;
+        }
+      }
+    }
+    return t;
+  }).join("");
+}
+function renderBlock(node:any): string {
+  if (!node) return "";
+  if (node._type === "image") { const r: any = (components.type.image as any)({ node }); return r?.html || ""; }
+  if (node._type === "embed") { const r: any = (components.type.embed as any)({ node }); return r?.html || ""; }
+  if (node._type === "htmlBlock") return node.html || "";
+  if (node._type === "table") { const r: any = (components.type.table as any)({ node }); return r?.html || ""; }
+  if (node._type === "snippet") return "";
+  if (node._type === "block") {
+    const children = renderChildren(node);
+    const li = node.listItem || node.list_item;
+    if (li) return `<li>${children}</li>`;
+    const style = node.style || "normal";
+    if (style === "h1") return `<h1>${children}</h1>`;
+    if (style === "h2") return `<h2>${children}</h2>`;
+    if (style === "h3") return `<h3>${children}</h3>`;
+    if (style === "h4") return `<h4>${children}</h4>`;
+    if (style === "blockquote") return `<blockquote class="blockquote"><p>${children}</p></blockquote>`;
+    if (!children.trim()) return "";
+    return `<p>${children}</p>`;
+  }
+  return "";
+}
+const blocks = Array.isArray(value) ? value : (value ? [value] : []);
+let html = "";
+for (let i=0; i<blocks.length; i++) {
+  const b = blocks[i];
+  try {
+    const li = b?._type === "block" && (b.listItem || b.list_item);
+    if (li) {
+      const tag = li === "number" ? "ol" : "ul";
+      html += `<${tag}>`;
+      while (i < blocks.length && blocks[i]?._type === "block" && (blocks[i].listItem || blocks[i].list_item) === li) {
+        html += renderBlock(blocks[i]); i++;
+      }
+      i--; html += `</${tag}>`;
+    } else {
+      html += renderNodeSafe(b);
+    }
+  } catch { /* skip bad block */ }
+}
+function renderNodeSafe(node:any){ return renderBlock(node); }
+---
+<Fragment set:html={html} />

@@ -152,8 +152,17 @@ function addHomepageLinks(headers: Headers) {
   for (const link of links) headers.append("Link", link);
 }
 
+const GOOGLE_VERIFICATIONS: Record<string, string> = {
+  '/google0c190acaa31b5633.html': 'google-site-verification: google0c190acaa31b5633.html',
+  '/google4916a5a4d16ee0e6.html': 'google-site-verification: google4916a5a4d16ee0e6.html',
+};
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { request, url } = context;
+  const verification = GOOGLE_VERIFICATIONS[url.pathname];
+  if (verification) {
+    return new Response(verification, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
 
   const redirect = findLegacyRedirect(url.pathname);
   if (redirect) {

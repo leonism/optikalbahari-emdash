@@ -66,6 +66,7 @@
 /toko-kacamata-terdekat                  /kenapa-optikal-bahari/                   301
 /optik-kacamata-terdekat                 /kenapa-optikal-bahari/                   301
 
+
 # --- 3. FIX BROKEN JEKYLL PATHS (WILDCARD) ---
 # Aturan ini ditaruh di bawah karena menggunakan wildcard/patterns
 

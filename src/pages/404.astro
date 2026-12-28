@@ -1,15 +1,26 @@
 ---
 import Base from "../layouts/Base.astro";
+import { absoluteUrl, legacyTitle, legacyNotFoundSchemas } from "../utils/seo";
+
+const is404Html = Astro.url.pathname === "/404.html";
+if (is404Html) Astro.response.status = 200;
+
+const rawTitle = "404 -- Halaman yang anda cari tidak ditemukan.";
+const { ogTitle, fullTitle } = legacyTitle(rawTitle);
+const description = "Pencarian anda terhenti disini, balik lagi ke halaman utama di Optikal Bahari";
+const canonical = absoluteUrl("/404.html");
+const ld = legacyNotFoundSchemas({ title: ogTitle, description, canonical });
 ---
-<Base title="Halaman Tidak Ditemukan" description="Halaman yang Anda cari tidak ditemukan." robots="noindex, follow">
-	<section class="band section"><div class="frame" style="padding-block:6rem 4rem;max-width:42rem;">
-		<p class="eyebrow">404</p>
-		<h1 class="intro__title">Halaman tidak ditemukan</h1>
-		<p class="intro__lead">Link mungkin sudah berubah. Coba kembali ke beranda atau lihat layanan utama.</p>
-		<div style="display:flex;gap:1rem;flex-wrap:wrap;margin-top:2rem;">
-			<a class="btn" href="/">Beranda</a>
-			<a class="btn btn--ghost" href="/periksa-mata-gratis/">Periksa Mata Gratis</a>
-			<a class="btn btn--ghost" href="/kontak/">Kontak</a>
-		</div>
-	</div></section>
+<Base title={fullTitle} pageTitle={ogTitle} description={description} ogDescription={description} twitterDescription={description} canonical={canonical} image={null} imageAlt="" jsonLd={ld}
+  mastheadTitle="404" mastheadSubtitle="Pencarian anda terhenti disini, balik lagi ke halaman utama di Optikal Bahari">
+  <div class="container container-overlap"><div class="row"><div class="col-lg-10 col-md-10 mx-auto">
+    <div class="card shadow p-4 mb-5 rounded"><div class="card-body text-center">
+      <p class="card-text">Halaman tidak ditemukan.</p>
+      <div class="d-flex justify-content-center gap-3 flex-wrap mt-3">
+        <a class="btn btn-primary rounded-pill text-white m-1" href="/">Beranda</a>
+        <a class="btn btn-primary rounded-pill text-white m-1" href="/periksa-mata-gratis/">Periksa Mata Gratis</a>
+        <a class="btn btn-primary rounded-pill text-white m-1" href="/kontak/">Kontak</a>
+      </div>
+    </div></div>
+  </div></div></div>
 </Base>

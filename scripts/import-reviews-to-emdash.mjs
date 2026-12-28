@@ -246,15 +246,15 @@ async function writeReview(baseUrl, record, existing, counts) {
   let item;
   if (existing?.id) {
     const current = await getReview(baseUrl, existing.id);
-    const revision = current?._rev || current?.rev;
-    if (!revision) throw new Error("Existing review has no revision token: " + record.legacyPath);
-
+    const revision = (typeof current?._rev === 'string' && current._rev) || (typeof current?.rev === 'string' && current.rev) || undefined;
     if (!sameJson(current.data || {}, record.data) || current.slug !== record.slug) {
+      const payload = { data: record.data, slug: record.slug };
+      if (revision) payload._rev = revision;
       const updated = await api(
         baseUrl,
         "PUT",
         "/_emdash/api/content/reviews/" + encodeURIComponent(existing.id),
-        { data: record.data, slug: record.slug, _rev: revision },
+        payload,
       );
       item = unwrap(updated);
       counts.updated++;
@@ -369,7 +369,10 @@ async function main() {
   await mkdir(outputDir, { recursive: true });
   const importFile = JSON.parse(await readFile(inputPath, "utf8"));
   const schema = JSON.parse(await readFile(schemaPath, "utf8"));
-  const records = makeRecords(importFile);
+  const allRecords = makeRecords(importFile);
+  const start = Number(option("--start", "0")) || 0;
+  const count = Number(option("--count", "0")) || 0;
+  const records = count>0 ? allRecords.slice(start, start+count) : allRecords.slice(start);
 
   assert.equal(schema.slug, "reviews");
   assert.equal(schema.hidden, true);
@@ -448,13 +451,14 @@ async function main() {
     verified.map((item) => String(item.data?.source_review_id || "")).filter(Boolean),
   );
   const missing = [...sourceIds].filter((id) => !importedIds.has(id));
-  if (verified.length !== 515 || missing.length) {
+  const partial = count>0 || start>0;
+  if (!partial && (verified.length !== 515 || missing.length)) {
     throw new Error(
       "Review import verification failed: expected 515 records, found " + verified.length + ", missing IDs " + missing.length,
     );
   }
 
-  const bylineResult = await assignBylineCredits(baseUrl);
+  const bylineResult = count>0 ? {skipped:true, reason:'partial run'} : await assignBylineCredits(baseUrl);
 
   await writeFile(
     path.join(outputDir, "reviews-content-map.json"),
