@@ -1,0 +1,58 @@
+---
+import IconArrowCircle from "@/components/shared/IconArrowCircle.astro";
+
+const posts = [
+  {
+    colClass: "col-12 col-md-12 col-lg-4 mb-5",
+    href: "/gaya-kacamata-thug-life/",
+    title: "Gaya Kacamata Thug Life Buat Penampilan Makin K...",
+    alt: "Gaya Kacamata Thug Life Buat Penampilan Makin Keren",
+    img: "v1/posts/051",
+    desc: "Tampil swag atau keren dengan kacamata thug life sangat mungkin Kamu rasakan, bukan hanya melihat meme di berbagai me....",
+    date: "Posted by Optikal Bahari on July 30, 2020",
+    mins: "19",
+  },
+  {
+    colClass: "col-12 col-md-6 col-lg-4 mb-5",
+    href: "/kacamata-k-ion-nano/",
+    title: "Inovasi Kacamata K Ion Nano Untuk Anda",
+    alt: "Inovasi Kacamata K Ion Nano Untuk Anda",
+    img: "v1/posts/kacamata-k-ion/kacamata-k-ion-00",
+    desc: "Inovasi kacamata k ion saat ini dipercaya mampu membantu penglihatan mata dan dapat membuat mata lebih sehat melalui ....",
+    date: "Posted by Optikal Bahari on July 27, 2020",
+    mins: "18",
+  },
+  {
+    colClass: "col-12 col-md-6 col-lg-4 mb-5",
+    href: "/kacamata-minus-trendy-kekinian/",
+    title: "Memilih Kacamata Minus, Agar Tampil Trendy & Ke...",
+    alt: "Memilih Kacamata Minus, Agar Tampil Trendy & Kekinian",
+    img: "v1/posts/eyewear-trend-awards/eyewear-trend-awards-13",
+    desc: "Temukan kacamata minus trendy & kekinian di Optikal Bahari. Ragam pilihan untuk penampilan stylishmu. Jelajahi koleks....",
+    date: "Posted by Optikal Bahari on July 27, 2020",
+    mins: "18",
+  },
+];
+---
+<section id="posts-category-trend">
+  <div class="card-deck mb-3">
+    <div class="row">
+      {posts.map((p) => (
+        <div class={p.colClass}>
+          <div class="card shadow p-0 rounded hover-zoomin loading-skeleton">
+            <a href={p.href} title={p.alt} role="button">
+              <div class="image-ratio-wrapper 16x9 loading-skeleton blur-up-container" style={`background-image:url('https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_blur:1000,f_avif,q_auto:low,w_50/${p.img}?_a=BACJ3SGT');background-size:cover;background-position:center`}>
+                <img src={`https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_sharpen:60,f_avif,h_225,q_auto:eco,w_400/${p.img}?_a=BACJ3SGT`} alt={p.alt} class="card-img-top blur-target transition-opacity loading" style="object-fit:cover;object-position:center;width:100%;height:100%;opacity:50" loading="lazy" decoding="async" width="200" height="120" onload='this.style.opacity="1",this.classList.remove("loading"),this.classList.add("loaded"),this.parentElement.classList.remove("loading-skeleton")' />
+              </div>
+            </a>
+            <div class="card-body">
+              <h3 class="card-title">{p.title}</h3>
+              <p class="card-text">{p.desc} <a class="btn btn-primary rounded-pill text-white mt-3 align-text-bottom text-decoration-none" href={p.href} title={p.alt}><IconArrowCircle /> Lebih Lanjut</a></p>
+            </div>
+            <div class="card-footer"><small class="text-muted">{p.date} · <span class="reading-time" title="Estimated read time">{p.mins} mins read</span></small></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

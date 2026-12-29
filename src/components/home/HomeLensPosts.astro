@@ -1,0 +1,58 @@
+---
+import IconArrowCircle from "@/components/shared/IconArrowCircle.astro";
+
+const posts = [
+  {
+    colClass: "col-12 col-md-12 col-lg-4 mb-5",
+    href: "/kacamata-anti-radiasi-matahari-gadget/",
+    title: "Kacamata Anti Radiasi Lindungi Dari Matahari",
+    alt: "Kacamata Anti Radiasi Lindungi Dari Matahari",
+    img: "v1/posts/kacamata-anti-radiasi/kacamata-anti-radiasi-12",
+    desc: "Dengan desain yang trendi dan bahan berkualitas tinggi, kacamata ini menawarkan kombinasi sempurna antara perlindunga....",
+    date: "Posted by Optikal Bahari on May 27, 2020",
+    mins: "27",
+  },
+  {
+    colClass: "col-12 col-md-6 col-lg-4 mb-5",
+    href: "/kacamata-lensa-photochromic-optikal-bahari/",
+    title: "Kacamata & Lensa Photocromic Terbaik",
+    alt: "Kacamata & Lensa Photocromic Terbaik",
+    img: "v1/posts/beach-retro-girls/beach-retro-girls-037",
+    desc: "Jelajahi koleksi kacamata & lensa photochromic eksklusif terbaru di Optikal Bahari. Temukan gaya unik Anda dengan ken....",
+    date: "Posted by Optikal Bahari on February 09, 2020",
+    mins: "39",
+  },
+  {
+    colClass: "col-12 col-md-6 col-lg-4 mb-5",
+    href: "/anti-lensa-blue-ray-optik-bahari/",
+    title: "Kacamata Anti Blue-ray UV Protection Glasses",
+    alt: "Kacamata Anti Blue-ray UV Protection Glasses",
+    img: "v1/posts/kacamata-anti-radiasi/kacamata-anti-radiasi-13",
+    desc: "Kacamata anti radiasi Blue Ray kami diformulasikan secara khusus untuk menghadang paparan sinar biru berbahaya dari l....",
+    date: "Posted by Optikal Bahari on February 09, 2020",
+    mins: "21",
+  },
+];
+---
+<section id="posts-category-lensa">
+  <div class="card-deck mb-3">
+    <div class="row">
+      {posts.map((p) => (
+        <div class={p.colClass}>
+          <div class="card shadow p-0 rounded hover-zoomin loading-skeleton">
+            <a href={p.href} title={p.alt} role="button">
+              <div class="image-ratio-wrapper 16x9 loading-skeleton blur-up-container" style={`background-image:url('https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_blur:1000,f_avif,q_auto:low,w_50/${p.img}?_a=BACJ3SGT');background-size:cover;background-position:center`}>
+                <img src={`https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_sharpen:60,f_avif,h_225,q_auto:eco,w_400/${p.img}?_a=BACJ3SGT`} alt={p.alt} class="card-img-top blur-target transition-opacity loading" style="object-fit:cover;object-position:center;width:100%;height:100%;opacity:50" loading="lazy" decoding="async" width="200" height="120" onload='this.style.opacity="1",this.classList.remove("loading"),this.classList.add("loaded"),this.parentElement.classList.remove("loading-skeleton")' />
+              </div>
+            </a>
+            <div class="card-body">
+              <h3 class="card-title">{p.title}</h3>
+              <p class="card-text">{p.desc} <a class="btn btn-primary rounded-pill text-white mt-3 align-text-bottom text-decoration-none" href={p.href} title={p.alt}><IconArrowCircle /> Lebih Lanjut</a></p>
+            </div>
+            <div class="card-footer"><small class="text-muted">{p.date} · <span class="reading-time" title="Estimated read time">{p.mins} mins read</span></small></div>
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
