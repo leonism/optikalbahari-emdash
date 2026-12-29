@@ -5,6 +5,7 @@ import Base from "@/layouts/Base.astro";
 import { SITE, absoluteUrl, cloudinaryOgImage } from "@/utils/seo";
 import { resolveBlogSiteIdentity } from "@/utils/site-identity";
 import { buildPageSeo } from "@/utils/seo/page-seo";
+import "../../styles/prose.css";
 
 const slug = "lp/harga-kacamata-progresif";
 const { entry: page, error, cacheHint } = await getEmDashEntry("pages", slug);
