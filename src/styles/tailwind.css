@@ -8,40 +8,48 @@
   --font-geist: 'Geist Variable', sans-serif;
   --font-inter: 'Inter Variable', sans-serif;
   --font-jetbrains-mono: 'JetBrains Mono Variable', monospace;
+  --font-geist-mono: var(--font-jetbrains-mono);
 }
 
 .typeset-docs {
-  --typeset-font-body: var(--font-geist);
+  --typeset-font-body: var(--font-inter);
   --typeset-font-heading: var(--font-inter);
-  --typeset-font-mono: var(--font-jetbrains-mono);
-  --typeset-size: 18px;
-  --typeset-leading: 1.6;
-  --typeset-flow: 1em;
+  --typeset-font-mono: var(--font-geist-mono);
+  --typeset-size: 16px;
+  --typeset-leading: 1.75;
+  --typeset-flow: 1.25em;
 }
 
-/* shadcn skeleton (replaces shimmer) */
+/* shadcn skeleton (replaces shimmer) - natural: only media/container surfaces pulse */
 @keyframes skeleton-pulse {
-  50% { opacity: 0.5; }
+  0%,100% { opacity: 1; }
+  50% { opacity: .45; }
 }
 .skeleton {
-  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  background-color: color-mix(in oklab, currentColor 12%, transparent);
+  animation: skeleton-pulse 1.8s ease-in-out infinite;
+  background-color: color-mix(in oklab, currentColor 10%, transparent);
   border-radius: 0.625rem;
 }
-.loading-skeleton,
-.loading-skeleton .card-text,
-.loading-skeleton .card-title,
-.loading-skeleton .btn,
-.loading-skeleton .badge,
-.loading-skeleton h3,
-.loading-skeleton h4,
-.loading-skeleton h5,
-.loading-skeleton p,
-.loading-skeleton a,
-.loading-skeleton li {
-  animation: skeleton-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite !important;
-  background-image: none !important;
+/* image/media skeleton only; do not turn text into solid blocks */
+.image-ratio-wrapper.loading-skeleton,
+.blur-up-container.loading-skeleton,
+.card.loading-skeleton .image-ratio-wrapper,
+.loading-skeleton .skeleton-block {
+  background: linear-gradient(90deg, color-mix(in oklab,currentColor 7%,transparent) 25%, color-mix(in oklab,currentColor 14%,transparent) 37%, color-mix(in oklab,currentColor 7%,transparent) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
 }
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+/* keep content readable while image loads */
+.card.loading-skeleton .card-title,
+.card.loading-skeleton .card-text,
+.card.loading-skeleton .btn,
+.card.loading-skeleton h3,
+.card.loading-skeleton p,
+.card.loading-skeleton a { animation: none !important; background-image: none !important; }
 
 /* shadcn-style pagination */
 .pagination-root { display:flex; width:100%; justify-content:center; margin: 1.5rem 0 2.5rem; }
@@ -60,4 +68,12 @@
 @media (max-width: 640px) {
   .pagination-content { justify-content:space-between; width:100%; }
   .pagination-link span { font-size:.8125rem; }
+}
+
+/* card excerpt clamp (4 lines) */
+.card .card-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }

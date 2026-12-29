@@ -120,6 +120,10 @@ const nav = [
 <JsonLd data={jsonLd} />
 <link rel="alternate" type="application/rss+xml" title={`${siteTitle} RSS Feed`} href="/rss.xml" />
 <slot name="head" />
+<style is:global>
+/* post card excerpt: 4 lines */
+.card .card-text{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+</style>
 </head>
 <body>
 <EmDashBodyStart page={pageCtx} />
