@@ -1,6 +1,6 @@
 ---
 import { getTaxonomyTermsWithCacheHint } from "emdash";
-import Base from "../../layouts/Base.astro";
+import Base from "@/layouts/Base.astro";
 
 const termsResult = await getTaxonomyTermsWithCacheHint("category", { includeCounts: true });
 if (Astro.cache?.enabled) Astro.cache.set(termsResult.cacheHint);

@@ -1,0 +1,13 @@
+source,target,notes
+title,title,Required title
+subtitle,subtitle,Editorial subtitle
+description,excerpt;seo_description;og_description,Source description preserved
+keywords,seo_keywords,Comma-separated source keywords
+background,featured_image;og_image,External Cloudinary image object with alt
+permalink,legacy_path,Original path
+lang,lang,Source locale
+author,author_name,Source byline
+date,published_at_override,Original publication date
+comments,comments_enabled,Source comments flag
+body image alt,Portable Text image alt,Preserved in Markdown image syntax
+anchor title,Portable Text link annotation title,Preserved in Markdown link title syntax

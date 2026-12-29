@@ -1,9 +1,9 @@
 ---
 import { getEmDashCollection } from "emdash";
-import Base from "../../layouts/Base.astro";
-import PromoRow1 from "../../components/PromoRow1.astro";
-import PromoRow2 from "../../components/PromoRow2.astro";
-import PromoRow3 from "../../components/PromoRow3.astro";
+import Base from "@/layouts/Base.astro";
+import PromoRow1 from "@/components/PromoRow1.astro";
+import PromoRow2 from "@/components/PromoRow2.astro";
+import PromoRow3 from "@/components/PromoRow3.astro";
 
 const limit = 20;
 const { entries: all, cacheHint } = await getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: 200 });

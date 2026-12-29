@@ -1,0 +1,232 @@
+{
+  "generatedAt": "2026-12-27T16:18:06.381Z",
+  "mode": "apply",
+  "sourceCount": 515,
+  "plannedCount": 25,
+  "excludedFromDisplay": 0,
+  "photoReferences": 25,
+  "collection": "reviews",
+  "targetUrl": "https://0a2585ca-optikalbahari-emdash.gerryleonugroho.workers.dev",
+  "records": [
+    {
+      "sourceIndex": 175,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSUQyZ0pHbGx3RRAB",
+      "slug": "google-review-176-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSUQyZ0pHbGx3RRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 176,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSUMyaHZHRV9RRRAB",
+      "slug": "google-review-177-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSUMyaHZHRV9RRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 177,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSUMyaExTdXB3RRAB",
+      "slug": "google-review-178-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSUMyaExTdXB3RRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 178,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSUMyaE5ETmtBRRAB",
+      "slug": "google-review-179-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSUMyaE5ETmtBRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 179,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURXcTYtdnp3RRAB",
+      "slug": "google-review-180-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURXcTYtdnp3RRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 180,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSUNXcnBMU29BRRAB",
+      "slug": "google-review-181-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSUNXcnBMU29BRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 181,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSUNXdUt6SnJBRRAB",
+      "slug": "google-review-182-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSUNXdUt6SnJBRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 182,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSUNXMkt1NGt3RRAB",
+      "slug": "google-review-183-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSUNXMkt1NGt3RRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 183,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURtMjRfVjBBRRAB",
+      "slug": "google-review-184-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURtMjRfVjBBRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 184,
+      "sourceId": "ChZDSUhNMG9nS0VJQ0FnSURtZy1PbER3EAE",
+      "slug": "google-review-185-chzdsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChZDSUhNMG9nS0VJQ0FnSURtZy1PbER3EAE",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 185,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURtblpXU3RBRRAB",
+      "slug": "google-review-186-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURtblpXU3RBRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 186,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURtblpYS3VBRRAB",
+      "slug": "google-review-187-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURtblpYS3VBRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 187,
+      "sourceId": "ChZDSUhNMG9nS0VJQ0FnSURtbGNHWGVBEAE",
+      "slug": "google-review-188-chzdsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChZDSUhNMG9nS0VJQ0FnSURtbGNHWGVBEAE",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 188,
+      "sourceId": "ChZDSUhNMG9nS0VJQ0FnSURtNWFuclNnEAE",
+      "slug": "google-review-189-chzdsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChZDSUhNMG9nS0VJQ0FnSURtNWFuclNnEAE",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 189,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURtanJtX3R3RRAB",
+      "slug": "google-review-190-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURtanJtX3R3RRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 190,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURtOXRXZDF3RRAB",
+      "slug": "google-review-191-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURtOXRXZDF3RRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 191,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURtbHRmQzlRRRAB",
+      "slug": "google-review-192-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURtbHRmQzlRRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 192,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURtbXJHcW13RRAB",
+      "slug": "google-review-193-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURtbXJHcW13RRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 193,
+      "sourceId": "ChZDSUhNMG9nS0VJQ0FnSURtbXBqMGNBEAE",
+      "slug": "google-review-194-chzdsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChZDSUhNMG9nS0VJQ0FnSURtbXBqMGNBEAE",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 194,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURtNHNDbjdnRRAB",
+      "slug": "google-review-195-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURtNHNDbjdnRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 195,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURtcUpUeHJ3RRAB",
+      "slug": "google-review-196-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURtcUpUeHJ3RRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 196,
+      "sourceId": "ChZDSUhNMG9nS0VJQ0FnSURtMFBxX1BBEAE",
+      "slug": "google-review-197-chzdsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChZDSUhNMG9nS0VJQ0FnSURtMFBxX1BBEAE",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 197,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSURtMFBpT2xRRRAB",
+      "slug": "google-review-198-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSURtMFBpT2xRRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 198,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSUNtNV92a2dnRRAB",
+      "slug": "google-review-199-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSUNtNV92a2dnRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    },
+    {
+      "sourceIndex": 199,
+      "sourceId": "ChdDSUhNMG9nS0VJQ0FnSUNteC1HNjFnRRAB",
+      "slug": "google-review-200-chddsuhnmg9ns0vjq0fn",
+      "legacyPath": "/_reviews/ChdDSUhNMG9nS0VJQ0FnSUNteC1HNjFnRRAB",
+      "excludedFromDisplay": false,
+      "photoCount": 1
+    }
+  ],
+  "schema": {
+    "collection": "reviews",
+    "fieldCount": 19
+  },
+  "existingBeforeImport": 317,
+  "created": 0,
+  "updated": 25,
+  "skipped": 0,
+  "published": 0,
+  "unpublished": 0,
+  "excluded": 0,
+  "imported": 317,
+  "missingIds": 0,
+  "bylines": {
+    "skipped": true,
+    "reason": "partial run"
+  },
+  "contentMapFile": "reviews-content-map.json",
+  "failed": 0,
+  "status": "verified"
+}

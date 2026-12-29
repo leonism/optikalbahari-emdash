@@ -1,7 +1,7 @@
 import { defineMiddleware } from "astro:middleware";
 import { env } from "cloudflare:workers";
 import { decodeSlug, getEmDashEntry } from "emdash";
-import legacyRedirects from "../migration/redirects-source.txt?raw";
+import legacyRedirects from "@migration/redirects-source.txt?raw";
 
 type RedirectRule = {
   source: string;

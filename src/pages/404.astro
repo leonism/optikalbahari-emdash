@@ -1,6 +1,6 @@
 ---
-import Base from "../layouts/Base.astro";
-import { absoluteUrl, legacyTitle, legacyNotFoundSchemas } from "../utils/seo";
+import Base from "@/layouts/Base.astro";
+import { absoluteUrl, legacyTitle, legacyNotFoundSchemas } from "@/utils/seo";
 
 const is404Html = Astro.url.pathname === "/404.html";
 if (is404Html) Astro.response.status = 200;

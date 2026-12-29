@@ -1,11 +1,11 @@
 ---
 import { getEmDashEntry, getSiteSettings } from "emdash";
 import { PortableText } from "emdash/ui";
-import Base from "../../layouts/Base.astro";
-import { SITE } from "../../utils/seo";
-import { resolveBlogSiteIdentity } from "../../utils/site-identity";
+import Base from "@/layouts/Base.astro";
+import { SITE } from "@/utils/seo";
+import { resolveBlogSiteIdentity } from "@/utils/site-identity";
 import "../../styles/prose.css";
-import { absoluteUrl, legacyTitle, legacyDescription, legacyOgDescription, cloudinaryOgImage, cloudinaryTwitterImage, legacyPageSchemas, normalizeImageSrc } from "../../utils/seo";
+import { absoluteUrl, legacyTitle, legacyDescription, legacyOgDescription, cloudinaryOgImage, cloudinaryTwitterImage, legacyPageSchemas, normalizeImageSrc } from "@/utils/seo";
 
 const slug = "lp/harga-kacamata-progresif";
 const { entry: page, error, cacheHint } = await getEmDashEntry("pages", slug);

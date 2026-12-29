@@ -1,0 +1,950 @@
+{
+  "generatedAt": "2026-12-27T13:31:55.884Z",
+  "mode": "apply",
+  "sourceRoot": "/tmp/optikalbahari",
+  "inventoryCount": 97,
+  "prepared": 97,
+  "posts": 30,
+  "pages": 67,
+  "reviews": 515,
+  "reviewsExcludedFromDisplay": 2,
+  "created": 16,
+  "updated": 81,
+  "skipped": 0,
+  "failed": 0,
+  "blocked": 0,
+  "brokenImages": 0,
+  "imageReferencesChecked": 1611,
+  "uniqueImageUrls": 838,
+  "reviewMediaReferencesChecked": 565,
+  "omittedReviewPhotoCount": 50,
+  "omittedReviewPhotoUrls": [
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn2KzMaI2iLRaBro86qVqv8hGIZvP0Q8Dfmb9Mk34rG93ln-wdG2yKHUga0zpBv7NR04xJSnZ5agH1pkdmwtzd50nDbvDwISTjnsgTxlamglhk3OxsA2f7LmBbrWqw-oxT8af4HINslg3Jo=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn19VDXYKz570TNSdE9BszrI-PA5o2TCaEOTf7w7od8qUZassM3G-Dh1_laL4ChBQikKbTGLUDPAmGCk9h_n2SkXqE1DfcBWMSqfTXdI3TYrXqcIB0oRMxp-uywdlf_6pA87rX9d=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn1cH6ibwKY43l6sSws9lESDXb1RWBs3iXrSxXSkmnL2E1gCzLELAgYiVWu3piB9_NuBCDZ2heoyv0gHS18J4LxI__8EhZz2WAhYpE8_JBKf_vkNuuRLqcy39dmJlQgUv_E1nblX5w=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3ieyMKp2pHArgq5CaCRTmzVo_7LDH8kuC_jp3EtR3Eb2jaS5dJvw4XI3WSyN1_YITRm5VsWwlTowJ2sbD1o9OHPv3tFcMERNsKhzCvfEdXAk2aO_r0BdVyT_gEuR_KMfpCUi1n=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn2ROT1-LCdUJAwDYHBOKh6XOk1H61HE_G3ew-tZxwWkoGijJsm79g4M2tDIUhyz18ixELRU07mxGP7opJBkTP_-IKHLF34gLH0bN-Joj76zx6yL0fLeBmMaRP_PtfmzmHGzD0Tb8Nh4-z3A=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn2VBPy-C5ULH9RuC2hi2vZV1zo4G80PP5b8DzfqRBYxLqM8WNzxEhDYeFprS2DBZhGc70EejpdkO1dZr1OuNLDgfCK3q-ZCMo7sGPMwK3MZRGwJTqE5YMYKddHzenBiNwEz82s=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn20v9hyzC0soGS7yIbozSPv7mJBus9xYUCwP4z70Cu3ImEKHZsTzI_5td5l_zcvb-3QS9cfYlwYvkT0c0JMXNnVC_mt2P7jCawp1RUThJ-P6wv0kwKzgKUqOxfuUdUj3Ojx30N2Qw=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn2UrTSM9gjFQxTSK6uW80KKLq79HYd8kaq_VzcE1fwqRJxN3ixsn31c1p4-YYvovs-0mPb1DAQq_LATXoTr4YMoKWOVee-yGbzKGNyQEP3CmkYKQ7UMR8JZ9DGsSaUE0wjRamEu=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn0YHNvFVANYFmyeMw560Pegdkqbf1i73t1lm3C_NyhehTa9ra9bxMLCR7EU8oyKFnW7F3Yfq63QeKD2BOZWtzegCHFhmeR_EQhrQnxWyRI75CaXcFVZ7ZCwkd6kgUuoYHasBLIkiA=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn048FTHMjn3AgYSnNsHhYAcaDkbZu4JarIBFHWAnX4RSQmJyxBisjH7YezAPUJJRnjE4RlP81FqenVfJ0Qt1qUdN3WiB3eGk3lQ7Ta-siYKMLQUstdRnEwTLApKpvSVy1rkvvrL=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3WbWtKyt03fXulTB1Ie2mXXSdihjNGvMfxt9tnu-OAgErqhRVfieCXH_oH0bwKQmrdBOy23LTimpr7H9RQDetz0EoGQwDY0EdzYURtHB7iAJZUdhmZObDqj0oFlFoKIitUyJ15=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn1KjMcVB7aYS9-UVHma5ou5_Rf22ST7AyQXDEZwCBbrvcJqMBbgnLaveYkoPa4geBbyqEfyrNQcNg6yYrnvjDgFQHwMR35gR45tEitS7eB8xlBROpKLcz6TmG7dZzjgDkOcnNS2QQ=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn25pqjztvVufZ4LnkABUMO8BkzqJUIzzaPANjVdg-tbP8kN_WtXgVcwa9NuhucQXa46KrE6c1Kg-1_FEzyRn4pNImHixyyzNoFy5RZ4fKngVMyNh0rsJ4CRjIC9VVWxMSjnMcyg=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3xYwMhoY1oLG9G-ygAEKiuwjhYAAvu_lt2YtbKVkypZyz0R4_f8MhZzVbqn2yEFkkEWqUdTM7hgztZ4aICgUxbN142FwxzYeJtDlyjtL4-iUUm_Ucx_Td3rJ8n2FofZJyMnz_t-g=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn1MFgZBxdE6CryKejLqAst3N2TCF5PUJIid2deSIsPL41aGFrw-sxL5qcO-dumgKX5yLosvm513jWkTmUyIdXogvAH0kH2HA1-lFYonuO_3c1r_XZJ78FkC9AG9y5LvXs7QdSju=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn35cv_f-7T7UwNwNh4OhF0HSmOi7lqKUEaV5qi_NnVTkbAhkiFA2-AtYtSopPkLTAJ3bdvHPqA_PpXHQ3tY3OI1tIm4PR86YHAN7qYDfeh61wu4iIgZaPR3RPZgdXwTfHhjZHL3=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3YcgQ7I77dav4nuBbJ9jcWIpynZaIpe9F3gltRecGsT37AeCxU_jvKPgGIXIWP3gZPXMXlj-pYaerEA0Nbads6hLsNnyOg9BAb-dNq-XMmrJT-ZZYPTjKkj9dqoaG6ewBuk_nK=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn0WGjXfM0Qq2G9bhAWXdO53enteuJgfVsHovMzuQoAvTyQ05OSUqKfkIxCAfCfBz11o_HAjoXuOnnXRUIu8ZV_XwA3d9wPpyochDxNgK5syH7wBuvEemJ5YxTUCUlNIRxZ8_g_n=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn36kefVizYMmZjFpjOyFdHCz6Zl3RWAGTTWvdRY7wfprbdKVADVXXcQbkU2hlQCATtKIvmxF9cscPiaxPBcz2cU4qv80h1iZx7qdfe46A24jp7N3vFZnGtarFlqOLpIkAqNRCoUig=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3WPFrFafugP6A0HVTc1ghP3-jAJSbkB8APwWazBvtOGj5lkA0CHVx_GoygUOurSpeMDLk3AVqA5I_ctvF8Weq2v3V3p5_utamKu-CaCbmYBqOj7kiGlxwy3iki6Hc74Ss2z34=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn1XuUpWm7R9sX1bv-SNltiV3ijU2APYTBBMqmKmqgP_qMLpej-Ub-1vlBVcY8rdko3MQxBqmA8YjG26U5qT9KJbXOH8F_-SBdaz8fDfSfaFBeEfs9Bf1C2aWf-DGRX4zjS71SPa6A=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3wFHed1iI78_Pot3HHv6UjXm6bPeNT0tkKZp571oXTNClaYZrhzl3mAU9zlM2UIIZoQ7JZtGLhF_mCjfargDoPX8toYc3PZcDSufCh3d88ca8mG8hn1vwdl2bH1Y_Yq6Op7T-J=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn1g6z5NRJbJrHSwAtRxbD7iQPBtY152HaTaJMdNHP-5YEty2YaYa9xEnH56arjxS1hoikovuAuwIG1eZjUIPqlgC4AoMwzB-pGCjTP5aAmKLz6aujEO_nJOrQr0E_jdqfKMqGii8g=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn17Yubv_8NMUX3IS3Rix4T-3o38Bb1Nkrcqn_51nxeAD1jqioan61Ad5cQRyrfjFS2WujwytyS-UnL3CmRmyQgYZGF00Hl07DH-wtaEl8FBUijiL2wrK_-VSyVK8EZMHAX0SBEN=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3EX2lWqkHaZhCzd20Y4sFcLdpJgUqIsnaYcQDv7jAOJyCXkcbBdq8UVISOixILh2_a-DZJM1jiotzNNfipX47gHWrU-7WHx52d4iEdPrVMMHGgRJn7m9J7bFllB3jCCNPTCxR64g=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn0Hil2r-tuc6q-9LF42N5OMaNkDHHGH8d0dWDZ6XhcAZz0BUobUz64cbHoklkfg4Fo1VYQYP0yWMwfWd4qWrjOGzyUWRo-6Yofi4VtSSzZDZWY1Fsx-eVWzJeM4aFbQXYYCD-Q=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn0gRoY8wmIMss8jRAva6d9e-3sXQbVLpqyzALeLQuc0yQplhFimW_mMJ5DVtproK7OOXfspq0cWWkVLWZN-mDgG8EleWunLgf3tIUpCG_diGJ-Yuvr_M_ztCbOUFljlwznwfLv1=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn16BqCk9XpaEr3wq_0lcgDLyvrhGMkR8zjM4qp_XSdy_AUCiEwqadU1qVSSbTD9a2RpPj1KVboHU8fEu1ptCm4asYVyR7EGICc3ksFbsSuGVpnMdrxfOzfE8X6UXZSErGjOv7ze=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn1QfVlOyZhe4bdry9ArQ8VzkJW3WaxVXIMVgI2bcLsDQuEkb0AIx9p6hND5mVmUtTtO6d6VIGZ4KCKEwc-NijC9b48BGvUpRtWQqsfLFPW6wIn6CBMZe0-K5QpVpGgzy5aQJXmhqQ=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn0RAfCgm4kkjKhA9WD_Jlj7mHggdv8Loy8PdcNY9JTjW9QmbgE4l7GYP9RorohUQhwQVRXQn0peQdPEvCPOEqxQvZpfcrU8EuC1AZTToaV-4bPT58fSKDMI83NA-DHXMETRmLWnQA=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn0sycGkWVF2TxudcYVSobTQTHxsJHppFPikOtF2hCD8Y0wilTJh37V2Yt_zpm0Klawpyez8yIlvb4jCgj-4bQBKtNFuI1tt9pUIECvFU0Ls_kpvxp40VIQaRqe2SRBHXvGN1ev2ug=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn0Ng4DbS-IVfnSy8VE9mORRLSyPNy85maB6mje-1OlFedi7mWISFp5kV6YBwsz0_fqL58NxHfP9wf89YeIMAUtDdkklmTXVJhugj0BxLn-Z9nDgXr-6PpMqJ4a3kiCzorx4FVFe=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn31Q72J9heH9pg0431WiNOq1ZVjxMiqfhpFh-AHM6sSYYKpYWpNXR79VRf9o3vF4N0lOYQrRLGlvBCZsApbFuknmcpem-w48BvJ5LTYrY2SHtQCiPGxBRrQ9FiWORSUca-W3nWLyQ=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn0a_1nJz_ghbctEGiAf_lAgYz4Pn3Mz4PyvcpnVZgJlFhlP4Qef0FQDFUdEfBcj36yjke8GuxP0WHzULVvnvgDp1flV9L0JlANSEP84MLxAi3KpTl28XOSAYZ8mcVCuYBLR59Q=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn0_ry0C3jQiMo3eiT8qc5i8C1nFEaY4peDf-2kxCQTgpjrszx_Jymftcz3o5T2dDiptd3IfpolNk6EKkfr-JevSfhe35R3hwtBkWrqRGxlGMXlkWXVeQehkc_-jozFulJIHpr31GQ=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn2zBmW684ugvnOu20wyoX892uWBxS45FuT0xpVoJkbgzOa7S54Q23HshZJHo-e7bz3cYk9hJJE45ZenSQcnfDGmeFu0c2ttJCNdBgftvHVLMvUWrbtaeA_UGQotA8X09DkqzV4j=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn05RVosJFzQfKhBAFCUEab6NwnRG2Eb5D8xNoLwvXI8dUF37yx1qGLTM5xds2DtqMksMUMJ6-LKfkAqbW1Pq8GhQEmaCtebi-23f1-_3pxJPKgxD0-t_DyVFe_CoOFEEl2M6uLeXw=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn1rhqO8z0tbouZf-gLsKEqIlgHMylmzO3yj-f9wzhonrmlH6ZjblBYSWct2jKUGI9vR92vlwAKp08RlcNTZOiFfnAvpQ1qeAXjo9WQDNy7Ozh1iq_Fky3n3hlenxWuaecy3BWjwRg=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn10-j_AbswbULPTJnO7QlKfRTaJEMTZ-i1t659xm_HUlTyJpnh-mlnOAHyz84Zal9jZc7gPd-WY1zi5NMbjI2C1L3Jo0GAYExD3MG6OS41lvmrvJytze5g2arvMdpp_P8S6lI1q=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3rScZTX7TlOhxJy8qrycqvd9O3kHfHMw3L_NYi-kraQg5ELu1B7WxcRXWzR7kDdBUKo7mjuUxKrF0CximZ869HaUqfbQ6043bX3vJv3AVk7bItX_2zLdCPipRWCRSlZVLV9s5DmA=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3dlkFv5KhtbdL7Yu5w7hymdyvC6pYuDZJhKNy7gx5qyVOdsK28gSFBq1C6onbap2w7IVLPr62AFAYrdsVccp3WxxWP-BjzSgG4PPn4EluBa9Q8RBa4zv4JzzbZxMA96yBn_Oc=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn0ICs-WofOkpVzrzbvKUWSypIqq5bmtIwYA2iaCrtDUoe5VsUITKrAYhl6BkNzZnvK31f30ZWmdfPDcP34t9AT029E9XVUzx3ZLtyq0UHAXVKs04UlWz30Nmq-rRjS_O5urrVsT2g=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn00kX_nblomPA-mhVpK50ExaowCEEO8CvwNULoPnZ8hU-etVwLDIXhNCq7uf4aTgUTHBhJbQ-OfSCy7pJFP8IFBYTWgB6CGRbubYD2RITjrJPhjf4b8iRUa5hXJXuaC7--1J4I=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn2alAeSstSiZHSRLPc5whsLhxGSEo5MpD4EvtL_iYarQnCLrYm7fwuQMjVYYoQb3AEbcF4kvGI_taN53FhnyQiF37PJr5w1-VguoA9gq2W9WrLCbNwK2Uvsl6A6hXciHM7FEpO7=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn09B6l6CLP48mFD9u3gUZUQFwnOiVMHWVnKzz5Y3sPL2Hzd0xrnKiEZWpTFmCWZWOJJEbCpuJcQW94VMa_RWcmCJ8e8dzVltkOmLAHygQhgCBo63MAJ88anCfHPwPVF8XRZbEIp=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn11g76L8ZQAzMhQywKZLtWpQDlDXu23xJPP6gGVtLqCuUpy5rExNvRTtMxEWrOGP3fjZruqAL4ZyZvpgKHrhHbByqE5cS3JbnJA63QKDZt5oowm8qls2Hou6sPsSQFSZOsgai8o=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3QG667lzMtikGRhQInAwYhcblYWaRb5zdajkRVuRdn_d-DTIzmK5a5wJuzf3vDHptsTLPOMLoz7-jInhdXbiD0H5MaRHJrOr47x9tiyXBjEbXsef3f-cP3wD42f_cXayWdHu_5MQ=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn13Xn4LNE33njvI4tMhCKcxevTzAXLLwzvo_ymF4-g26euyQMQ3_jcSufSgwcVBWxM-X379QHA_7YIPyzA6MutDf099Sn-2lttSioQOC9dFwh57becGHhpMirVufFYQ5T_YNFYt=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn1mfvVPDskm8JWZ50QJCeqVDy3qVRLSyUTkJGe5DnFl8k5Eunu3v0rUdxIXhhgT_NXiuDaW-4SlXZCRsoRoxkRLQK60RTT8JkCjq2QtvKkxkgOSbOu6aBzJXtg6tHt1AbLeMchYSQ=k-no",
+    "https://lh3.googleusercontent.com/grass-cs/ANxoTn3OY82xD7hK2A-WegVmJ9As8w8d7mLrp42ZsxXD4XRtuadEGgJY2bo-82HFe0VV4TKeMQpguS1UwRd61wLsL5t2sUwQJ1VRgmLHV4iRbYCnY7RgoCuE2wIr3PVRdAqhe_FErbBa=k-no"
+  ],
+  "blockers": [],
+  "failures": [],
+  "warnings": [
+    {
+      "source": "_posts/2019-12-10-lensa-photocromic-optik-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2019-12-10-lensa-photocromic-optik-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-02-09-anti-lensa-blue-ray-optik-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-02-09-anti-lensa-blue-ray-optik-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-04-17-tren-kacamata-kekinian-penampilan-stylish.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-04-17-tren-kacamata-kekinian-penampilan-stylish.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-05-17-pandemi-optikal-bahari-protokol-kesehatan.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-05-17-pandemi-optikal-bahari-protokol-kesehatan.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-05-27-kacamata-anti-radiasi-matahari-gadget.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-05-27-kacamata-anti-radiasi-matahari-gadget.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-06-11-kacamata-jelly.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-06-11-kacamata-jelly.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-06-15-keuntungan-memakai-kacamata-gaya-penunjang-penampilan.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-06-15-keuntungan-memakai-kacamata-gaya-penunjang-penampilan.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-07-17-style-kacamata-bulat-selebriti-korea-selatan.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-07-17-style-kacamata-bulat-selebriti-korea-selatan.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-07-27-kacamata-minus-trendy-kekinian.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-07-27-kacamata-minus-trendy-kekinian.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-07-28-kacamata-k-ion-nano.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-07-28-kacamata-k-ion-nano.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-07-29-tips-kacamata-gaya-rambut.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-07-29-tips-kacamata-gaya-rambut.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-07-29-tips-kacamata-pemula-nyaman-dipakai.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-07-29-tips-kacamata-pemula-nyaman-dipakai.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-07-30-gaya-kacamata-thug-life.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-07-30-gaya-kacamata-thug-life.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-08-03-jenis-tipe-lensa-kacamata-terbaik.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-08-03-jenis-tipe-lensa-kacamata-terbaik.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2020-08-06-mengenal-lebih-dekat-jenis-lensa-progresif-untuk-penderita-presbiopia.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2020-08-06-mengenal-lebih-dekat-jenis-lensa-progresif-untuk-penderita-presbiopia.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2022-11-07-5-tanda-sudah-waktunya-kamu-ganti-lensa-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2022-11-07-5-tanda-sudah-waktunya-kamu-ganti-lensa-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2022-11-07-tips-memilih-kacamata-mengemudi.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2022-11-07-tips-memilih-kacamata-mengemudi.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2022-12-09-bagaimana-orang-membicarakan-tren-kacamata-20-tahun-lalu.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2022-12-09-bagaimana-orang-membicarakan-tren-kacamata-20-tahun-lalu.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2022-12-11-tren-kacamata-2023.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2022-12-11-tren-kacamata-2023.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2022-12-12-perubahan-kecil-yang-membuat-perbedaan-besar-dengan-tren-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2022-12-12-perubahan-kecil-yang-membuat-perbedaan-besar-dengan-tren-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2022-12-15-cara-merawat-menjaga-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2022-12-15-cara-merawat-menjaga-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2022-12-16-perawatan-kacamata-anak.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2022-12-16-perawatan-kacamata-anak.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2022-12-17-kacamata-retro-kembali-populer.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2022-12-17-kacamata-retro-kembali-populer.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2022-12-19-8-merk-kacamata-terkenal-dunia.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2022-12-19-8-merk-kacamata-terkenal-dunia.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2024-03-10-kacamata-lensa-photochromic-optikal-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2024-03-10-kacamata-lensa-photochromic-optikal-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2024-03-14-kacamata-untuk-wajah-bulat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2024-03-14-kacamata-untuk-wajah-bulat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2024-03-14-kacamata-untuk-wajah-kotak.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2024-03-14-kacamata-untuk-wajah-kotak.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2024-04-02-kacamata-untuk-hijabers.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2024-04-02-kacamata-untuk-hijabers.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_posts/2024-04-21-tren-kacamata-hitam-wanita.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_posts/2024-04-21-tren-kacamata-hitam-wanita.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/ kredit-kacamata-minus.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/ kredit-kacamata-minus.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/ optik-yang-menerima-kjp.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/ optik-yang-menerima-kjp.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/apa-penyebab-mata-minus.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/apa-penyebab-mata-minus.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/beli-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/beli-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/cek-mata-gratis-di-optik.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/cek-mata-gratis-di-optik.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/cek-mata-gratis.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/cek-mata-gratis.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/frame-kacamata-minus.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/frame-kacamata-minus.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/frame-kacamata-murah.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/frame-kacamata-murah.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/frame-kacamata-online.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/frame-kacamata-online.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/frame-kacamata-terbaru.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/frame-kacamata-terbaru.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/frame-kacamata-terbaru.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/frame-kacamata.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/frame-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/harga-kacamata-optik.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/harga-kacamata-optik.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/jual-kacamata.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/jual-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-anak.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-anak.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kacamata-anti-radiasi.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-blueray.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-blueray.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kacamata-cicilan-0-persen-bebas-riba-optikal-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kacamata-cicilan-0-persen-bebas-riba-optikal-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-cicilan.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-cicilan.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kacamata-frame-murah-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-kemayoran.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-kemayoran.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kacamata-murah-di-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-murah-di-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kacamata-murah-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-murah-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kacamata-murah-terdekat.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/kacamata-murah-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-murah-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kacamata-murah.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-pria.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-pria.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kacamata-wanita.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kacamata-wanita.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kemayoran-kacamata-cicilan.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/kemayoran-kacamata-cicilan.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kemayoran-kacamata-murah.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/kemayoran-kacamata-murah.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kemayoran-periksa-mata.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/kemayoran-periksa-mata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kemayoran.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kenapa-optikal-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kenapa-optikal-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/kredit-kacamata-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/kredit-kacamata-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/model-kacamata.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/model-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optik-kacamata-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optik-kemayoran.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optik-kemayoran.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/optik-mata-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optik-murah-kemayoran.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optik-murah-kemayoran.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/optik-periksa-mata-gratis-di-jakarta.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/optik-periksa-mata-gratis-di-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optik-periksa-mata-gratis-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optik-periksa-mata-gratis-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/optik-terbaik-di-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optik-terbaik-di-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/optik-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optik-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/optik-yang-bisa-kredit-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optik-yang-bisa-kredit-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/optikal-bahari-kjp-kartu-jakarta-pintar.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optikal-bahari-kjp-kartu-jakarta-pintar.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/optikal-kacamata-kjp-kartu-jakarta-pintar.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/optikal-kacamata-kjp-kartu-jakarta-pintar.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/periksa-mata-gratis-di-jakarta.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/periksa-mata-gratis-di-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/periksa-mata-gratis-optikal-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/periksa-mata-gratis-optikal-bahari.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/periksa-mata-gratis-optikal-bahari.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/periksa-mata-gratis.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/periksa-mata-gratis.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/periksa-mata-terdekat-gratis-kemayoran.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/periksa-mata-terdekat-gratis-kemayoran.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/periksa-mata-terdekat-gratis-kemayoran.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/periksa-mata-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/periksa-mata-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/periksa-mata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/periksa-mata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/periksa-mata.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/profil.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/profil.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/rekomendasi-optik-di-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/tips-kacamata-untuk-wajah-bulat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/tips-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/tips-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/tips-trik-kacamata.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/tips-trik-kacamata.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/tips-trik-kacamata.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/toko-kacamata-murah-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/toko-kacamata-murah-jakarta.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/toko-kacamata-terdekat.md",
+      "kind": "dynamic_post_listing_replaced",
+      "detail": "Replaced Jekyll post loop with links to indexed source posts"
+    },
+    {
+      "source": "_pages/toko-kacamata-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/toko-kacamata-terdekat.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    },
+    {
+      "source": "_pages/toko-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-main.html"
+    },
+    {
+      "source": "_pages/toko-kacamata.md",
+      "kind": "static_include_expanded",
+      "detail": "home/home-cards-benefit.html"
+    }
+  ],
+  "notes": [
+    "All 515 review records and working reviewer avatars are preserved; only the 50 approved Google grass-cs review-photo URLs returning HTTP 403 are omitted from review photo fields.",
+    "The omitted photo URLs remain itemized in import-report.json and image-check.csv for audit.",
+    "The legacy exclusion list is represented as excludedFromDisplay.",
+    "Cloudinary content images stay external and are not re-uploaded.",
+    "The legacy WhatsApp form/script on _pages/kontak.md is replaced by src/components/WhatsAppContactForm.astro on the kontak route.",
+    "No production/custom-domain URL is accepted."
+  ]
+}

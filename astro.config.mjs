@@ -27,14 +27,18 @@ export default defineConfig({
   },
   vite: {
     resolve: {
-      alias: isCF
-        ? {}
-        : {
-            "cloudflare:workers": new URL(
-              "./src/stubs/cloudflare-workers.ts",
-              import.meta.url,
-            ).pathname,
-          },
+      alias: {
+        "@": new URL("./src", import.meta.url).pathname,
+        "@migration": new URL("./migration", import.meta.url).pathname,
+        ...(isCF
+          ? {}
+          : {
+              "cloudflare:workers": new URL(
+                "./src/stubs/cloudflare-workers.ts",
+                import.meta.url,
+              ).pathname,
+            }),
+      },
     },
     plugins: [tailwindcss()],
     css: {

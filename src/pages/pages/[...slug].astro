@@ -1,9 +1,9 @@
 ---
 import { getEmDashEntry, decodeSlug } from "emdash";
 import { PortableText } from "emdash/ui";
-import Base from "../../layouts/Base.astro";
-import { SITE } from "../../utils/seo";
-import { absoluteUrl, legacyTitle, legacyDescription, legacyOgDescription, cloudinaryOgImage, cloudinaryTwitterImage, legacyPageSchemas, normalizeImageSrc } from "../../utils/seo";
+import Base from "@/layouts/Base.astro";
+import { SITE } from "@/utils/seo";
+import { absoluteUrl, legacyTitle, legacyDescription, legacyOgDescription, cloudinaryOgImage, cloudinaryTwitterImage, legacyPageSchemas, normalizeImageSrc } from "@/utils/seo";
 
 const slugRaw = Astro.params.slug;
 const slug = decodeSlug(Array.isArray(slugRaw) ? slugRaw.join("/") : slugRaw);
