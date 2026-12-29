@@ -238,7 +238,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] `public/_headers` and static parity assets are present; required `.well-known`, Google verification, favicon, `llms.txt`, and `llms-full.txt` are covered by the parity script.
 - [x] Service-worker decision documented: do not ship the legacy Workbox service worker because it could cache obsolete Jekyll routes/assets.
 - [x] Astro Cloudflare adapter and EmDash adapters are wired to the single Worker, D1 binding `DB`, and R2 binding `MEDIA`.
-- [x] Initial runtime configuration omits `EMDASH_ROOMS`, `EmDashRoom`, and optional KV bindings other than the existing Astro `SESSION` namespace required for admin authentication. Astro sessions are enabled; the Cloudflare Preview build confirms the `SESSION` KV binding is injected.
+- [x] Initial runtime configuration omits `EMDASH_ROOMS` and optional KV bindings other than the existing Astro `SESSION` namespace required for admin authentication. The previously provisioned `EmDashRoom` namespace is retired with a `state: "deleted"` export tombstone because `src/worker.ts` does not export optional co-editing room classes. Astro sessions are enabled; the Cloudflare Preview build confirms the `SESSION` KV binding is injected.
 - [x] GitHub Actions Stage 4 validation passes for typecheck, Cloudflare build, Preview build, redirect/static parity, and Stage 5/6 tooling contracts.
 - [x] Static parity verifies 60 redirect rules (59 legacy plus 1 supplemental) and 17 static parity files.
 - [x] A branch-specific PR Worker Preview is deployed from the current fix branch; exact URL, Preview ID, deployment ID, and commit are recorded in `migration/stage4-deploy-notes.md`.
@@ -422,7 +422,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - D1: `optikalbahari-emdashcms`, ID `f113a341-19e1-4548-9661-8f06141d6199`.
 - R2: `optikalbahari-emdashcms-media`.
 - Preview URL: `https://codex-stage4-manual-migrations-optikalbahari-emdash.gerryleonugroho.workers.dev` (`https://0a2585ca-optikalbahari-emdash.gerryleonugroho.workers.dev`). Preview ID: `e0f2657422c24b0bbfb88ca0c9891f8f`; deployment ID: `0a2585ca-30f9-4bd2-bed9-c6e171d3f3a1`. Prior PR Preview `codex-stage4-6-finalized` was deployment `3fe2e0d8-3109-41d9-abb4-8f3727fe7597`.
-- Source `cloudflare.config.ts` binds `DB` and `MEDIA`; `src/worker.ts` exports `EmDashWorker` and `PluginBridge`, not `EmDashRoom`. Astro sessions are enabled in `astro.config.mjs`.
+- Source `cloudflare.config.ts` binds `DB`, `MEDIA`, and `SESSION`; `src/worker.ts` exports `EmDashWorker` and `PluginBridge`, not `EmDashRoom`. `EmDashRoom` remains only as a `state: "deleted"` export tombstone to retire the provisioned namespace. Astro sessions are enabled in `astro.config.mjs`.
 - The latest Preview build log confirms: `Enabling sessions with Cloudflare KV with the "SESSION" KV binding.` Preview env has `DB`, `MEDIA`, `SESSION`, `ASSETS`, and `EMDASH_SITE_URL`.
 - Cloudflare builds set `migrations: { runtime: "manual" }` in `astro.config.mjs`. Preview requests no longer introspect/apply migrations; TTFB dropped from ~16-20s to ~1.3-2.1s.
 - The deployed base Worker still has its older `SESSION` KV and `EMDASH_ROOMS` Durable Object bindings. It has not been redeployed or changed.

@@ -65,8 +65,11 @@ assert.doesNotMatch(cloudflareConfig, /mode === "preview"/);
 assert.match(cloudflareConfig, /optikalbahari-emdash/);
 assert.match(cloudflareConfig, /optikalbahari-emdashcms/);
 assert.match(cloudflareConfig, /optikalbahari-emdashcms-media/);
-assert.match(cloudflareConfig, /EMDASH_ROOMS/);
-assert.match(cloudflareConfig, /EmDashRoom/);
+assert.doesNotMatch(cloudflareConfig, /EMDASH_ROOMS/);
+assert.match(
+  cloudflareConfig,
+  /EmDashRoom:\s*exports\.durableObject\(\{\s*state:\s*"deleted",?\s*\}\)/,
+);
 assert.match(cloudflareConfig, /SESSION/);
 
 const middleware = await read("src/middleware.ts");

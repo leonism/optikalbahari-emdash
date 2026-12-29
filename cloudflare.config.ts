@@ -48,10 +48,6 @@ export default defineConfig(({ isPreview }) => {
         MEDIA: bindings.r2({
           name: selectedResources.media,
         }),
-        EMDASH_ROOMS: bindings.durableObject({
-          worker: workerName,
-          exportName: "EmDashRoom",
-        }),
         SESSION: bindings.kv({
           id: selectedResources.sessionNamespace,
         }),
@@ -63,7 +59,7 @@ export default defineConfig(({ isPreview }) => {
       },
       exports: {
         EmDashRoom: exports.durableObject({
-          storage: "sqlite",
+          state: "deleted",
         }),
       },
     },
