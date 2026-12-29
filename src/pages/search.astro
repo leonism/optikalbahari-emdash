@@ -2,7 +2,7 @@
 export const prerender = false;
 
 import { search, SearchUnavailableError, type SearchResponse } from "emdash";
-import Base from "../layouts/Base.astro";
+import Base from "@/layouts/Base.astro";
 
 const query = Astro.url.searchParams.get("q")?.trim() || "";
 

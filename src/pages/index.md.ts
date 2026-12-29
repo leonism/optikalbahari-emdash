@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { getSiteSettings } from "emdash";
-import { resolveBlogSiteIdentity } from "../utils/site-identity";
-import { SITE } from "../utils/seo";
+import { resolveBlogSiteIdentity } from "@/utils/site-identity";
+import { SITE } from "@/utils/seo";
 
 const services: Array<[string, string]> = [
   ["Periksa Mata Gratis", "/periksa-mata-gratis/"],

@@ -1,6 +1,6 @@
 import type { APIRoute } from "astro";
 import { env } from "cloudflare:workers";
-import productionRobots from "../../migration/robots-production.txt?raw";
+import productionRobots from "@migration/robots-production.txt?raw";
 
 export const GET: APIRoute = () => {
   const runtimeEnv = env as unknown as { EMDASH_SITE_URL?: string };

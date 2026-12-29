@@ -1,8 +1,25 @@
 {
 	"extends": "astro/tsconfigs/base",
 	"compilerOptions": {
-		"types": ["node"]
+		"types": [
+			"node"
+		],
+		"baseUrl": ".",
+		"paths": {
+			"@/*": [
+				"src/*"
+			],
+			"@migration/*": [
+				"migration/*"
+			]
+		}
 	},
-	"include": ["src", ".astro/types.d.ts", "emdash-env.d.ts"],
-	"exclude": ["src/worker.ts"]
+	"include": [
+		"src",
+		".astro/types.d.ts",
+		"emdash-env.d.ts"
+	],
+	"exclude": [
+		"src/worker.ts"
+	]
 }

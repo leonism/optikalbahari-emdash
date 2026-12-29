@@ -1,0 +1,1 @@
+import{t as e}from"./image-placeholder.Zn8s3ei1.js";e(),document.addEventListener(`astro:page-load`,()=>e());

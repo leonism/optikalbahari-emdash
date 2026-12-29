@@ -1,23 +1,20 @@
 ---
 import { getEmDashEntry, getEmDashCollection, decodeSlug, getSiteSettings } from "emdash";
-import PortableText from "../components/PortableText.astro";
-import Base from "../layouts/Base.astro";
-import { SITE } from "../utils/seo";
-import { formatDate } from "../utils/locale";
-import { getReadingTime } from "../utils/reading-time";
-import { resolveBlogSiteIdentity } from "../utils/site-identity";
-
-import WhatsAppContactForm from "../components/WhatsAppContactForm.astro";
-
-import { absoluteUrl, legacyTitle, legacyDescription, legacyOgDescription, cloudinaryOgImage, cloudinaryTwitterImage, legacyPageSchemas, normalizeImageSrc } from "../utils/seo";
-
-import KenapaOptikalBahari from "../components/KenapaOptikalBahari.astro";
-import SnippetBlock from "../components/SnippetBlock.astro";
-import LokasiBody from "../components/LokasiBody.astro";
-import KontakBody from "../components/KontakBody.astro";
-import TestimoniIntro from "../components/TestimoniIntro.astro";
-import TestimoniReviews from "../components/TestimoniReviews.astro";
-import TestimoniBottom from "../components/TestimoniBottom.astro";
+import PortableText from "@/components/PortableText.astro";
+import Base from "@/layouts/Base.astro";
+import { SITE } from "@/utils/seo";
+import { formatDate } from "@/utils/locale";
+import { getReadingTime } from "@/utils/reading-time";
+import { resolveBlogSiteIdentity } from "@/utils/site-identity";
+import WhatsAppContactForm from "@/components/WhatsAppContactForm.astro";
+import { absoluteUrl, legacyTitle, legacyDescription, legacyOgDescription, cloudinaryOgImage, cloudinaryTwitterImage, legacyPageSchemas, normalizeImageSrc } from "@/utils/seo";
+import KenapaOptikalBahari from "@/components/KenapaOptikalBahari.astro";
+import SnippetBlock from "@/components/SnippetBlock.astro";
+import LokasiBody from "@/components/LokasiBody.astro";
+import KontakBody from "@/components/KontakBody.astro";
+import TestimoniIntro from "@/components/TestimoniIntro.astro";
+import TestimoniReviews from "@/components/TestimoniReviews.astro";
+import TestimoniBottom from "@/components/TestimoniBottom.astro";
 
 const slug = decodeSlug(Astro.params.slug);
 const reserved = new Set(["posts","pages","category","tag","search","api","rss.xml","404","404.html","sitemap.xml","sitemap-images.xml","robots.txt","llms.txt","llms-full.txt"]);

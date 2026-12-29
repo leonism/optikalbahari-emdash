@@ -2,11 +2,11 @@
 import { getSiteSettingsWithCacheHint } from "emdash";
 import { EmDashBodyStart, EmDashBodyEnd } from "emdash/ui";
 import { createPublicPageContext } from "emdash/page";
-import { getSiteLocale } from "../utils/locale";
-import { resolveBlogSiteIdentity } from "../utils/site-identity";
-import OpenGraph from "../components/seo/OpenGraph.astro";
-import JsonLd from "../components/seo/JsonLd.astro";
-import { SITE, cloudinaryMasthead } from "../utils/seo";
+import { getSiteLocale } from "@/utils/locale";
+import { resolveBlogSiteIdentity } from "@/utils/site-identity";
+import OpenGraph from "@/components/seo/OpenGraph.astro";
+import JsonLd from "@/components/seo/JsonLd.astro";
+import { SITE, cloudinaryMasthead } from "@/utils/seo";
 
 interface Props {
 	title: string;
