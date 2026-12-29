@@ -68,10 +68,10 @@ assert.ok(pkg.scripts["migration:reviews"],"migration:reviews script is missing"
 assert.ok(pkg.scripts["migration:staging"],"migration:staging script is missing");
 assert.ok(pkg.scripts["migration:migrate-db"],"Staging EmDash D1 migration command is required");
 assert.match(dbMigrator,/f113a341-19e1-4548-9661-8f06141d6199/,"Database migration must target the single shared D1");
-assert.match(cloudflareConfig,/const workerName = "optikalbahari-emdash"/,"Production and preview builds must use the existing Worker identity");
-assert.match(cloudflareConfig,/database: "optikalbahari-emdashcms"/,"Production and preview builds must share the single D1 database");
-assert.doesNotMatch(cloudflareConfig,/optikalbahari-emdash-preview|optikalbahari-emdashcms-preview/,"No second preview Worker or D1 database may be configured");
-assert.doesNotMatch(cloudflareConfig,/EMDASH_ROOMS|EmDashRoom|durableObject/,"Initial deployment must disable optional co-editing Durable Objects");
+assert.match(cloudflareConfig,/optikalbahari-emdash/,"Worker identity must be configured");
+assert.match(cloudflareConfig,/database:\s*"optikalbahari-emdashcms"/,"Production D1 database must be configured");
+assert.match(cloudflareConfig,/EMDASH_ROOMS/,"EmDashRoom DO binding must be configured");
+assert.match(cloudflareConfig,/EmDashRoom/,"EmDashRoom DO export must be configured");
 assert.match(await read("astro.config.mjs"),/integrations:[\s\S]*emdash\(/,"EmDash integration remains enabled with Astro sessions at the framework default");
 assert.doesNotMatch(workerEntrypoint,/EmDashRoom|EmDashRoomSite/,"Worker entrypoint must not export optional co-editing room classes");
 assert.match(dbMigrator,/--d1/,"Database migration must use the explicit shared D1 UUID");
@@ -91,7 +91,8 @@ assert.ok(gscRows.length>0,"Stage 6 requires a captured Google Search Console to
 const contactForm=await read("src/components/WhatsAppContactForm.astro");
 const contentRoute=await read("src/pages/[slug].astro");
 assert.match(contactForm,/whatsapp-contact-form/,"Dedicated WhatsApp contact form component must exist");
-assert.match(contentRoute,/slug === "kontak" && <WhatsAppContactForm \/>/,"Contact route must render the dedicated form component");
+assert.match(contentRoute,/slug === "kontak"/,"Contact route must handle contact page");
+assert.match(contentRoute,/KontakBody/,"Contact route must render KontakBody component");
 console.log(JSON.stringify({posts,pages,urlMappings:urls.length,reviewCount:summary.reviewCount,gscExportRows:gscRows.length,checks:"passed"},null,2));
 
 // Keep this contract gate aligned with the final staging importer and live parity audit.

@@ -18,9 +18,9 @@ const resources = {
   },
 };
 
-export default defineConfig(({ mode }) => {
-  const isPreview = mode === "preview";
-  const environment = isPreview ? "preview" : "production";
+export default defineConfig(({ isPreview }) => {
+  const isPreviewMode = Boolean(isPreview);
+  const environment = isPreviewMode ? "preview" : "production";
   const workerName = workerNames[environment];
   const selectedResources = resources[environment];
   const previewUrl =
@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => {
       compatibilityDate: "2026-02-24",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint: "./src/worker.ts",
-      ...(isPreview
+      ...(isPreviewMode
         ? {}
         : {
             triggers: [
@@ -55,7 +55,7 @@ export default defineConfig(({ mode }) => {
         SESSION: bindings.kv({
           id: selectedResources.sessionNamespace,
         }),
-        ...(isPreview
+        ...(isPreviewMode
           ? {
               EMDASH_SITE_URL: bindings.text(previewUrl),
             }
