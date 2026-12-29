@@ -1,0 +1,85 @@
+@import "tailwindcss";
+@import "./typeset.css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+:root {
+  --font-geist: 'Geist Variable', sans-serif;
+  --font-inter: 'Inter Variable', sans-serif;
+  --font-jetbrains-mono: 'JetBrains Mono Variable', monospace;
+  --font-geist-mono: var(--font-jetbrains-mono);
+}
+
+.typeset-docs {
+  --typeset-font-body: var(--font-inter);
+  --typeset-font-heading: var(--font-inter);
+  --typeset-font-mono: var(--font-geist-mono);
+  --typeset-size: 16px;
+  --typeset-leading: 1.75;
+  --typeset-flow: 1.25em;
+}
+
+/* shadcn skeleton (replaces shimmer) - natural: only media/container surfaces pulse */
+@keyframes skeleton-pulse {
+  0%,100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+.skeleton {
+  animation: skeleton-pulse 1.8s ease-in-out infinite;
+  background-color: color-mix(in oklab, currentColor 10%, transparent);
+  border-radius: 0.625rem;
+}
+/* image/media skeleton only; do not turn text into solid blocks */
+.image-ratio-wrapper.loading-skeleton,
+.blur-up-container.loading-skeleton,
+.card.loading-skeleton .image-ratio-wrapper,
+.loading-skeleton .skeleton-block {
+  background: linear-gradient(90deg, color-mix(in oklab,currentColor 7%,transparent) 25%, color-mix(in oklab,currentColor 14%,transparent) 37%, color-mix(in oklab,currentColor 7%,transparent) 63%);
+  background-size: 400% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+/* keep content readable while image loads */
+.card.loading-skeleton .card-title,
+.card.loading-skeleton .card-text,
+.card.loading-skeleton .btn,
+.card.loading-skeleton h3,
+.card.loading-skeleton p,
+.card.loading-skeleton a { animation: none !important; background-image: none !important; }
+
+/* shadcn-style pagination */
+.pagination-root { display:flex; width:100%; justify-content:center; margin: 1.5rem 0 2.5rem; }
+.pagination-content { display:flex; flex-direction:row; align-items:center; gap:.25rem; list-style:none; padding:0; margin:0; flex-wrap:wrap; }
+.pagination-link {
+  display:inline-flex; align-items:center; gap:.5rem;
+  height:2.25rem; padding:0 .75rem;
+  border-radius:.625rem; border:1px solid transparent;
+  font-size:.875rem; font-weight:500; line-height:1;
+  text-decoration:none; color:inherit; background:transparent;
+  transition: background-color .15s, border-color .15s, color .15s;
+}
+.pagination-link:hover { background: color-mix(in oklab, currentColor 8%, transparent); text-decoration:none; }
+.pagination-link.is-disabled { pointer-events:none; opacity:.5; }
+.pagination-prev, .pagination-next { padding-inline: .75rem; }
+@media (max-width: 640px) {
+  .pagination-content { justify-content:space-between; width:100%; }
+  .pagination-link span { font-size:.8125rem; }
+}
+
+/* card excerpt clamp (4 lines) - promo/list cards only; rich content uses div.card-text */
+.card p.card-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card p.card-text.card-text-full {
+  display: block;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
+  overflow: visible;
+}
