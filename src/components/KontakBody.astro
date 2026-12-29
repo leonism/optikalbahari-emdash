@@ -55,9 +55,9 @@
   document.getElementById('whatsapp-form')?.addEventListener('submit', function(event) {
     event.preventDefault();
     var waNumber = "6281932235445";
-    var name = document.getElementById('wa-name').value;
-    var needs = document.getElementById('wa-needs').value;
-    var message = document.getElementById('wa-message').value;
+    var name = (document.getElementById('wa-name') as HTMLInputElement | null)?.value || '';
+    var needs = (document.getElementById('wa-needs') as HTMLSelectElement | null)?.value || '';
+    var message = (document.getElementById('wa-message') as HTMLTextAreaElement | null)?.value || '';
     var waText = "Halo Optikal Bahari, saya " + name + ".\n\nSaya ingin: *" + needs + "*\n\nDetail:\n" + message;
     window.open("https://wa.me/" + waNumber + "?text=" + encodeURIComponent(waText), '_blank');
   });
