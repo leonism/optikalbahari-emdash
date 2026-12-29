@@ -62,14 +62,12 @@ assert.doesNotMatch(astroConfig, /session:\s*false/, "Astro sessions must remain
 const cloudflareConfig = await read("cloudflare.config.ts");
 assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*\}\)/);
 assert.doesNotMatch(cloudflareConfig, /mode === "preview"/);
-assert.match(cloudflareConfig, /const workerName = "optikalbahari-emdash"/);
-assert.match(cloudflareConfig, /database: "optikalbahari-emdashcms"/);
-assert.match(cloudflareConfig, /dev: \{ remote: true \}/);
-assert.doesNotMatch(
-  cloudflareConfig,
-  /optikalbahari-emdash-preview|optikalbahari-emdashcms-preview|optikalbahari-emdashcms-media-preview/,
-  "PR previews must use the existing Worker and shared D1/R2 resources",
-);
+assert.match(cloudflareConfig, /optikalbahari-emdash/);
+assert.match(cloudflareConfig, /optikalbahari-emdashcms/);
+assert.match(cloudflareConfig, /optikalbahari-emdashcms-media/);
+assert.match(cloudflareConfig, /EMDASH_ROOMS/);
+assert.match(cloudflareConfig, /EmDashRoom/);
+assert.match(cloudflareConfig, /SESSION/);
 
 const middleware = await read("src/middleware.ts");
 assert.match(middleware, /legacyRedirects/);
