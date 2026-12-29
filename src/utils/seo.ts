@@ -88,6 +88,18 @@ function cloudinaryRest(src: string | null | undefined): string | null {
   return rest;
 }
 
+export function cloudinaryMasthead(src: string | null | undefined) {
+  const rest = cloudinaryRest(src);
+  if (!rest) return null;
+  const base = rest.endsWith("?_a=BACJ3SGT.jpg") ? rest.slice(0, -4) : rest;
+  const prefix = "https://assets.optikalbahari.com/image/upload/";
+  return {
+    mobile: `${prefix}c_fill,dpr_auto,f_avif,g_auto,h_600,q_auto:eco,w_1200/${base}`,
+    desktop: `${prefix}c_fill,dpr_auto,f_avif,g_auto,h_700,q_auto:eco,w_1400/${base}`,
+    placeholder: `${prefix}c_fill,dpr_auto,e_blur:1000,f_avif,h_10,q_auto:low,w_10/${base}`,
+  };
+}
+
 export function cloudinaryOgImage(src: string | null | undefined) {
   const rest = cloudinaryRest(src);
   if (!rest) return src ?? null;
