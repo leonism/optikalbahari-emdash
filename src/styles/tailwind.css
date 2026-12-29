@@ -70,10 +70,16 @@
   .pagination-link span { font-size:.8125rem; }
 }
 
-/* card excerpt clamp (4 lines) */
-.card .card-text {
+/* card excerpt clamp (4 lines) - promo/list cards only; rich content uses div.card-text */
+.card p.card-text {
   display: -webkit-box;
   -webkit-line-clamp: 4;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+.card p.card-text.card-text-full {
+  display: block;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: initial;
+  overflow: visible;
 }

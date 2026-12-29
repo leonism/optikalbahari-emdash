@@ -1,0 +1,27 @@
+---
+import PostCard from "@/components/post/PostCard.astro";
+
+interface Section {
+	id: string;
+	posts: any[];
+}
+
+interface Props {
+	sections: Section[];
+}
+
+const { sections } = Astro.props;
+---
+<>
+	{sections.map((sec) => (
+		<section id={sec.id}><div class="card-deck mb-3"><div class="row">
+			{sec.posts.map((post: any, idx: number) => (
+				<PostCard
+					post={post}
+					variant="tips"
+					colClass={idx === 0 ? "col-12 col-md-12 col-lg-4 mb-5" : undefined}
+				/>
+			))}
+		</div></div></section>
+	))}
+</>

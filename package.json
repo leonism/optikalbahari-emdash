@@ -1,5 +1,5 @@
 {
-  "name": "landingpage",
+  "name": "Optikal Bahari v2",
   "version": "0.0.3",
   "private": true,
   "type": "module",
@@ -9,6 +9,8 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "dev:clean": "npm run clean && astro dev",
+    "clean": "rm -rf .astro dist node_modules/.vite",
     "build": "astro build",
     "preview": "astro preview",
     "start": "node ./dist/server/entry.mjs",

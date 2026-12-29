@@ -1,0 +1,7 @@
+---
+import KenapaOptikalBahari from "@/components/home/KenapaOptikalBahari.astro";
+import HomeCardsBenefit from "@/components/home/HomeCardsBenefit.astro";
+import HomeCardsGlasses from "@/components/home/HomeCardsGlasses.astro";
+const { name } = Astro.props;
+---
+{name === "home-cards-main" ? <KenapaOptikalBahari /> : name === "home-cards-benefit" ? <HomeCardsBenefit /> : name === "home-cards-glasses" ? <HomeCardsGlasses /> : null}

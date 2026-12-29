@@ -1,0 +1,85 @@
+---
+import {
+	formatPostDate,
+	getPostReadingMinutes,
+	resolvePostImage,
+} from "@/utils/content/posts";
+
+interface Props {
+	post: any;
+	variant?: "posts" | "category" | "tag" | "tips";
+	colClass?: string;
+}
+
+const {
+	post,
+	variant = "posts",
+	colClass = "col-12 col-md-6 col-lg-4 mb-5",
+} = Astro.props;
+
+const data = post.data || {};
+const href = `/${post.id}/`;
+const author = data.author_name || "Optikal Bahari";
+const date = formatPostDate(data);
+const mins = getPostReadingMinutes(post);
+const img =
+	variant === "posts"
+		? resolvePostImage(post)
+		: data.featured_image?.src || "";
+
+const isTag = variant === "tag";
+const hasRole = variant === "category" || variant === "tag";
+const hasFooter = variant !== "tag";
+const showImage = variant === "posts" ? Boolean(img) : Boolean(data.featured_image?.src);
+const cardClass = isTag
+	? "card shadow p-0 rounded hover-zoomin loading-skeleton h-100"
+	: "card shadow p-0 rounded hover-zoomin";
+const wrapperClass = isTag
+	? "image-ratio-wrapper 16x9 loading-skeleton blur-up-container"
+	: "image-ratio-wrapper ratio-16x9 loading-skeleton blur-up-container";
+const imgClass = isTag
+	? "card-img-top blur-target transition-opacity loading"
+	: "card-img-top img-fluid blur-target transition-opacity loading";
+const buttonClass =
+	variant === "category"
+		? "btn btn-primary rounded-pill text-white mt-3 align-text-bottom text-decoration-none"
+		: isTag
+			? "btn btn-primary rounded-pill text-white mt-2 align-text-bottom text-decoration-none"
+			: "btn btn-primary rounded-pill mt-3 text-white";
+---
+
+<div class={colClass}>
+	<div class={cardClass}>
+		{showImage && (
+			<a href={href} title={data.title} role={hasRole ? "button" : undefined}>
+				<div class={wrapperClass}>
+					<img
+						src={img}
+						alt={data.featured_image?.alt || data.title || ""}
+						class={imgClass}
+						style="object-fit:cover;object-position:center;width:100%;height:100%;opacity:50"
+						loading="lazy"
+						decoding="async"
+						width="400"
+						height="225"
+						onload='this.style.opacity="1",this.classList.remove("loading"),this.classList.add("loaded"),this.parentElement.classList.remove("loading-skeleton")'
+					/>
+				</div>
+			</a>
+		)}
+		<div class="card-body">
+			<h3 class="card-title">{data.title}</h3>
+			{data.excerpt && <p class="card-text">{data.excerpt}</p>}
+			<a class={buttonClass} href={href} title={hasRole ? data.title : undefined}>
+				Lebih Lanjut
+			</a>
+		</div>
+		{hasFooter && (
+			<div class="card-footer">
+				<small class="text-muted">
+					Posted by {author}{date ? `, on ${date}` : ""} · <span class="reading-time" title="Estimated read time">{mins} mins read</span>
+				</small>
+			</div>
+		)}
+	</div>
+</div>

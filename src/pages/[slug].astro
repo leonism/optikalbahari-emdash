@@ -1,102 +1,50 @@
 ---
-import { getEmDashEntry, getEmDashCollection, decodeSlug, getSiteSettings } from "emdash";
-import PortableText from "@/components/PortableText.astro";
+import { decodeSlug } from "emdash";
+import PortableText from "@/components/shared/PortableText.astro";
 import Base from "@/layouts/Base.astro";
-import { SITE } from "@/utils/seo";
-import { formatDate } from "@/utils/locale";
-import { getReadingTime } from "@/utils/reading-time";
-import { resolveBlogSiteIdentity } from "@/utils/site-identity";
-import WhatsAppContactForm from "@/components/WhatsAppContactForm.astro";
-import { absoluteUrl, legacyTitle, legacyDescription, legacyOgDescription, cloudinaryOgImage, cloudinaryTwitterImage, legacyPageSchemas, normalizeImageSrc } from "@/utils/seo";
-import KenapaOptikalBahari from "@/components/KenapaOptikalBahari.astro";
-import SnippetBlock from "@/components/SnippetBlock.astro";
-import LokasiBody from "@/components/LokasiBody.astro";
-import KontakBody from "@/components/KontakBody.astro";
-import TestimoniIntro from "@/components/TestimoniIntro.astro";
-import TestimoniReviews from "@/components/TestimoniReviews.astro";
-import TestimoniBottom from "@/components/TestimoniBottom.astro";
+import { SITE, absoluteUrl, cloudinaryOgImage, normalizeImageSrc } from "@/utils/seo";
+import { buildPageSeo } from "@/utils/seo/page-seo";
+import KenapaOptikalBahari from "@/components/home/KenapaOptikalBahari.astro";
+import SnippetBlock from "@/components/page/SnippetBlock.astro";
+import LokasiBody from "@/components/page/LokasiBody.astro";
+import KontakBody from "@/components/page/KontakBody.astro";
+import TestimoniBody from "@/components/testimoni/TestimoniBody.astro";
+import TipsTrikBody from "@/components/page/TipsTrikBody.astro";
+import { groupPortableTextBlocks } from "@/utils/content/portable-text";
+import {
+	isReservedSlug,
+	loadTipsTrikSections,
+	resolvePageOrPost,
+} from "@/utils/content/slug-page";
 
 const slug = decodeSlug(Astro.params.slug);
-const reserved = new Set(["posts","pages","category","tag","search","api","rss.xml","404","404.html","sitemap.xml","sitemap-images.xml","robots.txt","llms.txt","llms-full.txt"]);
-if (!slug || reserved.has(slug)) return Astro.rewrite("/404");
+if (!slug || isReservedSlug(slug)) return Astro.rewrite("/404");
 
-// Try page first, then post.
-let entry: any = null;
-let collection: "pages" | "posts" = "pages";
-let err: unknown = null;
-let cacheHint: unknown = undefined;
-
-{
-	const r = await getEmDashEntry("pages", slug);
-	err = r.error; cacheHint = r.cacheHint; entry = r.entry;
-}
-if (err) throw err;
-if (!entry) {
-	const r = await getEmDashEntry("posts", slug);
-	if (r.error) throw r.error;
-	cacheHint = r.cacheHint; entry = r.entry; collection = "posts";
-}
+const { entry, collection, cacheHint } = await resolvePageOrPost(slug);
 const isTestimonials = slug === "testimoni";
 const isTipsTrik = slug === "tips-trik-kacamata";
 const isLokasi = slug === "lokasi";
 const isKontak = slug === "kontak";
-let tipsSections: Array<{id:string; posts:any[]}> = [];
-if (isTipsTrik) {
-  const cats = [
-    {id:"posts-category-lensa", slug:"lensa"},
-    {id:"posts-category-info", slug:"info"},
-    {id:"posts-category-trend", slug:"trend"},
-  ];
-  for (const c of cats) {
-    try {
-      const r = await getEmDashCollection("posts", { where: { category: c.slug }, orderBy: { published_at: "desc" }, limit: 3 });
-      tipsSections.push({ id: c.id, posts: (r.entries || []) as any[] });
-    } catch { tipsSections.push({ id: c.id, posts: [] }); }
-  }
-}
+const tipsSections = isTipsTrik ? await loadTipsTrikSections() : [];
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
 if (!entry) return Astro.rewrite("/404");
 
 const d: any = entry.data as any;
-const rawTitle = d.seo_title || d.og_title || d.title || "";
-const { ogTitle, fullTitle } = legacyTitle(rawTitle);
-const description = legacyDescription(d.seo_description || d.excerpt, d.seo_description);
-const ogDescription = legacyOgDescription(d.seo_description || d.excerpt, d.seo_description);
 const canonical = d.canonical_url || absoluteUrl(`/${slug}/`);
-const robots = d.robots || undefined;
-const sourceImage = normalizeImageSrc(d.og_image, Astro.url.origin) || normalizeImageSrc(d.featured_image, Astro.url.origin) || undefined;
-const ogImage = cloudinaryOgImage(sourceImage) || undefined;
-const twitterImage = cloudinaryTwitterImage(sourceImage) || undefined;
-const imageAlt = d.og_image?.alt || d.featured_image?.alt || d.title || ogTitle;
-const publishedAt = entry.data.publishedAt ?? null;
-const readingTime = collection === "posts" ? getReadingTime(entry.data.content) : null;
-const publishDate = publishedAt ? formatDate(publishedAt, "long") : null;
-const dateCreated = d.published_at_override || d.publishedAt?.toISOString?.() || null;
-const ld = legacyPageSchemas({
-  title: ogTitle,
-  description,
-  ogDescription,
+const seo = buildPageSeo(d, {
   canonical,
-  image: sourceImage || undefined,
-  dateCreated,
-  breadcrumbs: [
+  origin: Astro.url.origin,
+  breadcrumbs: (ogTitle) => [
     { name: "Optikal Bahari", url: `${SITE.url}/` },
     { name: `${ogTitle}`, url: `${SITE.url}/${slug}/` },
   ],
 });
+const { ogTitle, fullTitle, description, ogDescription, robots, sourceImage, ogImage, twitterImage, imageAlt, ld } = seo;
+const publishedAt = entry.data.publishedAt ?? null;
 
-function imgUrl(b: any){ return b?.asset?.url || b?.url || b?.src || ''; }
 const rawBlocks: any[] = Array.isArray(entry.data.content) ? [...(entry.data.content as any[])] : [];
-const hasSnippets = rawBlocks.some((b:any)=>b?._type==="snippet" && b.name);
-const groups: Array<{kind:"pt"; blocks:any[]} | {kind:"snippet"; name:string}> = [];
-let _buf:any[] = [];
-const _flush = () => { if (_buf.length) { groups.push({kind:"pt", blocks:_buf}); _buf = []; } };
-for (const b of rawBlocks) {
-  if (b?._type === "snippet" && b.name) { _flush(); groups.push({kind:"snippet", name:String(b.name)}); }
-  else if (b?._type === "image" && _buf.length > 0) { _flush(); _buf.push(b); }
-  else _buf.push(b);
-}
-_flush();
+const groups = groupPortableTextBlocks(rawBlocks);
+const hasSnippets = groups.some((g) => g.kind === "snippet");
 ---
 <Base
 	title={fullTitle}
@@ -123,46 +71,12 @@ _flush();
 	<div class="container container-overlap">
 		<div class="row">
 			{isTestimonials ? (
-				<section class="col-lg-10 col-md-10 mx-auto" aria-label="Testimoni Pelanggan, Bukti Kepercayaan dan Kepuasan">
-					<TestimoniIntro />
-					<TestimoniReviews />
-					<TestimoniBottom />
-				</section>
+				<TestimoniBody />
 			) : (
 			<article class="col-lg-10 col-md-10 mx-auto">
 				{isLokasi ? <LokasiBody /> : isKontak ? <KontakBody /> : isTipsTrik ? (
-					<>
-						{tipsSections.map((sec) => (
-							<section id={sec.id}><div class="card-deck mb-3"><div class="row">
-								{sec.posts.map((post:any, idx:number) => {
-									const d:any = post.data || {};
-									const img = d.featured_image?.src;
-									const href = `/${post.id}/`;
-									const author = d.author_name || "Optikal Bahari";
-									const dt = d.published_at || d.updated_at;
-									let date = ""; try { date = dt ? new Date(dt).toLocaleDateString("en-US", { month:"short", day:"2-digit", year:"numeric" }) : ""; } catch {}
-									const blocks = d.content || [];
-									const text = Array.isArray(blocks) ? blocks.map((b:any)=> (b?.children||[]).map((c:any)=>c?.text||"").join(" ")).join(" ") : "";
-									const mins = Math.max(1, Math.round((text.trim().split(/\s+/).filter(Boolean).length)/200));
-									const col = idx === 0 ? "col-12 col-md-12 col-lg-4 mb-5" : "col-12 col-md-6 col-lg-4 mb-5";
-									return (
-										<div class={col}>
-											<div class="card shadow p-0 rounded hover-zoomin">
-												{img && <a href={href} title={d.title}><div class="image-ratio-wrapper ratio-16x9 loading-skeleton blur-up-container"><img src={img} alt={d.featured_image?.alt || d.title || ""} class="card-img-top img-fluid blur-target transition-opacity loading" style="object-fit:cover;object-position:center;width:100%;height:100%;opacity:50" loading="lazy" decoding="async" width="400" height="225" onload='this.style.opacity="1",this.classList.remove("loading"),this.classList.add("loaded"),this.parentElement.classList.remove("loading-skeleton")' /></div></a>}
-												<div class="card-body">
-													<h3 class="card-title">{d.title}</h3>
-													{d.excerpt && <p class="card-text">{d.excerpt}</p>}
-													<a class="btn btn-primary rounded-pill mt-3 text-white" href={href}>Lebih Lanjut</a>
-												</div>
-												<div class="card-footer"><small class="text-muted">Posted by {author}{date ? `, on ${date}` : ""} · <span class="reading-time" title="Estimated read time">{mins} mins read</span></small></div>
-											</div>
-										</div>
-									);
-								})}
-							</div></div></section>
-						))}
-					</>
-				) : groups.map((g:any, i:number) => g.kind === "snippet"
+					<TipsTrikBody sections={tipsSections} />
+				) : groups.map((g, i) => g.kind === "snippet"
 					? <SnippetBlock name={g.name} />
 					: (
 						<div class="card-deck mb-3">

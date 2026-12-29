@@ -88,7 +88,7 @@ assert.match(postDeploy,/MIGRATION_ARTIFACT_CHUNK/,"Post-import migration and pa
 assert.match(postDeploy,/database-migration-report\.json/,"Post-deploy evidence must include the D1 migration report");
 const gscRows=csvRows(gscText).filter(x=>x.url&&!x.url.startsWith("#"));
 assert.ok(gscRows.length>0,"Stage 6 requires a captured Google Search Console top-URL export");
-const contactForm=await read("src/components/WhatsAppContactForm.astro");
+const contactForm=await read("src/components/shared/WhatsAppContactForm.astro");
 const contentRoute=await read("src/pages/[slug].astro");
 assert.match(contactForm,/whatsapp-contact-form/,"Dedicated WhatsApp contact form component must exist");
 assert.match(contentRoute,/slug === "kontak"/,"Contact route must handle contact page");

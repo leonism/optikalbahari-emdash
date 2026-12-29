@@ -1,8 +1,8 @@
 import type { APIRoute } from "astro";
 import { getEmDashCollection } from "emdash";
+import { SITE } from "@/utils/seo";
+import { escapeXml as esc } from "@/utils/http/xml";
 
-const SITE = (import.meta.env.SITE_URL || import.meta.env.EMDASH_SITE_URL || "https://v2.optikalbahari.com").replace(/\/$/, "");
-function esc(s: string) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
 function imgUrl(img: any): string | undefined {
   if (!img) return undefined;
   if (typeof img === "string") return img;
@@ -19,7 +19,7 @@ export const GET: APIRoute = async () => {
   const items: string[] = [];
   for (const {e} of entries) {
     const slug = e.id; if (!slug) continue;
-    const loc = `${SITE}/${slug}/`;
+    const loc = `${SITE.url}/${slug}/`;
     const images: string[] = [];
     const featured = imgUrl(e.data?.featured_image);
     if (featured) images.push(featured);
