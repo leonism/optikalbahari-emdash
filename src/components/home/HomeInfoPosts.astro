@@ -1,58 +1,192 @@
----
-import IconArrowCircle from "@/components/shared/IconArrowCircle.astro";
-
-const posts = [
-  {
-    colClass: "col-12 col-md-12 col-lg-4 mb-5",
-    href: "/tren-kacamata-hitam-wanita/",
-    title: "Tren Kacamata Hitam Wanita, Wajib Dimiliki",
-    alt: "Tren Kacamata Hitam Wanita, Wajib Dimiliki",
-    img: "v1/posts/kacamata-hitam-wanita/kacamata-hitam-wanita-12",
-    desc: "Temukan tren terkini kacamata hitam wanita & solusi gaya dari Optikal Bahari. Dapatkan pemeriksaan mata gratis & kole....",
-    date: "Posted by Optikal Bahari on April 21, 2024",
-    mins: "22",
-  },
-  {
-    colClass: "col-12 col-md-6 col-lg-4 mb-5",
-    href: "/8-merk-kacamata-terkenal-dunia/",
-    title: "8 Merk Frame Kacamata Terkenal Dunia",
-    alt: "8 Merk Frame Kacamata Terkenal Dunia",
-    img: "v1/posts/kacamata-anti-radiasi/kacamata-anti-radiasi-43",
-    desc: "Fakta menarik dan pastinya unik dari 8 merk frame kacamata yang terkenal dan terbagus di dunia dirangkum oleh team Op....",
-    date: "Posted by Optikal Bahari on December 19, 2022",
-    mins: "42",
-  },
-  {
-    colClass: "col-12 col-md-6 col-lg-4 mb-5",
-    href: "/kacamata-retro-kembali-populer/",
-    title: "Kacamata Retro Mengapa Tren ini Kembali Populer?",
-    alt: "Kacamata Retro Mengapa Tren ini Kembali Populer?",
-    img: "v1/posts/beach-retro-girls/beach-retro-girls-00",
-    desc: "Kacamata retro, mengapa tren ini kembali populer dan bagaimana cara memadukannya dengan gaya keseharian Anda? Berikut....",
-    date: "Posted by Optikal Bahari on December 17, 2022",
-    mins: "18",
-  },
-];
----
 <section id="posts-category-info">
-  <div class="card-deck mb-3">
-    <div class="row">
-      {posts.map((p) => (
-        <div class={p.colClass}>
-          <div class="card shadow p-0 rounded hover-zoomin loading-skeleton">
-            <a href={p.href} title={p.alt} role="button">
-              <div class="image-ratio-wrapper 16x9 loading-skeleton blur-up-container" style={`background-image:url('https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_blur:1000,f_avif,q_auto:low,w_50/${p.img}?_a=BACJ3SGT');background-size:cover;background-position:center`}>
-                <img src={`https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_sharpen:60,f_avif,h_225,q_auto:eco,w_400/${p.img}?_a=BACJ3SGT`} alt={p.alt} class="card-img-top blur-target transition-opacity loading" style="object-fit:cover;object-position:center;width:100%;height:100%;opacity:50" loading="lazy" decoding="async" width="200" height="120" onload='this.style.opacity="1",this.classList.remove("loading"),this.classList.add("loaded"),this.parentElement.classList.remove("loading-skeleton")' />
+        <div class="card-deck mb-3">
+          <div class="row">
+            <div class="col-12 col-md-12 col-lg-4 mb-5">
+              <div class="card shadow p-0 rounded hover-zoomin loading-skeleton">
+                <a href="/tren-kacamata-hitam-wanita/" title="Tren Kacamata Hitam Wanita, Wajib Dimiliki" role="button"
+                  ><div
+                    class="image-ratio-wrapper 16x9 loading-skeleton blur-up-container"
+                    style="
+                      background-image: url(&quot;https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_blur:1000,f_avif,q_auto:low,w_50/v1/posts/kacamata-hitam-wanita/kacamata-hitam-wanita-12?_a=BACJ3SGT&quot;);
+                      background-size: cover;
+                      background-position: center;
+                    "
+                  >
+                    <img
+                      src="https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_sharpen:60,f_avif,h_225,q_auto:eco,w_400/v1/posts/kacamata-hitam-wanita/kacamata-hitam-wanita-12?_a=BACJ3SGT"
+                      alt="Tren Kacamata Hitam Wanita, Wajib Dimiliki"
+                      class="card-img-top blur-target transition-opacity loading"
+                      style="object-fit: cover; object-position: center; width: 100%; height: 100%; opacity: 50"
+                      loading="lazy"
+                      decoding="async"
+                      width="200"
+                      height="120"
+                      onload="
+                        ((this.style.opacity = '1'),
+                          this.classList.remove('loading'),
+                          this.classList.add('loaded'),
+                          this.parentElement.classList.remove('loading-skeleton'))
+                      "
+                    /></div
+                ></a>
+                <div class="card-body">
+                  <h3 class="card-title">Tren Kacamata Hitam Wanita, Wajib Dimiliki</h3>
+                  <p class="card-text">
+                    Temukan tren terkini kacamata hitam wanita &amp; solusi gaya dari Optikal Bahari. Dapatkan
+                    pemeriksaan mata gratis &amp; kole....
+                    <a
+                      class="btn btn-primary rounded-pill text-white mt-3 align-text-bottom text-decoration-none"
+                      href="/tren-kacamata-hitam-wanita/"
+                      title="Tren Kacamata Hitam Wanita, Wajib Dimiliki"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 512 512"
+                        class="icon-inline text-white"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          fill="currentColor"
+                          d="M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512zm41-159c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l39-39-150.1 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l150.1 0-39-39c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l80 80c9.4 9.4 9.4 24.6 0 33.9l-80 80z"
+                        ></path>
+                      </svg>
+                      Lebih Lanjut</a
+                    >
+                  </p>
+                </div>
+                <div class="card-footer">
+                  <small class="text-muted"
+                    >Posted by Optikal Bahari on April 21, 2024 ·
+                    <span class="reading-time" title="Estimated read time">22 mins read</span></small
+                  >
+                </div>
               </div>
-            </a>
-            <div class="card-body">
-              <h3 class="card-title">{p.title}</h3>
-              <p class="card-text">{p.desc} <a class="btn btn-primary rounded-pill text-white mt-3 align-text-bottom text-decoration-none" href={p.href} title={p.alt}><IconArrowCircle /> Lebih Lanjut</a></p>
             </div>
-            <div class="card-footer"><small class="text-muted">{p.date} · <span class="reading-time" title="Estimated read time">{p.mins} mins read</span></small></div>
+            <div class="col-12 col-md-6 col-lg-4 mb-5">
+              <div class="card shadow p-0 rounded hover-zoomin loading-skeleton">
+                <a href="/8-merk-kacamata-terkenal-dunia/" title="8 Merk Frame Kacamata Terkenal Dunia" role="button"
+                  ><div
+                    class="image-ratio-wrapper 16x9 loading-skeleton blur-up-container"
+                    style="
+                      background-image: url(&quot;https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_blur:1000,f_avif,q_auto:low,w_50/v1/posts/kacamata-anti-radiasi/kacamata-anti-radiasi-43?_a=BACJ3SGT&quot;);
+                      background-size: cover;
+                      background-position: center;
+                    "
+                  >
+                    <img
+                      src="https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_sharpen:60,f_avif,h_225,q_auto:eco,w_400/v1/posts/kacamata-anti-radiasi/kacamata-anti-radiasi-43?_a=BACJ3SGT"
+                      alt="8 Merk Frame Kacamata Terkenal Dunia"
+                      class="card-img-top blur-target transition-opacity loading"
+                      style="object-fit: cover; object-position: center; width: 100%; height: 100%; opacity: 50"
+                      loading="lazy"
+                      decoding="async"
+                      width="200"
+                      height="120"
+                      onload="
+                        ((this.style.opacity = '1'),
+                          this.classList.remove('loading'),
+                          this.classList.add('loaded'),
+                          this.parentElement.classList.remove('loading-skeleton'))
+                      "
+                    /></div
+                ></a>
+                <div class="card-body">
+                  <h3 class="card-title">8 Merk Frame Kacamata Terkenal Dunia</h3>
+                  <p class="card-text">
+                    Fakta menarik dan pastinya unik dari 8 merk frame kacamata yang terkenal dan terbagus di dunia
+                    dirangkum oleh team Op....
+                    <a
+                      class="btn btn-primary rounded-pill text-white mt-3 align-text-bottom text-decoration-none"
+                      href="/8-merk-kacamata-terkenal-dunia/"
+                      title="8 Merk Frame Kacamata Terkenal Dunia"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 512 512"
+                        class="icon-inline text-white"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          fill="currentColor"
+                          d="M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512zm41-159c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l39-39-150.1 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l150.1 0-39-39c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l80 80c9.4 9.4 9.4 24.6 0 33.9l-80 80z"
+                        ></path>
+                      </svg>
+                      Lebih Lanjut</a
+                    >
+                  </p>
+                </div>
+                <div class="card-footer">
+                  <small class="text-muted"
+                    >Posted by Optikal Bahari on December 19, 2022 ·
+                    <span class="reading-time" title="Estimated read time">42 mins read</span></small
+                  >
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-md-6 col-lg-4 mb-5">
+              <div class="card shadow p-0 rounded hover-zoomin loading-skeleton">
+                <a
+                  href="/kacamata-retro-kembali-populer/"
+                  title="Kacamata Retro Mengapa Tren ini Kembali Populer?"
+                  role="button"
+                  ><div
+                    class="image-ratio-wrapper 16x9 loading-skeleton blur-up-container"
+                    style="
+                      background-image: url(&quot;https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_blur:1000,f_avif,q_auto:low,w_50/v1/posts/beach-retro-girls/beach-retro-girls-00?_a=BACJ3SGT&quot;);
+                      background-size: cover;
+                      background-position: center;
+                    "
+                  >
+                    <img
+                      src="https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_sharpen:60,f_avif,h_225,q_auto:eco,w_400/v1/posts/beach-retro-girls/beach-retro-girls-00?_a=BACJ3SGT"
+                      alt="Kacamata Retro Mengapa Tren ini Kembali Populer?"
+                      class="card-img-top blur-target transition-opacity loading"
+                      style="object-fit: cover; object-position: center; width: 100%; height: 100%; opacity: 50"
+                      loading="lazy"
+                      decoding="async"
+                      width="200"
+                      height="120"
+                      onload="
+                        ((this.style.opacity = '1'),
+                          this.classList.remove('loading'),
+                          this.classList.add('loaded'),
+                          this.parentElement.classList.remove('loading-skeleton'))
+                      "
+                    /></div
+                ></a>
+                <div class="card-body">
+                  <h3 class="card-title">Kacamata Retro Mengapa Tren ini Kembali Populer?</h3>
+                  <p class="card-text">
+                    Kacamata retro, mengapa tren ini kembali populer dan bagaimana cara memadukannya dengan gaya
+                    keseharian Anda? Berikut....
+                    <a
+                      class="btn btn-primary rounded-pill text-white mt-3 align-text-bottom text-decoration-none"
+                      href="/kacamata-retro-kembali-populer/"
+                      title="Kacamata Retro Mengapa Tren ini Kembali Populer?"
+                      ><svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        viewBox="0 0 512 512"
+                        class="icon-inline text-white"
+                        aria-hidden="true"
+                        focusable="false"
+                      >
+                        <path
+                          fill="currentColor"
+                          d="M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512zm41-159c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l39-39-150.1 0c-13.3 0-24-10.7-24-24s10.7-24 24-24l150.1 0-39-39c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l80 80c9.4 9.4 9.4 24.6 0 33.9l-80 80z"
+                        ></path>
+                      </svg>
+                      Lebih Lanjut</a
+                    >
+                  </p>
+                </div>
+                <div class="card-footer">
+                  <small class="text-muted"
+                    >Posted by Optikal Bahari on December 17, 2022 ·
+                    <span class="reading-time" title="Estimated read time">18 mins read</span></small
+                  >
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-      ))}
-    </div>
-  </div>
-</section>
+      </section>
