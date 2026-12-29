@@ -5,12 +5,10 @@ const read = (path) => readFile(path, "utf8");
 const mustExist = async (path) => access(path);
 
 const sourceRedirects = await read("migration/redirects-source.txt");
+const supplementalRedirects = await read("migration/redirects-supplemental.txt");
 const publicRedirects = await read("public/_redirects");
-assert.equal(
-  publicRedirects,
-  sourceRedirects,
-  "public/_redirects must remain byte-identical to the legacy source snapshot",
-);
+const expectedRedirects = sourceRedirects + (sourceRedirects.endsWith("\n") || !supplementalRedirects ? "" : "\n") + supplementalRedirects;
+assert.equal(publicRedirects, expectedRedirects, "public/_redirects must preserve every legacy rule and append only reviewed supplemental rules");
 
 const headers = await read("public/_headers");
 assert.match(headers, /Cache-Control: public, max-age=0, must-revalidate/);
@@ -18,7 +16,7 @@ assert.match(headers, /Cache-Control: public, max-age=31536000, immutable/);
 assert.match(headers, /Content-Type: application\/json/);
 assert.match(headers, /Content-Type: application\/linkset\+json/);
 
-const rules = sourceRedirects
+const rules = publicRedirects
   .split(/\r?\n/)
   .map((line) => line.trim())
   .filter((line) => line && !line.startsWith("#"))
@@ -56,19 +54,40 @@ assert.equal(
   "/posts/",
 );
 assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
+assert.equal(destinationFor("/8-merk-frame-kacamata-terkenal-dunia/"), "/8-merk-kacamata-terkenal-dunia/");
+
+const astroConfig = await read("astro.config.mjs");
+assert.doesNotMatch(astroConfig, /session:\s*false/, "Astro sessions must remain enabled for EmDash admin sign-in and PAT creation");
 
 const cloudflareConfig = await read("cloudflare.config.ts");
-assert.match(cloudflareConfig, /mode === "preview"/);
-assert.match(cloudflareConfig, /optikalbahari-emdash-preview/);
-assert.match(cloudflareConfig, /optikalbahari-emdashcms-preview/);
-assert.match(cloudflareConfig, /optikalbahari-emdashcms-media-preview/);
-assert.match(cloudflareConfig, /0fdc8dd438f04dd29acd8b36518c14e6/);
+assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*\}\)/);
+assert.doesNotMatch(cloudflareConfig, /mode === "preview"/);
+assert.match(cloudflareConfig, /const workerName = "optikalbahari-emdash"/);
+assert.match(cloudflareConfig, /database: "optikalbahari-emdashcms"/);
+assert.match(cloudflareConfig, /dev: \{ remote: true \}/);
+assert.doesNotMatch(
+  cloudflareConfig,
+  /optikalbahari-emdash-preview|optikalbahari-emdashcms-preview|optikalbahari-emdashcms-media-preview/,
+  "PR previews must use the existing Worker and shared D1/R2 resources",
+);
 
 const middleware = await read("src/middleware.ts");
 assert.match(middleware, /legacyRedirects/);
 assert.match(middleware, /findLegacyRedirect/);
 assert.match(middleware, /Content-Security-Policy/);
 assert.match(middleware, /markdownRewriteHeader/);
+assert.match(middleware, /X-Robots-Tag/);
+assert.match(middleware, /EMDASH_SITE_URL/);
+assert.match(middleware, /cloudflare:workers/);
+
+const productionRobots = await read("migration/robots-production.txt");
+assert.doesNotMatch(productionRobots, /\{\{\s*site\.url\s*\}\}/);
+assert.match(productionRobots, /Sitemap: https:\/\/www\.optikalbahari\.com\/sitemap\.xml/);
+assert.match(productionRobots, /Content-Signal: search=yes,ai-train=no/);
+const robotsRoute = await read("src/pages/robots.txt.ts");
+assert.match(robotsRoute, /EMDASH_SITE_URL/);
+assert.match(robotsRoute, /cloudflare:workers/);
+assert.ok(robotsRoute.includes("Disallow: /\\n"), "Preview robots policy must disallow crawling");
 
 const markdownEndpoint = await read("src/pages/[slug]/index.md.ts");
 assert.match(markdownEndpoint, /X-Markdown-Tokens/);
@@ -84,7 +103,8 @@ const requiredFiles = [
   "public/google4916a5a4d16ee0e6.html",
   "public/llms.txt",
   "public/llms-full.txt",
-  "public/robots.txt",
+  "migration/robots-production.txt",
+  "src/pages/robots.txt.ts",
   "public/.well-known/agent-card.json",
   "public/.well-known/agent-skills/index.json",
   "public/.well-known/agent-skills/index.schema.json",
@@ -99,7 +119,7 @@ for (const file of requiredFiles) await mustExist(file);
 console.log(
   "Stage 4 parity checks passed: " +
     rules.length +
-    " legacy redirect rules and " +
+    " redirect rules including reviewed supplemental rules and " +
     requiredFiles.length +
     " static parity files verified.",
 );

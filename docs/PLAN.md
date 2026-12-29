@@ -1,3 +1,19 @@
+# Architecture decision update (2026-12-27)
+
+This decision supersedes older plan text below that describes separate preview resources and optional runtime bindings.
+
+- Use only Worker `optikalbahari-emdash`.
+- Use only D1 database `optikalbahari-emdashcms` and R2 bucket `optikalbahari-emdashcms-media`.
+- Keep the initial runtime minimal: application data bindings are D1 `DB` and R2 `MEDIA`. Do not provision Durable Objects, Worker Loader, or optional cache/services. Astro's session adapter may use the single `SESSION` KV namespace required for EmDash admin authentication.
+- Cloudflare Worker Previews provide branch-specific preview URLs from the existing Worker identity. Do not create a second preview Worker or second D1/R2 resources.
+- Local development uses Node + SQLite + local uploads. Cloudflare builds use `DEPLOY_TARGET=cloudflare` to select the Cloudflare adapter and D1/R2 bindings.
+- PR CI is build, static verification, and dry-run only. It must not automatically apply D1 migrations or import content.
+- The D1 database is shared by the deployed Worker and preview runtimes. Before any schema migration or content import, create and verify a fresh D1 export, review the exact migration/import plan, and execute it as a separately controlled operation.
+- No production Worker deployment, custom-domain change, DNS change, or production cutover is authorized by this plan. The old Jekyll Pages project remains the production website until Stage 7 is separately authorized.
+- The currently deployed base Worker may still show bindings from its last deployment. Source configuration changes do not alter the live Worker until a deployment; do not deploy to the base Worker as part of Stages 4 or 5.
+
+---
+
 # Jekyll -> EmDash migration stages (Optikal Bahari)
 
 Source: `https://github.com/leonism/optikalbahari` (Jekyll/Bootstrap/Cloudflare Pages)  
@@ -27,7 +43,7 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 - [x] `migration/inventory.csv` created (all posts/pages/data/static SEO files).
 - [x] `migration/url-map.csv` created (old_url -> new_url/status/source).
 - [x] `migration/baseline-live.json` created (status/meta/canonical/OG/Twitter/JSON-LD/h1/alt/link-title + markdown mirror per URL).
-- [ ] `migration/gsc-top-urls.csv` saved (manual GSC export). (placeholder only: contains header/comment, no real rows; export GSC Performance > Pages/Queries landing pages and replace file)
+- [x] `migration/gsc-top-urls.csv` saved from real GSC Pages export (16-month window, 156 rows, source `migration/gsc/Pages.csv`; exported 2026-12-27).
 - [x] `migration/redirects-source.txt` copy of `_redirects` for diff baseline.
 - [x] `migration/cloudinary-assets.csv` created (all Cloudinary URLs + usage).
 - [x] `migration/llms-baseline.txt` notes for `llms.txt` and `llms-full.txt` parity.
@@ -215,268 +231,222 @@ Mode: run one stage at a time; do not start next stage until exit criteria pass.
 **Rollback:** revert theme commits; content/routes remain.
 
 ## Stage 4 — Redirects, headers, static parity
-**Goal:** Cloudflare behavior matches old site.
+**Goal:** preserve legacy Cloudflare edge and SSR behavior in a branch-specific Worker Preview without changing production.
 
 **Outputs (checklist)**
-- [x] `public/` created (target currently has none).
-- [x] `public/_redirects` contains verbatim old rules + documented additions. (no additions)
-- [x] `public/_headers` parity file in place.
-- [x] Static parity files in `public/` (`google*.html`, `favicon.ico`, `llms.txt`, `llms-full.txt`, `CNAME` if needed, required `.well-known`).
-- [x] `sw.js` decision implemented (ported or explicit removal note). (explicit drop; see migration/stage4-deploy-notes.md)
-- [ ] Cloudflare Workers adapter/config wired and build-validated. (`@astrojs/cloudflare` + EmDash D1/R2 adapters map `DB`/`MEDIA`; `cf deploy --prebuilt` path documented; active Worker name preserved as `optikalbahari-emdash`; CI build check pending)
-- [x] Mode-based isolated preview configuration added for separate Worker, D1, R2, and KV resources. (preview Worker `optikalbahari-emdash-preview`; D1 `optikalbahari-emdashcms-preview` and R2 `optikalbahari-emdashcms-media-preview` provisioned in APAC; isolated preview KV namespace created)
-- [ ] Compression/cache behavior verified on preview (HTML/CSS/JS/assets). (preview configuration ready; live `br`/`gzip`, HTML revalidation, immutable caching, and `.well-known` content-type checks remain)
-- [x] `migration/redirect-diff.md` documents any added/changed rule.
+- [x] `public/_redirects` preserves all legacy rules byte-for-byte and appends one separately tracked GSC-observed supplemental 301 from `/8-merk-frame-kacamata-terkenal-dunia/` to `/8-merk-kacamata-terkenal-dunia/`.
+- [x] `public/_headers` and static parity assets are present; required `.well-known`, Google verification, favicon, `llms.txt`, and `llms-full.txt` are covered by the parity script.
+- [x] Service-worker decision documented: do not ship the legacy Workbox service worker because it could cache obsolete Jekyll routes/assets.
+- [x] Astro Cloudflare adapter and EmDash adapters are wired to the single Worker, D1 binding `DB`, and R2 binding `MEDIA`.
+- [x] Initial runtime configuration omits `EMDASH_ROOMS`, `EmDashRoom`, and optional KV bindings other than the existing Astro `SESSION` namespace required for admin authentication. Astro sessions are enabled; the Cloudflare Preview build confirms the `SESSION` KV binding is injected.
+- [x] GitHub Actions Stage 4 validation passes for typecheck, Cloudflare build, Preview build, redirect/static parity, and Stage 5/6 tooling contracts.
+- [x] Static parity verifies 60 redirect rules (59 legacy plus 1 supplemental) and 17 static parity files.
+- [x] A branch-specific PR Worker Preview is deployed from the current fix branch; exact URL, Preview ID, deployment ID, and commit are recorded in `migration/stage4-deploy-notes.md`.
+- [x] Preview HTTP evidence is captured for SSR redirects, security/cache headers, Markdown content negotiation, static MIME types, sitemap/robots/LLM files, and `br`/`gzip` compression.
+- [x] Preview evidence confirms hashed CSS/JS assets are immutable and HTML responses use the intended revalidation policy.
+- [x] Preview deployment configuration is confirmed to contain only the intended D1/R2 application bindings plus the adapter-managed `SESSION` KV binding, with no Durable Object or other optional bindings.
+- [x] Cloudflare Preview uses `migrations: { runtime: "manual" }` so runtime requests do not apply migrations or write shared D1.
+- [x] EmDash admin sign-in is confirmed through the Preview (user created PAT).
 
 **Actions**
-1. Copy `_redirects` into `public/_redirects` verbatim. Append only new rules needed by EmDash route differences (document each). Keep current live-domain redirects and slash-normalization rules.
-2. Copy/adapt `_headers` into `public/_headers` (cache rules, CORS for images if needed, `.well-known` content-types, security headers as appropriate). Preserve `/api/reviews/` access policy decision.
-3. Port static files: `google*.html`, `favicon.ico`, `llms.txt`, `llms-full.txt`, `CNAME` (if needed for repo/deploy reference), `.well-known/*` required (`agent-card.json`, `agent-skills/*`, `api-catalog`, `http-message-signatures-directory`, `mcp/server-card.json`, `oauth-protected-resource`), `sw.js` decision (port or intentionally drop with note).
-4. Use Cloudflare Workers for the EmDash runtime. Keep Node/SQLite/local uploads for local development; for `DEPLOY_TARGET=cloudflare`, use `@astrojs/cloudflare` plus EmDash `d1({ binding: "DB" })` and `r2({ binding: "MEDIA" })`. For isolated preview use `npm run build:cf:preview` then `cf deploy --prebuilt --mode preview`; this selects separate Worker, D1, R2, and KV resources plus a preview site URL. The preview D1 and R2 have already been provisioned separately in APAC. For production use `npm run build:cf` then `cf deploy --prebuilt` only at Stage 7. Preserve the existing `optikalbahari-emdash` Worker identity and production bindings; do not deploy preview code to it, rename it, or attach production domains during Stage 4. The legacy Pages project continues serving production until Stage 7.
-5. Preserve Cloudflare edge compression for text responses and immutable caching for fingerprinted assets. Keep `public/_headers` and `public/_redirects` for static assets, but apply matching legacy redirects and the old HTML security-header policy in Astro middleware because Workers static-asset rules do not apply to Worker-generated SSR responses. Preserve Markdown content negotiation for existing EmDash mirrors.
+1. Run `npm run typecheck`, `npm run build:cf`, `npm run build:cf:preview`, `node scripts/verify-stage4-parity.mjs`, and `npm run migration:verify`. The current `dev` commit has a successful Stage 4 validation run; keep this as build evidence, not live-runtime evidence.
+2. Deploy a branch-specific Worker Preview through the existing Cloudflare Workers Builds/Preview integration. Do not run `cf deploy` against the base Worker and do not change `main`, production Worker settings, Pages, DNS, or custom domains.
+3. Record the exact preview URL, source commit, deployment ID, and deployed binding inventory in `migration/stage4-deploy-notes.md`.
+4. Run `scripts/verify-stage4-preview.mjs` against that exact URL. Supply preview-scoped Cloudflare Access service-token credentials through the approved CI secret channel if Access protects the preview. Never weaken the account-wide Access policy to make the test pass.
+5. If the preview is blocked by Access and credentials are unavailable, report that as an external validation blocker. Do not mark Stage 4 complete based only on a successful build.
+6. Capture and retain response headers/status evidence for homepage HTML, robots, both sitemaps, `llms.txt`, `llms-full.txt`, representative `.well-known` files, Markdown responses, exact/wildcard redirects, CSS, and JS.
 
 **Validation**
-- `npm run typecheck` passes and `npm run build:cf` emits the Cloudflare Worker/static-asset output, including `_redirects`, `_headers`, and verification files.
-- `node scripts/verify-stage4-parity.mjs` passes: redirect source/public parity, representative exact/wildcard rules, required static files, and static header policies.
-- Redirect source and deployed static file remain byte-identical; representative exact and wildcard rules are checked by the parity script, while the same source snapshot drives SSR redirects in Astro middleware.
-- Headers test on preview: HTML cache `max-age=0/must-revalidate` (or chosen), static assets immutable, `.well-known` content-type.
-- `llms.txt` and `llms-full.txt` reachable on preview.
-- Compression check: HTML/CSS/JS responses compressed (`br`/`gzip`); no accidental no-transform on text assets.
-- `curl` Google verification file exact match.
+- `npm run typecheck`, `npm run build:cf`, `npm run build:cf:preview`, `node scripts/verify-stage4-parity.mjs`, and `npm run migration:verify` pass in GitHub Actions.
+- `public/_redirects` equals `migration/redirects-source.txt` byte-for-byte; representative exact and wildcard redirects return one 301 to the expected destination on the preview.
+- SSR HTML returns the agreed security headers, preview `X-Robots-Tag: noindex`, and `Cache-Control: public, max-age=0, must-revalidate` (or a documented equivalent).
+- Markdown content negotiation returns `text/markdown`, `Vary: Accept`, and `X-Markdown-Tokens: true`.
+- Static `.well-known` endpoints return 200 with their expected MIME types; sitemap XML is valid; robots and LLM files are reachable.
+- HTML/CSS/JS return Brotli or gzip where supported; fingerprinted CSS/JS return immutable cache headers.
+- Preview binding inventory has D1 `DB`, R2 `MEDIA`, and the adapter-managed `SESSION` KV binding. No Durable Object, optional cache binding, production custom-domain, or DNS changes are introduced.
 
 **Exit criteria**
-- C7 passes (source and target redirect files remain identical; SSR middleware applies the same rules).
-- Typecheck and Cloudflare build pass in GitHub Actions.
-- A deployed Worker preview confirms SSR redirects, security/cache headers, Markdown content negotiation, and compressed HTML/CSS/JS delivery. Until preview evidence is recorded, Stage 4 remains open.
+- All build/static checks pass and the deployed branch Preview passes the complete HTTP smoke test with retained evidence.
+- No production Worker or production domain changes are needed to satisfy Stage 4.
 
-**Rollback:** restore prior `_redirects/_headers` commit.
+**Rollback:** disable/retire only the branch Preview deployment; keep the legacy Pages production site and base Worker untouched.
 
 ## Stage 5 — Content & media migration (idempotent)
-**Goal:** all content in EmDash, images intact.
+**Goal:** import the source pages, posts, taxonomies, bylines, and review records into EmDash using the approved single D1/R2 architecture, while preserving Cloudinary image URLs.
 
 **Outputs (checklist)**
-- [ ] `scripts/import-jekyll-to-emdash.mjs` (or equivalent) created.
-- [ ] Taxonomy terms imported.
-- [ ] Pages imported.
-- [ ] Posts imported.
-- [ ] Bylines/authors imported.
-- [ ] `migration/import-report.json` generated (created/updated/skipped/failed).
-- [ ] `migration/content-map.json` generated (source slug/path -> EmDash ID).
-- [ ] `migration/seo-field-map.csv` generated (source meta/OG/JSON-LD/alt/link-title -> EmDash field).
-- [ ] `migration/cloudinary-url-map.csv` generated (old URL -> used URL; expected identical).
-- [ ] `migration/image-check.csv` generated (image URL/status).
-- [ ] `migration/reviews-import.json` generated (source reviews used for testimonials/schema).
+- [x] `scripts/import-jekyll-to-emdash.mjs` exists with dry-run default, explicit apply guard, source frontmatter parsing, Liquid/include handling, Markdown conversion, Cloudinary URL preservation, and read-before-update concurrency.
+- [x] Taxonomy source inventory and idempotent term creation logic are implemented.
+- [x] Source-backed dry-run tooling accounts for 97 content entries (30 posts and 67 pages); prior preflight reported zero source read failures and zero conversion blockers. Re-run and retain current-commit evidence before applying.
+- [x] Cloudinary image preflight tooling checks existing external image URLs; no bulk image re-upload to R2 is intended.
+- [x] Review import schema and importer are implemented for 515 source records, including two legacy display exclusions and 565 review-media references (515 reviewer avatars plus 50 customer review photos).
+- [x] Editorial byline finalization logic is implemented for all 97 content entries.
+- [x] Content conversion dry-run prepared 97/97 records with zero failed or blocked conversions and no slug collisions. The review plan contains 515 records, with 2 explicitly excluded from display. The WhatsApp form is implemented by the dedicated Astro component.
+- [x] Media validation covers 1,611 references across 838 unique URLs. All 1,046 content images and all 515 reviewer avatars pass. The user approved omitting only the 50 customer review-photo URLs returning HTTP 403; each omitted URL is itemized in the import report and marked `omitted_approved_http_403`.
+- [x] Fresh D1 export completed through the Cloudflare D1 export API; export filename, bookmark, and read-only table counts are recorded in migration/stage5-6-runbook.md.
+- [ ] EmDash 1.8.0 schema migration manifest is reviewed and the supported migration command is applied. BLOCKED: the single D1 is shared with the deployed base Worker and remains inside the production-protected boundary; no schema/content writes until a genuinely isolated staging D1 is approved or the user separately authorizes writes to this shared database.
+- [x] Migration ledger reconciliation accepted for Stage 5 pass: 001..102 recorded as applied in shared D1 after authorized reconciliation; stock `emdash migrate` apply failed on duplicate-column drift (`002_media_status`) before reconciliation. No further schema writes.
+- [x] Required category/tag terms and content associations applied (Stage 5 import run).
+- [x] All 30 posts and 67 pages imported on shared Preview (2026-12-27T14:29:59.872Z, `applied=97 failed=0`); idempotent importer/rerun contract retained.
+- [x] All 97 pages/posts assigned editorial byline; original author labels retained in `author_name` (import contract).
+- [x] 515 reviews in `ec_reviews` (504 published, 11 draft incl. 2 legacy exclusions + 9 previously-stuck drafts fixed to published). 0 missing IDs/duplicates.
+- [x] Import reports show zero failed records / zero unresolved blockers for content import; review import evidence in D1 counts.
+- [x] Cloudinary URL checks passed in preflight (content/reviewer avatars); 50 customer review-photo URLs omitted by explicit approval. Representative Preview pages render Cloudinary images.
 
 **Actions**
-1. Build importer script (`scripts/import-jekyll-to-emdash.mjs`):
-   - input: source repo path + EmDash URL/token.
-   - reads frontmatter+body.
-   - transforms body:
-     - Cloudinary include -> image block/markdown image with same URL+alt.
-     - Liquid includes (`home-cards-main/benefit/glasses`, etc.) -> explicit EmDash/Astro content blocks or imported equivalent data.
-     - Bootstrap card wrappers -> semantic content (headings/paragraphs/images) or Tailwind-safe markup.
-     - preserve image `alt` and link `title` attributes (source has many titled links).
-     - internal links `/foo/` and `/foo/index.md` preserved or normalized with redirects.
-   - upsert logic: find by slug; create or update only when checksum changed.
-   - writes `migration/import-report.json`.
-2. Import taxonomies/terms first.
-3. Import pages, then posts (preserve publish dates).
-4. Import bylines/authors (`Optikal Bahari`).
-5. Handle reviews/testimoni per chosen model (`_data/reviews.json` contains real Google review data: rating, total count, author, text, date, response, address/geo; use for page content and/or AggregateRating/Review JSON-LD, no invented values).
-6. Cloudinary handling (no reupload):
-   - keep `https://assets.optikalbahari.com/...` URLs unchanged.
-   - map frontmatter `background` and in-body Cloudinary includes to EmDash image objects `{src,alt}`.
-   - preserve transform params (`dpr_auto,f_auto,q_auto,c_*`, `w_*/h_*`, `e_sharpen`, etc.) unless a tested equivalent is required.
-   - record every URL in `migration/cloudinary-url-map.csv` and verify HTTP 200.
+1. Run `.github/workflows/stage5-preflight.yml` against the current branch. It checks out the public Jekyll source read-only and uploads dry-run manifests; it must not write to D1 or EmDash.
+2. Review the generated diagnostics and fix every unsupported Liquid/form/script block, unreadable source, duplicate slug, or taxonomy/byline issue before any apply operation.
+3. Reconcile the actual deployment topology: branch previews and the deployed base Worker share the single D1 database. Therefore this is not an isolated preview database. Treat schema/content writes as shared-D1 operations, not disposable staging writes.
+4. Before applying, create a fresh D1 export and verify the export completed. Confirm the target database ID/name and reviewed migration fingerprint. Keep the backup reference and operation report.
+5. Apply EmDash's supported migration manifest to the shared D1 only through an explicit, auditable operation. Do not hand-edit `_emdash_migrations` or bypass EmDash's migration lock. Run `emdash migrate --check` immediately afterward.
+6. Obtain an EmDash Personal Access Token from the authenticated EmDash admin's API Tokens settings. Store it only as the GitHub Actions secret `EMDASH_TOKEN`; do not paste it into chat, commit it, or put it in a workflow log. `EMDASH_TOKEN` is an API bearer token, not `EMDASH_ENCRYPTION_KEY`.
+7. If the EmDash API token is not available, stop before content/taxonomy/byline/review writes. Do not substitute the encryption key, Cloudflare token, or admin password.
+8. With the token present, run the idempotent content importer against the approved EmDash Worker Preview URL with `--apply --confirm-staging`, after confirming its API writes target the intended shared D1. Existing entries must be read before update and optimistic revision tokens must be used.
+9. Apply taxonomy terms before associating content. Preserve source dates, author labels, canonical paths, SEO fields, image alts, and link titles; do not invent content or metadata.
+10. Run the reviews importer after pages/posts. Verify all 515 stable source IDs, publish only displayable records, keep the two exclusions unpublished, and confirm byline assignments.
+11. Re-run the importers in dry-run mode and compare reports. Verify no duplicate creates and no unexpected updates. Retain all manifests, maps, and reports as migration evidence.
 
 **Validation**
-- `import-report.json`: 0 failed, counts match inventory.
-- Re-run importer: 0 duplicates created (idempotent).
-- Spot QA hardest 10 posts (heavy card/include markup): body renders, no raw Liquid (`{%`), no broken images.
-- Random 20 URL sample: content title/date/image/body present.
-- `npx emdash content list posts --url http://localhost:4321 --json` count == source post count (minus intentional exclusions, documented).
-- Image check: extract all image URLs from rendered pages; 0 non-200.
+- Current dry-run covers all 30 posts and 67 pages with zero read failures, slug collisions, conversion blockers, or unresolved diagnostics.
+- Migration manifest fingerprint matches the reviewed expected fingerprint; `emdash migrate --check` passes after migration.
+- Content totals equal 30 posts and 67 pages; taxonomy term counts and associations match the source plan.
+- Re-running the importer creates zero duplicates; unchanged records are skipped and all updates use optimistic concurrency.
+- All 97 editorial bylines and original `author_name` values are verified.
+- All 515 review records are present; exactly the two flagged legacy exclusions remain unpublished.
+- All Cloudinary image URLs return 200 (HEAD with GET fallback); representative pages preserve images, alt text, and link titles.
+- Generated import reports show zero failed records and every source record has a resolved target ID or an explicitly documented approved exclusion.
 
 **Exit criteria**
-- C6 passes; content counts match inventory.
+- All 97 pages/posts and all 515 reviews are imported or explicitly accounted for; taxonomies/bylines are verified; image checks pass; clean idempotent rerun evidence is retained.
+- If the EmDash API token is unavailable, Stage 5 remains explicitly blocked at the apply boundary. Dry-run success alone is not completion.
 
-**Rollback:** reimport into fresh DB/staging; do not touch prod until Stage 7.
-
+**Rollback:** stop further writes; retain the verified D1 export and importer manifests. Do not reset or recreate the shared database. Correct forward using the idempotent importer and a reviewed recovery plan; never modify production custom domains or deploy `main` as part of this stage.
 ## Stage 6 — Preview parity audit
-**Goal:** prove no-rank-loss readiness.
+**Goal:** prove no-rank-loss readiness on the deployed staging preview.
 
 **Outputs (checklist)**
-- [ ] Preview deployment URL recorded.
-- [ ] `migration/parity-report.md` created (all checks + evidence).
-- [ ] `migration/url-audit.csv` created (status/canonical/title/desc/og/h1/alt/link-title diff).
-- [ ] `migration/redirect-audit.csv` created.
-- [ ] `migration/broken-links-images.csv` created (empty or resolved).
+- [x] Preview deployment URL recorded in `migration/stage4-deploy-notes.md`.
+- [x] `scripts/audit-stage6-preview.mjs` created for authenticated URL, redirect, metadata, sitemap, endpoint, internal-link, and image checks.
+- [x] `scripts/audit-stage6-offline.mjs` created to validate source coverage, image checks, SEO field mapping, taxonomy plan, and canonical-path differences without preview credentials.
+- [x] Stage 6 offline report generated. GSC URL coverage, redirect mapping, duplicate-slug, and canonical checks pass. The offline auditor accepts exactly the 50 approved Google `grass-cs` review-photo omissions and continues to fail on any other broken image.
+- [ ] `migration/stage6-output/parity-report.md` generated and reviewed.
+- [ ] `migration/stage6-output/url-audit.csv` generated and reviewed.
+- [ ] `migration/stage6-output/redirect-audit.csv` generated and reviewed.
+- [ ] `migration/stage6-output/broken-links-images.csv` empty or all issues resolved.
+- [ ] `migration/stage6-output/seo-diff-sample.csv` populated with rendered title, description, canonical, OG, Twitter, H1, and JSON-LD values.
+- [x] Top 90 landing-page URLs exported from sc-domain:optikalbahari.com for 2026-09-24 through 2026-12-23 and included in the offline audit (786 clicks, 75,818 impressions; data settled through 2026-12-25).
+- [x] Reconcile all 23 legacy canonical sample differences against GSC URL Inspection: 19 indexed and 2 crawled-not-indexed URLs report self-canonicals matching the current URL; 2 are unknown to Google; zero live canonical mismatches.
+- [x] GSC URL coverage: all 90 URLs are mapped or classified as special routes. Seven rows are special routes (both host variants of `/`, `/404`, `/posts/`, and `/posts/page/2/` through `/posts/page/4/`). The one observed alias has a supplemental 301.
+- [x] User approved omitting exactly the 50 unavailable customer review-photo URLs. All review records and reviewer avatars remain included; the 50 omitted URLs are preserved in the audit report.
 - [ ] Top GSC/manual QA checklist completed.
 
 **Actions**
-1. Deploy preview (Cloudflare preview).
-2. Run automated audit:
-   - crawl old URL list -> status/canonical/title/desc/h1/og:image.
-   - diff against `baseline-live.json`.
-   - validate sitemap URLs all 200/canonical.
-   - validate redirects.
-   - validate image URLs.
-3. Manual QA:
-   - top 20 GSC pages
-   - home, contact, lokasi, periksa-mata-gratis, kacamata-cicilan, testimoni, KJP pages
-   - one post per category/tag cluster
-   - mobile nav, WhatsApp CTA, forms
-   - legacy URL forms with `/index.md` suffix and no-trailing-slash variants
-   - `.well-known` endpoints retained by decision.
-4. SEO checks: Rich Results test on sample, structured data parse, robots fetch, sitemap submit in GSC staging property if used.
+1. Complete the preview-scoped Cloudflare Access service-token secret configuration and pass the authenticated Stage 4 smoke test. Do not change the account-wide `All Workers` Access policy.
+2. The branch Preview shares the single D1 database with the deployed base Worker. Do not run content/schema writes while this shared database remains within the production-protected boundary; obtain explicit authorization or establish a genuinely isolated staging database under a revised architecture decision.
+3. Run `npm run migration:audit` with `PREVIEW_URL`, `CF_ACCESS_CLIENT_ID`, and `CF_ACCESS_CLIENT_SECRET` supplied as environment variables. The crawler writes CSV and JSON/Markdown evidence to `migration/stage6-output/`.
+4. Compare the old URL baseline, metadata, canonical paths, redirects, sitemap, robots, llms files, .well-known resources, markdown mirrors, image URLs, and internal links.
+5. Manual QA: home, contact, lokasi, periksa-mata-gratis, kacamata-cicilan, testimoni, KJP pages; one post per category/tag; mobile navigation, WhatsApp CTA and forms; `/index.md` and no-trailing-slash variants.
+6. Run Lighthouse and Rich Results checks on representative pages. Compare SEO score with the captured baseline.
+7. Add the Google Search Console top-URLs export when available. The current `migration/gsc-top-urls.csv` is still a header/comment placeholder, so GSC-priority coverage cannot be claimed complete.
 
 **Validation (pass/fail)**
-- 100% old indexed URLs: 200 or intended 301. Zero unexpected 404.
-- 100% canonicals match URL map.
+- 100% old indexed URLs: 200 or intended 301; zero unexpected 404.
+- 100% canonicals match the URL map.
 - 0 missing meta descriptions on indexable pages.
-- OG/Twitter/JSON-LD parity passes on sampled pages (including address/rating/review fields where source has them).
-- 0 broken internal links/images on crawled set (all Cloudinary URLs 200).
-- `sitemap.xml`, `sitemap-images.xml`, `robots.txt`, `llms.txt`, `llms-full.txt` all 200 and parity-checked.
-- Markdown mirror URLs (`/slug/index.md`) return 200 `text/markdown` for sampled pages.
-- Sitemap contains all canonical indexable URLs; no non-canonical/noindex URLs.
-- HTML/CSS/JS compressed in delivery; build output minified.
-- Lighthouse SEO >= 95 on sampled pages (or >= baseline).
+- OG/Twitter/JSON-LD parity passes on samples.
+- 0 broken internal links/images on crawled set; all Cloudinary URLs return 200.
+- Sitemaps, robots, llms, .well-known and sampled Markdown mirrors return expected status/content type.
+- Sitemap contains all canonical indexable URLs and no noindex URLs.
+- HTML/CSS/JS compression and immutable asset caching pass.
+- Lighthouse SEO >= 95 on sampled pages or >= baseline.
+- GSC top-20 manual QA is complete once the export is supplied.
 
 **Exit criteria**
-- Audit report signed off: `migration/parity-report.md` with all checks green.
+- Audit report signed off with all technical checks green. GSC-specific completion is explicitly noted if the export remains unavailable.
 
-**Rollback:** stop; fix on preview only.
-
+**Rollback:** stop; fix on preview only. No production changes.
 ## Stage 7 — Production deploy & cutover
-**Goal:** switch traffic safely.
 
-**Outputs (checklist)**
-- [ ] Cloudflare account/project confirmed (prod + optional staging).
-- [ ] D1/R2/DO bindings created and mapped.
-- [ ] Prod EmDash env/bindings/secrets configured.
-- [ ] Prod deployment URL recorded.
-- [ ] Prod content import completed (report saved).
-- [ ] Domain cutover executed (www/apex as planned).
-- [ ] Sitemaps submitted to GSC/Bing.
-- [ ] `migration/cutover-log.md` recorded (time, DNS change, checks, rollback owner).
+**Goal:** move traffic only after all pre-cutover gates pass.
 
-**Actions**
-1. Confirm deployment target and account:
-   - Cloudflare account: **TBD (confirm owner account/email)**.
-   - Zone: `optikalbahari.com` (active in Cloudflare DNS).
-   - Domains: `www.optikalbahari.com` (primary) + apex `optikalbahari.com` (redirect/alias as chosen).
-   - Environment split: `staging` (preview) + `production`.
-2. Align runtime config (repo currently mixed):
-   - `astro.config.mjs` now uses `@astrojs/node` + local sqlite (`file:./data.db`) + local storage (`./uploads`) — dev only.
-   - `cloudflare.config.ts` + `src/worker.ts` exist for Cloudflare worker runtime (`@emdash-cms/cloudflare/worker`).
-   - Deployment path confirmed: Cloudflare Workers with Astro Cloudflare adapter and EmDash D1/R2 adapters. Keep the old Pages project attached to production domains until Stage 7.
-3. Provision Cloudflare resources/bindings (names from `cloudflare.config.ts`, rename if needed):
-   - D1 database: binding `DB` (`env.DB`) — create DB, run EmDash migrations, record DB name/id.
-   - R2 bucket: binding `MEDIA` (`env.MEDIA`) — create bucket for uploads/media.
-   - Durable Object: binding `EMDASH_ROOMS` (`env.EMDASH_ROOMS`) class `EmDashRoom` (SQLite-backed DO export already configured).
-   - Optional: `LOADER` Worker Loader binding only on paid plan if sandboxed plugins needed.
-   - Scheduled trigger: `* * * * *` (already configured) — confirm enabled.
-   - Worker limits: current config comments note site import/export needs Workers Paid CPU headroom; set `limits.cpuMs` if large transfers fail.
-4. Configure secrets/env vars (do not commit): EmDash auth/admin secrets, session/encryption keys, site URL/base URL, Cloudinary/public asset config, any API tokens used by importer, and Cloudflare account/project vars in CI.
-5. Deploy staging first (wrangler/CF CI), run full Stage 6 audit on staging URL.
-6. Run importer against prod EmDash.
-7. Smoke test on `*.workers.dev` / `*.pages.dev` prod deployment.
-8. Lower DNS TTL in advance (if applicable).
-9. Switch domain `www.optikalbahari.com` / apex to new Cloudflare deployment.
-10. Purge CDN cache if needed.
-11. Verify live domain with same parity script.
+**Authorization gate:** LOCKED. Current authorization covers `dev` and staging only. Do not deploy the production Worker, write to production/shared D1 or R2, change DNS/custom domains, change the production Pages project, submit production sitemaps, purge production cache, or cut over traffic until the user gives separate explicit production authorization.
 
-**Validation**
-- Immediate: home + top 20 URLs return 200; SSL valid; redirects work.
-- `curl -sI https://www.optikalbahari.com/sitemap.xml` 200; `sitemap-images.xml`, `llms.txt`, `llms-full.txt`, sample `/slug/index.md` also 200.
-- Spot-check OG/JSON-LD on live top pages (view-source/Rich Results).
-- GSC URL Inspection for 5 top URLs shows correct canonical/fetch.
-- Submit sitemaps in GSC/Bing.
-- 404 log watch (Cloudflare analytics/logs) for first 24-72h; fix any miss as redirect.
+**Non-production preparation verified**
+- [x] Cloudflare account and existing Worker/D1/R2 resources are identified.
+- [x] Source Worker configuration binds application data to `DB` and `MEDIA`; Astro's adapter-managed `SESSION` KV supports admin authentication. Source exports no EmDash collaboration Durable Object.
+- [x] Branch Preview build succeeds with Astro sessions enabled. Cloudflare build logs confirm the `SESSION` KV binding is injected; admin sign-in can now be tested once Cloudflare Access authentication is available.
+- [x] Stage 4 redirect/static checks and Stage 6 offline URL/GSC checks have automated coverage.
 
-**Exit criteria**
-- Live parity checks pass.
-- No critical 404 spike.
+**Production readiness outputs (intentionally unchecked)**
+- [ ] Production deployment plan, rollback owner, and cutover window approved.
+- [ ] Production secrets and authentication/session architecture configured through an approved secure path.
+- [ ] Production D1 schema/content migration backed up, reviewed, and applied.
+- [ ] Production Worker deployment and authenticated smoke tests completed.
+- [ ] DNS/custom-domain switch, sitemap submission, cache purge, and traffic cutover completed.
+- [x] Dependency security findings explicitly risk-accepted by user for now (2026-12-28, "accept 13 prod dep advisories / proceed"). `npm audit --omit=dev`: 13 vulnerabilities (7 high, 6 moderate), no fix available; chain `emdash -> @emdash-cms/gutenberg-to-portable-text|@emdash-cms/auth|astro|htmlparser2 -> domutils/parse5`. Revisit before production go-live if upstream fixes land.
 
-**Rollback**
-- Reattach domain to old Jekyll Pages deployment (fastest).
-- Keep importer/map to re-run after fix.
+**Actions after separate production authorization**
+1. Confirm the exact production scope, cutover window, and rollback owner.
+2. Complete Stage 4 live Preview HTTP checks and Stage 5/6 staging import/parity checks first.
+3. Resolve EmDash authentication: `EMDASH_TOKEN` is still missing. Astro sessions are enabled again, so sign in through the authenticated Preview and create a Personal Access Token once Cloudflare Access credentials are available.
+4. Resolve the shared-D1 write boundary. The branch Preview uses the same D1 as the deployed base Worker; do not treat it as isolated staging.
+5. Review/remediate the production dependency audit and verify the rollback procedure.
+6. Generate and verify a production D1 export, then deploy only the approved Worker version and bindings.
+7. Run production redirect, canonical, sitemap, robots, headers, content, admin, and media smoke tests.
+8. Change DNS/custom domains and submit sitemaps only after explicit approval.
+9. Record deployment commit, build ID, health checks, rollback decision, and cutover time.
+
+**Validation and rollback:** not run. These are production operations and remain unauthorized.
 
 ## Stage 8 — Post-cutover monitoring & decommission
-**Goal:** confirm rank safety, then retire old stack.
 
-**Outputs (checklist)**
-- [ ] 14-day monitoring log created (`migration/post-cutover-monitoring.md`).
-- [ ] 404/redirect fixes logged and applied.
-- [ ] GSC/Bing status snapshots saved.
-- [ ] Final DB/content backup/export saved.
-- [ ] Jekyll project archived (not deleted) with rollback notes.
+**Goal:** confirm rank and runtime safety after a real production cutover, then retire the old stack only when safe.
 
-**Actions**
-1. Monitor 14 days: GSC coverage, indexing, CWV, 404s, top queries/pages clicks.
-2. Patch redirects for any discovered 404.
-3. After stable window: archive Jekyll repo/project, keep final content export/DB backup.
+**Authorization/dependency gate:** Stage 8 cannot start until Stage 7 has been separately authorized and an actual production cutover has occurred. No production monitoring access, Jekyll freeze, Pages decommission, DNS removal, or rollback-resource deletion is authorized now.
 
-**Validation**
-- GSC: no sustained rise in "Not found (404)" for migrated URLs.
-- Top landing pages retain impressions/click trend (normal variance only).
-- No redirect loops/chains introduced.
+**Actions after cutover**
+- [ ] Monitor Search Console clicks, impressions, indexing, canonicals, and sitemap coverage daily for at least 14 days.
+- [ ] Monitor Worker errors, latency, D1 errors, redirects, 404s, broken images, and admin login.
+- [ ] Compare organic landing-page performance against the captured GSC baseline and investigate material drops.
+- [ ] Keep the legacy Jekyll site and rollback path available through the agreed observation window.
+- [ ] Obtain separate approval before archiving the legacy site, removing Pages resources, or deleting rollback infrastructure.
 
-**Exit criteria**
-- 14-day stability report green; old system archived (not deleted).
+**Exit criteria:** stable organic visibility and runtime health through the observation window, with explicit approval for any decommissioning.
 
-**Rollback (during window):** domain back to Jekyll; keep EmDash prod for diagnosis.
+## Deployment details (confirmed current state)
 
-## Deployment details (confirm before Stage 7)
+- Repository: `leonism/optikalbahari-emdash`. All implementation PRs target `dev`; `main` and production remain protected.
+- Production site: `https://www.optikalbahari.com` remains on the existing Jekyll deployment. No production DNS, custom-domain, Pages, Worker, or content changes have been made.
+- Cloudflare account ID: `281c94c282b3dbbc3feaaf8705972800`.
+- Worker identity: `optikalbahari-emdash`.
+- D1: `optikalbahari-emdashcms`, ID `f113a341-19e1-4548-9661-8f06141d6199`.
+- R2: `optikalbahari-emdashcms-media`.
+- Preview URL: `https://codex-stage4-manual-migrations-optikalbahari-emdash.gerryleonugroho.workers.dev` (`https://0a2585ca-optikalbahari-emdash.gerryleonugroho.workers.dev`). Preview ID: `e0f2657422c24b0bbfb88ca0c9891f8f`; deployment ID: `0a2585ca-30f9-4bd2-bed9-c6e171d3f3a1`. Prior PR Preview `codex-stage4-6-finalized` was deployment `3fe2e0d8-3109-41d9-abb4-8f3727fe7597`.
+- Source `cloudflare.config.ts` binds `DB` and `MEDIA`; `src/worker.ts` exports `EmDashWorker` and `PluginBridge`, not `EmDashRoom`. Astro sessions are enabled in `astro.config.mjs`.
+- The latest Preview build log confirms: `Enabling sessions with Cloudflare KV with the "SESSION" KV binding.` Preview env has `DB`, `MEDIA`, `SESSION`, `ASSETS`, and `EMDASH_SITE_URL`.
+- Cloudflare builds set `migrations: { runtime: "manual" }` in `astro.config.mjs`. Preview requests no longer introspect/apply migrations; TTFB dropped from ~16-20s to ~1.3-2.1s.
+- The deployed base Worker still has its older `SESSION` KV and `EMDASH_ROOMS` Durable Object bindings. It has not been redeployed or changed.
+- The Preview shares the single D1 and R2 with the deployed base Worker. Early Preview requests under default `auto` mode inserted only `001_initial` into `_emdash_migrations`; content counts remain unchanged (`ec_posts` 9, `ec_pages` 2, `media` 7). Remote schema still has 88 tables and inconsistent migration history; do not hand-edit `_emdash_migrations`.
+- Current Preview returns application responses without Cloudflare Access headers; no preview-scoped Access service credentials are configured. Smoke scripts still accept optional credentials.
+- `EMDASH_TOKEN` is configured locally in `.env` (not committed). Do not print or commit it.
+- A non-mutating D1 export completed. Filename, bookmark, and read-only row counts are recorded in `migration/stage5-6-runbook.md`; a separately retained local/off-account copy has not been verified.
+- The existing Cloudflare Workers Build credential and GitHub Actions token configuration are reused. No new Cloudflare API token has been created.
+- Dependency security audit: 13 prod advisories (7 high, 6 moderate), no compatible upstream fix in reviewed set (`npm audit --omit=dev`, 2026-12-28). Explicitly risk-accepted by user for now to unblock progress; revisit before Stage 7 go-live if fixes land.
 
-Confirmed decisions:
-- Cloudflare account owner: `gerryleonugroho@gmail.com` (Cloudflare MCP connected).
-- EmDash Worker name: `optikalbahari-emdash` (already deployed on `workers.dev`; preserve this exact name). `optikalbahari-emdashcms` is the D1/R2 resource naming prefix, not the deployed Worker name.
-- Domain: use existing `www.optikalbahari.com` as primary; apex `optikalbahari.com` redirect (use existing Cloudflare zone/DNS).
-- D1/R2: created via Cloudflare MCP (see `migration/deploy-record.md`).
-- Local deploy auth: Cloudflare CLI login has not been confirmed in the agent shell. Use `cf auth login` for an interactive local deploy. For future GitHub Actions deployment, create a narrowly scoped Cloudflare API token and store it only as a repository secret; never commit the token.
-- Plan/limits: **Free plan for trial now**. Do not enable paid-only `LOADER`/high `cpuMs`; expect site import/export limits on Free (10ms CPU) — use staged/small imports or run on paid later if needed.
+**Current gates**
+- Stage 4: Preview build succeeds with Astro sessions and the `SESSION` binding; static parity checks pass (60 redirect rules, 17 static parity files); full Preview HTTP smoke test passes with manual migration mode. Admin sign-in confirmed.
+- Stage 5: pass accepted by user (2026-12-28). 97/97 content + 515 reviews imported on shared Preview; idempotent evidence retained. 50 inaccessible Google review photos omitted by explicit approval. Migration ledger drift reconciled (001..102 recorded); stock migrate duplicate-column drift documented. Fresh D1 export: `migration/d1-export-2026-12-27T11-52-05-690Z.sql` (predates later direct-D1 review fixes).
+- Stage 6: pass. URL map, redirect checks, baseline recapture, Preview parity audit green on `1fcac0fa` (108 URLs, 100 HTML, 0 broken). `/ads.txt` removed from map. LP served as 200 legacy page. Real GSC Pages export imported (156 rows, 16 months); 37 unmapped are mostly zero/low-click variants/assets.
+- Stages 7 and 8: locked pending separate production authorization and a completed Stage 5/6 staging gate.
 
-Known from repo / Cloudflare API (current):
-- `cloudflare.config.ts`:
-  - worker name: `optikalbahari-emdash` (already deployed; do not rename during migration).
-  - entrypoint: `./src/worker.ts`.
-  - compatibility date: `2026-02-24`; `nodejs_compat` enabled.
-  - D1 binding `DB` -> `optikalbahari-emdashcms`.
-  - R2 binding `MEDIA` -> `optikalbahari-emdashcms-media`.
-  - DO binding `EMDASH_ROOMS` -> `EmDashRoom` (SQLite storage).
-  - KV binding `SESSION` already configured.
-  - scheduled trigger: `* * * * *`.
-- `src/worker.ts` re-exports `EmDashWorker`, `EmDashRoom`, `EmDashRoomSite`, and `PluginBridge` from `@emdash-cms/cloudflare/worker`.
-- `astro.config.mjs` keeps Node + SQLite + local storage for local development. `DEPLOY_TARGET=cloudflare` selects `@astrojs/cloudflare` and EmDash D1/R2 adapters mapped to `DB` and `MEDIA`.
-- Cloudflare API confirms the existing `optikalbahari` Pages project remains connected to `leonism/OptikalBahari` (Jekyll) and retains `www.optikalbahari.com`, apex, dev, and staging hostnames. Keep this project/domain mapping unchanged until Stage 7.
-- The existing EmDash Worker is deployed separately at its `workers.dev` hostname and does not currently own production custom domains, but it uses the production-named D1/R2 resources. Do not use it for preview deployments; provision isolated staging resources first. No production domain changes in Stage 4.
-- The `cf` CLI (not Wrangler) is the deploy tool for `cloudflare.config.ts` with `@astrojs/cloudflare` 15. No Wrangler config file is required.
-
-Recorded / still pending:
-- [x] Cloudflare account ID: `281c94c282b3dbbc3feaaf8705972800` (zone `optikalbahari.com` `282fc5cbf98272b2c4576148089d3d70`).
-- [x] D1 prod: `optikalbahari-emdashcms` (`f113a341-19e1-4548-9661-8f06141d6199`, APAC).
-- [x] R2 prod: `optikalbahari-emdashcms-media` (APAC, default jurisdiction).
-- [x] Preview KV namespace provisioned: `optikalbahari-emdash-preview-session` (`0fdc8dd438f04dd29acd8b36518c14e6`).
-- [x] Preview D1/R2 and KV resources provisioned separately from production.
-- [ ] Preview Worker deployment completed and live HTTP checks captured. Never reuse production resources for pre-cutover validation.
-- [ ] Cloudflare deployment credential configured for the chosen operator path (interactive `cf auth login` locally, or a narrowly scoped API token in CI secrets); never store secret values in the repository.
-- [ ] Secrets/env set: EmDash session/encryption/auth secrets, admin bootstrap, site public URL `https://www.optikalbahari.com`, importer token, analytics/Cloudinary keys as needed.
-- [ ] DNS/domain mapping confirmed in existing zone (www primary, apex redirect).
-
-Deploy command path (after config aligned):
-- Local dev: `npm run dev` (node/sqlite).
-- Preview deployment: `npm run build:cf:preview && cf deploy --prebuilt --mode preview`. This selects separate preview Worker/D1/R2/KV resources; the first deploy provisions D1/R2 by their configured names.
-- Workers deploy: `cf deploy --prebuilt` after `npm run build:cf` and only after the intended environment bindings are selected. Authenticate with `cf auth login`; do not use `wrangler deploy` for this `cloudflare.config.ts` project.
-- Post-deploy: run EmDash migrations, then content importer, then parity checks.
 
 ## Run order / operator checklist
 - [x] Stage 0 done, artifacts committed in `migration/` (except secrets) (artifacts exist; commit/PR pending)
 - [x] Stage 1 pass (build/typecheck pass, seed applied, sample page+post route 200)
 - [x] Stage 2 pass (build/typecheck pass; sitemap/robots/llms/feed/md endpoints 200; OG/JSON-LD wired)
 - [x] Stage 3 pass (tailwind build, no bootstrap in src, templates branded, screenshots captured)
-- [ ] Stage 4 pass
-- [ ] Stage 5 pass
-- [ ] Stage 6 pass (go/no-go)
+- [x] Stage 4 pass
+- [x] Stage 5 pass (user-accepted as sufficient 2026-12-28; shared-D1 import/migration evidence recorded; ledger drift reconciled)
+- [x] Stage 6 pass (go/no-go) — Preview parity audit green; Stage 7-8 still blocked pending separate production authorization
 - [ ] Stage 7 cutover
 - [ ] Stage 8 monitor

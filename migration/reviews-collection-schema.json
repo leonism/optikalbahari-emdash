@@ -1,0 +1,110 @@
+{
+  "slug": "reviews",
+  "label": "Google Reviews",
+  "labelSingular": "Google Review",
+  "description": "Imported public Google customer reviews for the Optikal Bahari testimonials page.",
+  "hidden": true,
+  "routable": false,
+  "supports": [
+    "drafts",
+    "revisions"
+  ],
+  "fields": [
+    {
+      "slug": "title",
+      "label": "Title",
+      "type": "string",
+      "required": true
+    },
+    {
+      "slug": "reviewer_name",
+      "label": "Reviewer Name",
+      "type": "string"
+    },
+    {
+      "slug": "review_text",
+      "label": "Review Text",
+      "type": "text"
+    },
+    {
+      "slug": "rating",
+      "label": "Rating",
+      "type": "integer"
+    },
+    {
+      "slug": "published_at_source",
+      "label": "Source Published At",
+      "type": "string"
+    },
+    {
+      "slug": "owner_response",
+      "label": "Owner Response",
+      "type": "text"
+    },
+    {
+      "slug": "owner_response_at",
+      "label": "Owner Response At",
+      "type": "string"
+    },
+    {
+      "slug": "source",
+      "label": "Source",
+      "type": "string"
+    },
+    {
+      "slug": "source_review_id",
+      "label": "Source Review ID",
+      "type": "string"
+    },
+    {
+      "slug": "review_url",
+      "label": "Review URL",
+      "type": "url"
+    },
+    {
+      "slug": "reviewer_url",
+      "label": "Reviewer URL",
+      "type": "url"
+    },
+    {
+      "slug": "reviewer_photo_url",
+      "label": "Reviewer Photo URL",
+      "type": "url"
+    },
+    {
+      "slug": "review_photos",
+      "label": "Review Photos",
+      "type": "json"
+    },
+    {
+      "slug": "original_language",
+      "label": "Original Language",
+      "type": "string"
+    },
+    {
+      "slug": "translated_language",
+      "label": "Translated Language",
+      "type": "string"
+    },
+    {
+      "slug": "reviewer_is_local_guide",
+      "label": "Local Guide",
+      "type": "boolean"
+    },
+    {
+      "slug": "reviewer_review_count",
+      "label": "Reviewer Review Count",
+      "type": "integer"
+    },
+    {
+      "slug": "legacy_path",
+      "label": "Legacy Path",
+      "type": "string"
+    },
+    {
+      "slug": "excluded_from_display",
+      "label": "Excluded From Display",
+      "type": "boolean"
+    }
+  ]
+}

@@ -36,7 +36,7 @@ export const GET: APIRoute = async ({ params }) => {
     d.description || d.seo_description ? `description: ${JSON.stringify(d.seo_description || d.description || "")}` : null,
     d.subtitle ? `subtitle: ${JSON.stringify(d.subtitle)}` : null,
     d.lang ? `lang: ${JSON.stringify(d.lang)}` : null,
-    `url: https://www.optikalbahari.com/${slug}/`,
+    `url: ${(import.meta.env.SITE_URL || import.meta.env.EMDASH_SITE_URL || "https://v2.optikalbahari.com").replace(/\/$/, "")}/${slug}/`,
     "---",
   ].filter(Boolean).join("\n");
   const body = ptToMd(d.content || []);

@@ -1,3 +1,5 @@
+> **Architecture update (2026-12-27):** The older isolated-preview resource notes below are historical and no longer describe the target architecture. Keep only Worker `optikalbahari-emdash` and D1 `optikalbahari-emdashcms`. Cloudflare Worker Previews create per-branch preview URLs for the existing Worker. Local development connects to the shared D1 through remote bindings. Do not provision or use `optikalbahari-emdash-preview` or `optikalbahari-emdashcms-preview`. Remove obsolete preview-only resources only after checking that no active build configuration or binding references them.
+
 # Deploy record (Optikal Bahari EmDash migration)
 
 ## Cloudflare (confirmed/created)

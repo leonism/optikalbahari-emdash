@@ -1,4 +1,5 @@
 import { defineMiddleware } from "astro:middleware";
+import { env } from "cloudflare:workers";
 import { decodeSlug, getEmDashEntry } from "emdash";
 import legacyRedirects from "../migration/redirects-source.txt?raw";
 
@@ -151,8 +152,17 @@ function addHomepageLinks(headers: Headers) {
   for (const link of links) headers.append("Link", link);
 }
 
+const GOOGLE_VERIFICATIONS: Record<string, string> = {
+  '/google0c190acaa31b5633.html': 'google-site-verification: google0c190acaa31b5633.html',
+  '/google4916a5a4d16ee0e6.html': 'google-site-verification: google4916a5a4d16ee0e6.html',
+};
+
 export const onRequest = defineMiddleware(async (context, next) => {
   const { request, url } = context;
+  const verification = GOOGLE_VERIFICATIONS[url.pathname];
+  if (verification) {
+    return new Response(verification, { status: 200, headers: { 'content-type': 'text/plain; charset=utf-8' } });
+  }
 
   const redirect = findLegacyRedirect(url.pathname);
   if (redirect) {
@@ -205,6 +215,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   const response = await next();
   const headers = new Headers(response.headers);
   appendVaryAccept(headers);
+  const runtimeEnv = env as unknown as { EMDASH_SITE_URL?: string };
+  const isPreview =
+    typeof runtimeEnv.EMDASH_SITE_URL === "string" &&
+    runtimeEnv.EMDASH_SITE_URL.length > 0;
+  if (isPreview) headers.set("X-Robots-Tag", "noindex, nofollow");
 
   const contentType = headers.get("content-type") ?? "";
   if (contentType.toLowerCase().includes("text/html")) {

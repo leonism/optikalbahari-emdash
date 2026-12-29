@@ -15,12 +15,24 @@
     "typecheck": "astro check",
     "build:cf": "DEPLOY_TARGET=cloudflare astro build",
     "build:cf:preview": "DEPLOY_TARGET=cloudflare astro build --mode preview",
-    "dev:cf": "DEPLOY_TARGET=cloudflare astro dev"
+    "dev:cf": "DEPLOY_TARGET=cloudflare cf dev",
+    "migration:prepare": "node scripts/import-jekyll-to-emdash.mjs",
+    "migration:audit": "node scripts/audit-stage6-preview.mjs",
+    "migration:verify": "node --check scripts/import-jekyll-to-emdash.mjs && node --check scripts/import-reviews-to-emdash.mjs && node --check scripts/migrate-preview-database.mjs && node --check scripts/preview-postdeploy.mjs && node --check scripts/audit-stage6-preview.mjs && node --check scripts/audit-stage6-offline.mjs && node scripts/verify-stage5-stage6.mjs",
+    "migration:audit:offline": "node scripts/audit-stage6-offline.mjs",
+    "migration:reviews": "node scripts/import-reviews-to-emdash.mjs",
+    "migration:staging": "npm run migration:prepare -- --source ../optikalbahari --check-images --apply --confirm-staging && npm run migration:reviews -- --apply --confirm-staging",
+    "migration:migrate-db": "node scripts/migrate-preview-database.mjs",
+    "dev:local": "astro dev",
+    "db:pull": "mkdir -p .emdash && npx wrangler d1 export optikalbahari-emdashcms --remote --output=.emdash/remote-d1.sql && rm -f data.db && sqlite3 data.db < .emdash/remote-d1.sql"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.0",
     "@astrojs/react": "^7.1.10",
     "@emdash-cms/cloudflare": "^1.8.0",
+    "@fontsource-variable/geist": "^6.0.1",
+    "@fontsource-variable/inter": "^6.0.1",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "agents": "^0.38.1",
     "astro": "^7.5.0",
     "emdash": "^1.8.0",
@@ -30,7 +42,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@tailwindcss/vite": "^4.3.5",
-    "cf": "^1.3.0",
+    "cf": "^1.4.0",
     "lightningcss": "^1.33.0",
     "tailwindcss": "^4.3.5"
   }

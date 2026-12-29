@@ -1,101 +1,85 @@
 ---
-import { getEmDashCollection, getTermsForEntries } from "emdash";
+import { getEmDashCollection } from "emdash";
 import Base from "../../layouts/Base.astro";
-import PostCard from "../../components/PostCard.astro";
-import Pagination from "../../components/Pagination.astro";
+import PromoRow1 from "../../components/PromoRow1.astro";
+import PromoRow2 from "../../components/PromoRow2.astro";
+import PromoRow3 from "../../components/PromoRow3.astro";
 
-// Sort in the database rather than in JS — lets the DB use its index on
-// published_at and avoids a full-table scan on the client.
-const cursor = Astro.url.searchParams.get("cursor") || undefined;
-const {
-	entries: posts,
-	cacheHint,
-	nextCursor,
-} = await getEmDashCollection("posts", {
-	orderBy: { published_at: "desc" },
-	limit: 20,
-	cursor,
-});
-
+const limit = 20;
+const { entries: all, cacheHint } = await getEmDashCollection("posts", { orderBy: { published_at: "desc" }, limit: 200 });
 if (Astro.cache?.enabled) Astro.cache.set(cacheHint);
+const posts = all.slice(0, limit);
+const totalPages = Math.max(1, Math.ceil(all.length / limit));
 
-// Single batched query for tags across all posts, instead of one
-// getEntryTerms() call per post (which would be N round-trips).
-// Bylines are already hydrated on entry.data.bylines.
-const tagsByEntry = await getTermsForEntries(
-	"posts",
-	posts.map((p) => p.data.id),
-	"tag",
-);
-
-const postsWithTags = posts.map((post) => ({
-	post,
-	tags: tagsByEntry.get(post.data.id) ?? [],
-}));
+function fmtDate(d: any) {
+	const dt = d?.published_at || d?.updated_at;
+	if (!dt) return "";
+	try { return new Date(dt).toLocaleDateString("en-US", { month: "short", day: "2-digit", year: "numeric" }); } catch { return ""; }
+}
+function readingMins(post: any) {
+	const blocks = post?.data?.content || [];
+	const text = Array.isArray(blocks) ? blocks.map((b:any)=> (b?.children||[]).map((c:any)=>c?.text||"").join(" ")).join(" ") : "";
+	const words = text.trim().split(/\s+/).filter(Boolean).length;
+	return Math.max(1, Math.round(words / 200));
+}
+const pageNums = Array.from({length: Math.min(totalPages, 5)}, (_,i)=>i+1);
+const promos = [PromoRow1, PromoRow2, PromoRow3];
+const chunks: any[][] = [];
+for (let i=0;i<posts.length;i+=3) chunks.push(posts.slice(i,i+3));
 ---
-
-<Base title="All Posts" description="Browse all blog posts">
-	<header class="band intro">
-		<div class="frame">
-			<p class="eyebrow">Archive</p>
-			<h1 class="intro__title">All Posts</h1>
-			<p class="intro__lead">Every post, newest first.</p>
-		</div>
-	</header>
-
-	<section class="band section archive-band">
-		<div class="frame">
-			{
-				posts.length === 0 ? (
-					<div class="empty-state">
-						<h2 class="empty-state__title">
-							{cursor ? "No more posts" : "No posts yet"}
-						</h2>
-						<p class="empty-state__text">
-							{cursor
-								? "You have reached the end of the archive."
-								: "Published posts will show up here."}
-						</p>
-						{cursor && (
-							<div class="empty-state__actions">
-								<a href="/posts" class="btn btn--ghost">
-									First page
-								</a>
-							</div>
-						)}
-					</div>
-				) : (
+<Base title="Seputaran Trend Kacamata Beserta Tips & Triks" description="Artikel Terdini & Terkini Seputaran Info, Trend Kacamata, Kesehatan Mata, Tips & Trik Hanya Untuk Anda" mastheadTitle="Seputaran Trend Kacamata Beserta Tips & Triks" mastheadSubtitle="Artikel Terdini & Terkini Seputaran Info, Trend Kacamata, Kesehatan Mata, Tips & Trik Hanya Untuk Anda">
+	<div class="container container-overlap">
+		<div class="row">
+			<section class="col-lg-10 col-md-10 mx-auto" aria-label="Seputaran Trend Kacamata Beserta Tips & Triks">
+				{chunks.map((chunk, ci) => (
 					<>
-						<ol class="archive__list">
-							{postsWithTags.map(({ post, tags }) => (
-								<li>
-									<PostCard post={post} tags={tags} variant="row" />
-								</li>
-							))}
-						</ol>
-						<Pagination
-							basePath="/posts"
-							cursor={cursor}
-							nextCursor={nextCursor}
-						/>
+						<section id={`posts-category-section-${ci+1}`}><div class="row">
+							{chunk.map((post:any, idx:number) => {
+								const d:any = post.data || {};
+								const contentBlocks = Array.isArray(d.content) ? d.content : [];
+								const firstContentImg = contentBlocks.find((b:any)=>b?._type==='image')?.asset?.url || contentBlocks.find((b:any)=>b?._type==='image')?.url || contentBlocks.find((b:any)=>b?._type==='image')?.src;
+								const slugFallbacks: Record<string,string> = {
+									'kacamata-cicilan': 'https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_sharpen:60,f_avif,h_450,q_auto:eco,w_800/v1/posts/malay-hijab-01/malay-hijab-01?_a=BACJ3SGT'
+								};
+								const img = d.featured_image?.src || d.featured_image?.url || d.featured_image?.asset?.url || (typeof d.featured_image === 'string' ? d.featured_image : '') || d.background?.src || d.background?.asset?.url || d.background || firstContentImg || slugFallbacks[post.id] || (String(post.id||'').includes('cicilan') ? slugFallbacks['kacamata-cicilan'] : '');
+								const href = `/${post.id}/`;
+								const author = d.author_name || "Optikal Bahari";
+								const date = fmtDate(d);
+								const mins = readingMins(post);
+								const col = (ci === 0 && idx === 0) ? "col-12 col-md-12 col-lg-4 mb-5" : "col-12 col-md-6 col-lg-4 mb-5";
+								return (
+									<div class={col}>
+										<div class="card shadow p-0 rounded hover-zoomin">
+											{(() => { const _img = img || (String(post.id||'').includes('cicilan') ? 'https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_sharpen:60,f_avif,h_450,q_auto:eco,w_800/v1/posts/malay-hijab-01/malay-hijab-01?_a=BACJ3SGT' : ''); const imgSrc = _img || 'https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_sharpen:60,f_avif,h_450,q_auto:eco,w_800/v1/posts/hijabi-girls-01/kacamata-untuk-hijabers-014?_a=BACJ3SGT'; return <a href={href} title={d.title}><div class="image-ratio-wrapper ratio-16x9 loading-skeleton blur-up-container"><img src={imgSrc} alt={d.featured_image?.alt || d.title || ""} class="card-img-top img-fluid blur-target transition-opacity loading" style="object-fit:cover;object-position:center;width:100%;height:100%;opacity:50" loading="lazy" decoding="async" width="400" height="225" onload='this.style.opacity="1",this.classList.remove("loading"),this.classList.add("loaded"),this.parentElement.classList.remove("loading-skeleton")' /></div></a>; })()}
+											<div class="card-body">
+												<h3 class="card-title">{d.title}</h3>
+												{d.excerpt && <p class="card-text">{d.excerpt}</p>}
+												<a class="btn btn-primary rounded-pill mt-3 text-white" href={href}>Lebih Lanjut</a>
+											</div>
+											<div class="card-footer"><small class="text-muted">Posted by {author}{date ? `, on ${date}` : ""} · <span class="reading-time" title="Estimated read time">{mins} mins read</span></small></div>
+										</div>
+									</div>
+								);
+							})}
+						</div></section>
+						{ci < promos.length && (() => { const Promo = promos[ci]; return <Promo />; })()}
 					</>
-				)
-			}
+				))}
+
+				<nav class="mb-5" aria-label="Pagination">
+					<ul class="pagination justify-content-center">
+						<li class="page-item disabled"><span class="btn btn-primary rounded-pill mx-1 disabled text-white">« Prev</span></li>
+						{pageNums.map((n) => (
+							<li class={`page-item ${n===1 ? 'active' : ''}`}>
+								{n===1
+									? <span class="btn btn-primary rounded-pill mx-1 active text-white">1</span>
+									: <a class="btn btn-primary rounded-pill mx-1 text-white" href={`/posts/page/${n}/`} title={`Navigate to page ${n}`}>{n}</a>}
+							</li>
+						))}
+						{totalPages > 1 && <li class="page-item"><a class="btn btn-primary rounded-pill mx-1 text-white" href={`/posts/page/2/`} title="Navigate to next page" aria-label="Next">Next »</a></li>}
+					</ul>
+				</nav>
+			</section>
 		</div>
-	</section>
+	</div>
 </Base>
-
-<style>
-	/* The band's rule doubles as the first row divider */
-	.archive-band {
-		padding-block-start: 0;
-	}
-
-	.archive__list {
-		list-style: none;
-	}
-
-	.archive__list > li + li {
-		border-block-start: 1px solid var(--color-border);
-	}
-</style>

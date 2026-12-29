@@ -1,0 +1,24 @@
+---
+import { getTaxonomyTermsWithCacheHint } from "emdash";
+import Base from "../../layouts/Base.astro";
+
+const termsResult = await getTaxonomyTermsWithCacheHint("category", { includeCounts: true });
+if (Astro.cache?.enabled) Astro.cache.set(termsResult.cacheHint);
+const terms = termsResult.data ?? [];
+---
+<Base title="Kategori" description="Kategori artikel Optikal Bahari" mastheadTitle="Kategori" mastheadSubtitle="Kategori artikel Optikal Bahari">
+  <div class="container container-overlap"><div class="row"><div class="col-lg-10 col-md-10 mx-auto">
+    <div class="card shadow p-4 mb-5 rounded"><div class="card-body">
+      {terms.length === 0 ? <p class="card-text">Belum ada kategori.</p> : (
+        <ul class="list-group list-group-flush">
+          {terms.map((t: any) => (
+            <li class="list-group-item d-flex justify-content-between align-items-center">
+              <a href={`/category/${t.slug}/`}>{t.label}</a>
+              {typeof t.count === "number" && <span class="badge badge-pill badge-primary">{t.count}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div></div>
+  </div></div></div>
+</Base>
