@@ -70,8 +70,8 @@ assert.ok(pkg.scripts["migration:migrate-db"],"Staging EmDash D1 migration comma
 assert.match(dbMigrator,/f113a341-19e1-4548-9661-8f06141d6199/,"Database migration must target the single shared D1");
 assert.match(cloudflareConfig,/optikalbahari-emdash/,"Worker identity must be configured");
 assert.match(cloudflareConfig,/database:\s*"optikalbahari-emdashcms"/,"Production D1 database must be configured");
-assert.match(cloudflareConfig,/EMDASH_ROOMS/,"EmDashRoom DO binding must be configured");
-assert.match(cloudflareConfig,/EmDashRoom/,"EmDashRoom DO export must be configured");
+assert.doesNotMatch(cloudflareConfig,/EMDASH_ROOMS|bindings\.durableObject/,"Optional EmDashRoom binding must not be configured");
+assert.match(cloudflareConfig,/EmDashRoom:\s*exports\.durableObject\(\{\s*state:\s*"deleted",?\s*\}\)/,"Provisioned EmDashRoom namespace must be retired with a deleted tombstone");
 assert.match(await read("astro.config.mjs"),/integrations:[\s\S]*emdash\(/,"EmDash integration remains enabled with Astro sessions at the framework default");
 assert.doesNotMatch(workerEntrypoint,/EmDashRoom|EmDashRoomSite/,"Worker entrypoint must not export optional co-editing room classes");
 assert.match(dbMigrator,/--d1/,"Database migration must use the explicit shared D1 UUID");
