@@ -68,9 +68,41 @@ export interface Post {
   terms?: Record<string, TaxonomyTerm[]>;
 }
 
+export interface Review {
+  id: string;
+  slug: string | null;
+  status: string;
+  title: string;
+  reviewer_name?: string;
+  review_text?: string;
+  rating?: number;
+  published_at_source?: string;
+  owner_response?: string;
+  owner_response_at?: string;
+  source?: string;
+  source_review_id?: string;
+  review_url?: string;
+  reviewer_url?: string;
+  reviewer_photo_url?: string;
+  review_photos?: unknown;
+  original_language?: string;
+  translated_language?: string;
+  reviewer_is_local_guide?: boolean;
+  reviewer_review_count?: number;
+  legacy_path?: string;
+  excluded_from_display?: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  publishedAt: Date | null;
+  byline?: BylineSummary | null;
+  bylines?: ContentBylineCredit[];
+  terms?: Record<string, TaxonomyTerm[]>;
+}
+
 declare module "emdash" {
   interface EmDashCollections {
     pages: Page;
     posts: Post;
+    reviews: Review;
   }
 }
