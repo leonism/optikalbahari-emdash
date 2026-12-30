@@ -197,12 +197,19 @@ function signParameters(params: Record<string, string>, apiSecret: string): Prom
 
 export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> = (config) => {
   const cloudName = safeCloudName(config.cloudName ?? resolveEnv(config.cloudNameEnvVar ?? "CLOUDINARY_CLOUD_NAME"));
-  const apiKey = resolveEnv(config.apiKeyEnvVar ?? "CLOUDINARY_API_KEY");
-  const apiSecret = resolveEnv(config.apiSecretEnvVar ?? "CLOUDINARY_API_SECRET");
+  const apiKey = optionalEnv(config.apiKeyEnvVar ?? "CLOUDINARY_API_KEY") ?? "";
+  const apiSecret = optionalEnv(config.apiSecretEnvVar ?? "CLOUDINARY_API_SECRET") ?? "";
   const apiBase = `https://api.cloudinary.com/v1_1/${cloudName}`;
-  const auth = `Basic ${btoa(`${apiKey}:${apiSecret}`)}`;
+  const auth = apiKey && apiSecret ? `Basic ${btoa(`${apiKey}:${apiSecret}`)}` : "";
+
+  function assertConfigured() {
+    if (!apiKey || !apiSecret) {
+      throw new Error("Cloudinary media provider is not configured. Set CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET in the server environment.");
+    }
+  }
 
   async function adminRequest<T>(path: string, init: RequestInit = {}): Promise<T> {
+    assertConfigured();
     const response = await fetch(`${apiBase}${path}`, {
       ...init,
       headers: { Authorization: auth, ...(init.headers ?? {}) },
@@ -262,6 +269,7 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
     },
 
     async upload(input) {
+      assertConfigured();
       if (!input.file.type.startsWith("image/") && !input.file.type.startsWith("video/")) {
         throw new Error("Cloudinary media provider accepts image and video files only");
       }
@@ -295,6 +303,7 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
     },
 
     async delete(id: string) {
+      assertConfigured();
       if (config.allowDelete !== true) {
         throw new Error("Cloudinary deletion is disabled by configuration");
       }
