@@ -1,0 +1,7 @@
+---
+import TipsTrikBody from "@/components/page/TipsTrikBody.astro";
+import { loadTipsTrikSections } from "@/utils/content/slug-page";
+
+const sections = await loadTipsTrikSections();
+---
+<TipsTrikBody sections={sections} />
