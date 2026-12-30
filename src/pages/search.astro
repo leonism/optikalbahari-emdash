@@ -1,87 +1,208 @@
 ---
 export const prerender = false;
 
-import { search, SearchUnavailableError, type SearchResponse } from "emdash";
-import Base from "@/layouts/Base.astro";
+import Base from "../layouts/Base.astro";
+import "@/styles/search.css";
+import { getSearchDeps } from "@/utils/search/runtime";
+import { searchPosts } from "@/utils/search/service";
+import { parseSearchParams } from "@/utils/search/params";
+import type { SearchResponse } from "@/utils/search/types";
 
-const query = Astro.url.searchParams.get("q")?.trim() || "";
+const params = parseSearchParams(Astro.url.searchParams);
+const q = params.q;
+let data: SearchResponse | null = null;
+let error = "";
 
-// Use the FTS-backed search() API instead of loading every post and
-// filtering in JS. FTS scales as the post count grows, returns ranked
-// results, and handles tokenization/stemming. Templates that grep all
-// post bodies in JS quickly become unusable past a few hundred posts.
-let searchResponse: SearchResponse = { items: [] };
-let searchUnavailable = false;
-if (query) {
-	try {
-		searchResponse = await search(query, { collections: ["posts"], limit: 30 });
-	} catch (error) {
-		if (!(error instanceof SearchUnavailableError)) throw error;
-		searchUnavailable = true;
-	}
-}
-const { items: results, nextCursor } = searchResponse;
-
-function escapeHtml(text: string) {
-	return text
-		.replaceAll("&", "&amp;")
-		.replaceAll("<", "&lt;")
-		.replaceAll(">", "&gt;")
-		.replaceAll('"', "&quot;")
-		.replaceAll("'", "&#39;");
+if (q) {
+  try {
+    data = await searchPosts(params, await getSearchDeps(Astro.request.headers));
+  } catch (err) {
+    console.error("[search] page error", err);
+    error = "Pencarian tidak tersedia. Coba lagi.";
+  }
 }
 
-// The snippet is cut from the first indexed field, which for posts is the
-// title. When it is the whole title, show its highlights in the heading
-// instead of repeating the title underneath.
-const rows = results.map((result) => {
-	const title = result.title ?? "Untitled";
-	const snippetIsTitle =
-		result.snippet?.replaceAll("<mark>", "").replaceAll("</mark>", "") ===
-		escapeHtml(title);
-	return {
-		path: `/${result.slug ?? result.id}/`,
-		title,
-		titleHtml: snippetIsTitle ? result.snippet : undefined,
-		snippet: snippetIsTitle ? undefined : result.snippet,
-	};
-});
+const total = data?.total ?? 0;
+const page = data?.page ?? 1;
+const pageSize = data?.pageSize ?? 10;
+const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
-const countLabel = nextCursor
-	? `Top ${rows.length} results`
-	: `${rows.length} ${rows.length === 1 ? "result" : "results"}`;
+function pageHref(nextPage: number): string {
+  const sp = new URLSearchParams(Astro.url.searchParams);
+  sp.set("page", String(nextPage));
+  if (!sp.get("q")) sp.set("q", q);
+  return `/search?${sp.toString()}`;
+}
+
+function formatDate(value: string | null): string {
+  if (!value) return "";
+  try {
+    return new Date(value).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" });
+  } catch {
+    return "";
+  }
+}
 ---
 
-<Base title={query ? `Search: ${query}` : "Search"} description="Search blog posts" mastheadTitle="Cari" mastheadSubtitle="Cari artikel, produk, dan informasi lainnya">
-	<div class="container container-overlap"><div class="row"><div class="col-lg-10 col-md-10 mx-auto">
-		<div class="card shadow p-4 mb-4 rounded"><div class="card-body">
-			<form method="get" action="/search" role="search" aria-label="Posts">
-				<label for="search-query" class="sr-only">Search posts</label>
-				<div class="d-flex gap-2">
-					<input id="search-query" class="form-control" type="search" name="q" value={query} placeholder="Cari artikel..." autofocus={!query} />
-					<button type="submit" class="btn btn-primary rounded-pill text-white">Cari</button>
-				</div>
-			</form>
-			{!query && <p class="card-text mt-3">Cari judul dan isi artikel. Atau <a href="/posts/">lihat semua artikel</a>.</p>}
-		</div></div>
-		{query && (
-			searchUnavailable ? (
-				<div class="card shadow p-4 mb-5 rounded"><div class="card-body"><p class="card-text">Pencarian sedang tidak tersedia. Coba lagi nanti.</p></div></div>
-			) : rows.length > 0 ? (
-				<div class="card shadow p-4 mb-5 rounded"><div class="card-body">
-					<p class="card-text"><strong>{countLabel}</strong> untuk “{query}”</p>
-					<div class="list-group list-group-flush">
-						{rows.map((r) => (
-							<a class="list-group-item list-group-item-action" href={r.path}>
-								<h3 class="h5 mb-1" set:html={r.titleHtml || escapeHtml(r.title)} />
-								{r.snippet && <p class="mb-0 text-muted" set:html={r.snippet} />}
-							</a>
-						))}
-					</div>
-				</div></div>
-			) : (
-				<div class="card shadow p-4 mb-5 rounded"><div class="card-body"><p class="card-text">Tidak ada hasil untuk “{query}”.</p></div></div>
-			)
-		)}
-	</div></div></div>
+<Base
+  title={q ? `Cari: ${q}` : "Pencarian"}
+  description={q ? `Hasil pencarian untuk "${q}" di Optikal Bahari.` : "Cari artikel dan informasi di Optikal Bahari."}
+>
+  <Fragment slot="head">
+    {q && <meta name="robots" content="noindex, follow" />}
+  </Fragment>
+
+  <header class="masthead" style="background-image: url('/assets/img/bg-index.webp')">
+    <div class="overlay"></div>
+    <div class="container">
+      <div class="row">
+        <div class="col-lg-8 col-md-10 mx-auto">
+          <div class="site-heading">
+            <h1>Pencarian</h1>
+            <span class="subheading">
+              {q ? `Hasil untuk "${q}"` : "Cari artikel dan info di blog Optikal Bahari"}
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <section class="home-section">
+    <div class="container">
+      <div class="search-wrap">
+        <form method="get" action="/search" class="search-form" role="search">
+          <label for="q" class="visually-hidden">Kata kunci pencarian</label>
+          <input
+            id="q"
+            name="q"
+            type="search"
+            class="search-input"
+            value={q}
+            placeholder="Cari artikel... (mis. kacamata minus, anti radiasi)"
+            autofocus={!q}
+            autocomplete="off"
+            maxlength="200"
+          />
+          {params.category?.length ? <input type="hidden" name="category" value={params.category.join(",")} /> : null}
+          {params.tag?.length ? <input type="hidden" name="tag" value={params.tag.join(",")} /> : null}
+          <button type="submit" class="search-btn">
+            <i class="fas fa-search" aria-hidden="true"></i> Cari
+          </button>
+        </form>
+      </div>
+
+      {q && (
+        <div class="search-filters">
+          <div>
+            <label for="sort">Urutkan</label>
+            <select id="sort" name="sort" class="search-input" style="min-width:180px;max-width:240px;padding:10px 12px;" onchange={`const u=new URL(location.href);u.searchParams.set('sort',this.value);u.searchParams.set('page','1');location.href=u.toString();`}>
+              <option value="relevance" selected={(params.sort ?? 'relevance') === 'relevance'}>Paling Relevan</option>
+              <option value="newest" selected={params.sort === 'newest'}>Terbaru</option>
+              <option value="oldest" selected={params.sort === 'oldest'}>Terlama</option>
+            </select>
+          </div>
+          {data?.facets.categories?.length ? (
+            <div>
+              <label>Kategori</label>
+              <div class="d-flex flex-wrap gap-2">
+                {data.facets.categories.slice(0, 8).map((c) => {
+                  const sp = new URLSearchParams(Astro.url.searchParams);
+                  const selected = new Set((params.category ?? []));
+                  if (selected.has(c.slug)) selected.delete(c.slug); else selected.add(c.slug);
+                  const next = [...selected];
+                  if (next.length) sp.set('category', next.join(',')); else sp.delete('category');
+                  sp.set('page', '1');
+                  return <a class={`search-chip ${selected.has(c.slug) ? 'is-active' : ''}`} href={`/search?${sp.toString()}`}>{c.name} ({c.count})</a>;
+                })}
+              </div>
+            </div>
+          ) : null}
+          {data?.facets.tags?.length ? (
+            <div>
+              <label>Tag</label>
+              <div class="d-flex flex-wrap gap-2">
+                {data.facets.tags.slice(0, 8).map((t) => {
+                  const sp = new URLSearchParams(Astro.url.searchParams);
+                  const selected = new Set((params.tag ?? []));
+                  if (selected.has(t.slug)) selected.delete(t.slug); else selected.add(t.slug);
+                  const next = [...selected];
+                  if (next.length) sp.set('tag', next.join(',')); else sp.delete('tag');
+                  sp.set('page', '1');
+                  return <a class={`search-chip ${selected.has(t.slug) ? 'is-active' : ''}`} href={`/search?${sp.toString()}`}>{t.name} ({t.count})</a>;
+                })}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      )}
+
+      <div class="search-results">
+        {!q && (
+          <p class="search-hint">
+            <i class="fas fa-lightbulb text-warning" aria-hidden="true"></i>
+            {" "}Coba cari: kacamata minus, anti radiasi, kacamata cicilan, lensa progresif
+          </p>
+        )}
+
+        {error && <p class="search-empty">{error}</p>}
+
+        {q && !error && data && (
+          <p class="search-stats">
+            {total > 0
+              ? `${total} hasil untuk "${q}" (${data.tookMs} ms)${data.semanticOnly ? " · Mungkin terkait" : ""}`
+              : `Tidak ada hasil untuk "${q}"`}
+            {data.semantic === false && total > 0 ? " · pencarian makna sedang tidak aktif" : ""}
+          </p>
+        )}
+
+        {q && !error && data && data.results.length === 0 && (
+          <div class="search-empty">
+            <p>Tidak ada hasil. Coba kata lain, kurangi filter, atau periksa ejaan.</p>
+            <a href="/search" class="btn btn-outline-primary mt-3">Hapus pencarian</a>
+          </div>
+        )}
+
+        {data?.results?.map((item) => (
+          <a class="search-hit mb-3" href={item.url}>
+            {item.image ? <img class="search-hit-thumb" src={item.image} alt="" loading="lazy" width="400" height="225" /> : <div class="search-hit-thumb" aria-hidden="true"></div>}
+            <div class="search-hit-body">
+              <h2 class="search-hit-title" set:html={item.titleHtml} />
+              <p class="search-hit-snippet search-snippet" set:html={item.snippetHtml} />
+              <div class="search-hit-meta">
+                {item.categories.map((c) => <span class="search-chip">{c.name}</span>)}
+                {item.tags.slice(0, 2).map((t) => <span class="search-chip">#{t.name}</span>)}
+                {item.publishedAt && <span class="search-stats">{formatDate(item.publishedAt)}</span>}
+              </div>
+            </div>
+          </a>
+        ))}
+
+        {data && totalPages > 1 && (
+          <nav class="search-pagination" aria-label="Paginasi hasil pencarian">
+            {page > 1 && <a href={pageHref(page - 1)}>Sebelumnya</a>}
+            {Array.from({ length: totalPages }, (_, i) => i + 1).slice(Math.max(0, page - 3), Math.min(totalPages, page + 2)).map((p) => (
+              p === page ? <span class="is-current" aria-current="page">{p}</span> : <a href={pageHref(p)}>{p}</a>
+            ))}
+            {page < totalPages && <a href={pageHref(page + 1)}>Berikutnya</a>}
+          </nav>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <hr class="home-divider" />
+
+  <style>
+    .search-wrap { max-width: 640px; margin: 0 auto 1.25rem; }
+    .search-form { display: flex; gap: 8px; }
+    .search-input { flex: 1; padding: 12px 16px; font-size: 1rem; border: 2px solid var(--color-border, #dee2e6); border-radius: 8px; outline: none; transition: border-color 0.2s; background: var(--color-surface, #fff); color: var(--color-text, #212529); }
+    .search-input:focus { border-color: #0d6efd; box-shadow: 0 0 0 3px rgba(13,110,253,0.15); }
+    .search-btn { padding: 12px 20px; font-size: 1rem; font-weight: 600; color: #fff; background: #0d6efd; border: none; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: background 0.2s; }
+    .search-btn:hover { background: #0b5ed7; }
+    .search-results { max-width: 800px; margin: 0 auto; }
+    .search-hint { text-align: center; color: var(--color-text-secondary, #6c757d); font-style: italic; margin-top: 2rem; }
+    .search-chip.is-active { background: #111; color: #fff; border-color: #111; }
+    @media (max-width: 576px) { .search-form { flex-direction: column; } .search-btn { width: 100%; } }
+  </style>
 </Base>
