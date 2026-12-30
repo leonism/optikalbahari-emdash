@@ -45,7 +45,7 @@ type CursorState = {
   videoDone?: boolean;
 };
 
-function resolveEnv(name: string): string {
+function optionalEnv(name: string): string | undefined {\n  const workerValue = (env as Record<string, string | undefined> | undefined)?.[name];\n  const nodeValue = typeof process !== "undefined" ? process.env?.[name] : undefined;\n  return workerValue ?? nodeValue;\n}\n\nfunction resolveEnv(name: string): string {
   const workerValue = (env as Record<string, string | undefined> | undefined)?.[name];
   const nodeValue = typeof process !== "undefined" ? process.env?.[name] : undefined;
   const value = workerValue ?? nodeValue;
@@ -197,7 +197,7 @@ function signParameters(params: Record<string, string>, apiSecret: string): Prom
 }
 
 export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> = (config) => {
-  const cloudName = safeCloudName(resolveEnv(config.cloudNameEnvVar ?? "CLOUDINARY_CLOUD_NAME"));
+  const cloudName = safeCloudName(config.cloudName ?? resolveEnv(config.cloudNameEnvVar ?? "CLOUDINARY_CLOUD_NAME"));
   const apiKey = resolveEnv(config.apiKeyEnvVar ?? "CLOUDINARY_API_KEY");
   const apiSecret = resolveEnv(config.apiSecretEnvVar ?? "CLOUDINARY_API_SECRET");
   const apiBase = `https://api.cloudinary.com/v1_1/${cloudName}`;
@@ -294,9 +294,9 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
         unique_filename: "true",
         overwrite: "false",
       };
-      const folder = config.defaultFolder?.trim();
+      const folder = (config.defaultFolder ?? optionalEnv(config.defaultFolderEnvVar ?? "CLOUDINARY_MEDIA_DEFAULT_FOLDER"))?.trim();
       if (folder) signed.asset_folder = folder;
-      const tags = config.defaultTags?.filter(Boolean) ?? [];
+      const tags = (config.defaultTags ?? optionalEnv(config.defaultTagsEnvVar ?? "CLOUDINARY_MEDIA_DEFAULT_TAGS")?.split(",").map((tag) => tag.trim()).filter(Boolean)) ?? [];
       if (tags.length) signed.tags = tags.join(",");
       if (input.alt) signed.context = `alt=${input.alt.replace(/[|=]/g, " ")}`;
       const signature = await signParameters(signed, apiSecret);
