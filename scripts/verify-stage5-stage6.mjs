@@ -69,7 +69,7 @@ assert.ok(pkg.scripts["migration:staging"],"migration:staging script is missing"
 assert.ok(pkg.scripts["migration:migrate-db"],"Staging EmDash D1 migration command is required");
 assert.match(dbMigrator,/02db3b49-3e55-4e2e-b2c2-9e2d9a6c2e9f/,"Preview database migration must target the isolated staging D1");
 assert.match(cloudflareConfig,/optikalbahari-emdash/,"Worker identity must be configured");
-assert.match(cloudflareConfig,/name:\s*isPreview\s*\?\s*"optikalbahari-emdashcms-staging"\s*:\s*"optikalbahari-emdashcms"/,"Preview D1 must be isolated from the production D1");
+assert.match(cloudflareConfig,/name:\\s*isStaging\\s*\\?\\s*"optikalbahari-emdashcms-staging"\s*:\s*"optikalbahari-emdashcms"/,"Preview D1 must be isolated from the production D1");
 assert.doesNotMatch(cloudflareConfig,/EMDASH_ROOMS|bindings\.durableObject/,"Optional EmDashRoom binding must not be configured");
 assert.match(cloudflareConfig,/EmDashRoom:\s*exports\.durableObject\(\{\s*state:\s*"deleted",?\s*\}\)/,"Provisioned EmDashRoom namespace must be retired with a deleted tombstone");
 assert.match(await read("astro.config.mjs"),/integrations:[\s\S]*emdash\(/,"EmDash integration remains enabled with Astro sessions at the framework default");
