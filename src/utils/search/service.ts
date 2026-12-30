@@ -89,7 +89,7 @@ function hasAllQueryTokensInTitle(queryTokenList: string[], title: string): bool
   return queryTokenList.length > 0 && queryTokenList.every((t) => titleTokens.has(t) || normalizeText(title).includes(t));
 }
 
-function sortResults(results: SearchResult[], sort: SearchSort): SearchResult[] {
+function sortResults<T extends SearchResult>(results: T[], sort: SearchSort): T[] {
   return [...results].sort((a, b) => {
     if (sort === "newest") return String(b.publishedAt ?? "").localeCompare(String(a.publishedAt ?? "")) || a.id.localeCompare(b.id);
     if (sort === "oldest") return String(a.publishedAt ?? "").localeCompare(String(b.publishedAt ?? "")) || a.id.localeCompare(b.id);
