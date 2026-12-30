@@ -8,6 +8,7 @@ import { d1, r2 } from "@emdash-cms/cloudflare";
 import { Features } from "lightningcss";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudinaryMedia } from "./src/media/cloudinary.ts";
+import { cloudinaryMedia } from "./src/media/cloudinary.ts";
 
 const isCF = process.env.DEPLOY_TARGET === "cloudflare";
 
@@ -55,6 +56,7 @@ export default defineConfig({
             storage: r2({ binding: "MEDIA" }),
             // Shared D1 schema changes only through the controlled `emdash migrate` CLI.
             migrations: { runtime: "manual" },
+            mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k" })],
             mediaProviders: [cloudinaryMedia({})],
           }
         : {
@@ -63,6 +65,7 @@ export default defineConfig({
               directory: "./uploads",
               baseUrl: "/_emdash/api/media/file",
             }),
+            mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k" })],
             mediaProviders: [cloudinaryMedia({})],
           },
     ),
