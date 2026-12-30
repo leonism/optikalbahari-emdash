@@ -161,7 +161,6 @@ function toItem(resource: CloudinaryResource, cloudName: string): MediaProviderI
     alt,
     caption,
     previewUrl,
-    playerUrl: isVideo ? base : undefined,
     meta: {
       assetId: resource.asset_id,
       publicId,
