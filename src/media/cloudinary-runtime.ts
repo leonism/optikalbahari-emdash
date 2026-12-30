@@ -38,13 +38,6 @@ type SearchResponse = {
   error?: { message?: string };
 };
 
-type CursorState = {
-  imageCursor?: string;
-  videoCursor?: string;
-  imageDone?: boolean;
-  videoDone?: boolean;
-};
-
 function optionalEnv(name: string): string | undefined {
   const workerValue = (env as Record<string, string | undefined> | undefined)?.[name];
   const nodeValue = typeof process !== "undefined" ? process.env?.[name] : undefined;
@@ -84,8 +77,8 @@ function escapeExpression(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
-function buildExpression(resourceType: ResourceType, query?: string): string {
-  const parts = [`resource_type:${resourceType}`, "type:upload"];
+function buildExpression(resourceType: ResourceType | "all", query?: string): string {
+  const parts = [resourceType === "all" ? "(resource_type:image OR resource_type:video)" : `resource_type:${resourceType}`, "type:upload"];
   const raw = query?.trim();
   if (raw) {
     const filters: string[] = [];
@@ -234,7 +227,7 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
     return body;
   }
 
-  async function search(resourceType: ResourceType, options: {
+  async function search(resourceType: ResourceType | "all", options: {
     cursor?: string;
     limit: number;
     query?: string;
@@ -260,157 +253,19 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
 
   const provider: MediaProvider = {
     async list(options: MediaListOptions) {
-      const cursor = decodeCursor(options.cursor);
       const limit = Math.max(1, Math.min(options.limit ?? 50, 100));
-      const query = options.query;
-      const onlyVideo = options.mimeType?.startsWith("video/");
-      const onlyImage = options.mimeType?.startsWith("image/");
-      const types: ResourceType[] = onlyVideo ? ["video"] : onlyImage ? ["image"] : ["image", "video"];
-      const pageSize = types.length === 1 ? limit : Math.max(10, Math.ceil(limit / 2));
-      const pages = await Promise.all(types.map(async (type) => {
-        const done = type === "image" ? cursor.imageDone : cursor.videoDone;
-        if (done) return { type, resources: [] as CloudinaryResource[], next: undefined as string | undefined };
-        const page = await search(type, {
-          cursor: type === "image" ? cursor.imageCursor : cursor.videoCursor,
-          limit: pageSize,
-          query,
-        });
-        return { type, resources: page.resources ?? [], next: page.next_cursor };
-      }));
-      const items = pages
-        .flatMap((page) => page.resources)
-        .sort((a, b) => (b.created_at ?? "").localeCompare(a.created_at ?? ""))
-        .slice(0, limit)
-        .map((item) => toItem(item, cloudName));
-      const next: CursorState = { ...cursor };
-      for (const page of pages) {
-        if (page.type === "image") {
-          next.imageCursor = page.next;
-          next.imageDone = !page.next;
-        } else {
-          next.videoCursor = page.next;
-          next.videoDone = !page.next;
-        }
-      }
-      const hasMore = types.some((type) => type === "image" ? !next.imageDone : !next.videoDone);
-      return { items, nextCursor: hasMore ? encodeCursor(next) : undefined };
-    },
-
-    async get(id: string) {
-      const resource = await findByAssetId(id);
-      return resource ? toItem(resource, cloudName) : null;
-    },
-
-    async upload(input) {
-      if (!input.file.type.startsWith("image/") && !input.file.type.startsWith("video/")) {
-        throw new Error("Cloudinary media provider accepts image and video files only");
-      }
-      const timestamp = Math.floor(Date.now() / 1000);
-      const signed: Record<string, string> = {
-        timestamp: String(timestamp),
-        use_filename: "true",
-        unique_filename: "true",
-        overwrite: "false",
-      };
-      const folder = (config.defaultFolder ?? optionalEnv(config.defaultFolderEnvVar ?? "CLOUDINARY_MEDIA_DEFAULT_FOLDER"))?.trim();
-      if (folder) signed.asset_folder = folder;
-      const tags = (config.defaultTags ?? optionalEnv(config.defaultTagsEnvVar ?? "CLOUDINARY_MEDIA_DEFAULT_TAGS")?.split(",").map((tag) => tag.trim()).filter(Boolean)) ?? [];
-      if (tags.length) signed.tags = tags.join(",");
-      if (input.alt) signed.context = `alt=${input.alt.replace(/[|=]/g, " ")}`;
-      const signature = await signParameters(signed, apiSecret);
-      const form = new FormData();
-      form.append("file", input.file, input.filename);
-      for (const [key, value] of Object.entries(signed)) form.append(key, value);
-      form.append("api_key", apiKey);
-      form.append("signature", signature);
-      const response = await fetch(`${apiBase}/auto/upload`, { method: "POST", body: form });
-      const body = await response.json() as CloudinaryResource & { error?: { message?: string } };
-      if (!response.ok || body.error) {
-        throw new Error(body.error?.message || `Cloudinary upload failed (${response.status})`);
-      }
-      return toItem(body, cloudName);
-    },
-
-    async delete(id: string) {
-      if (config.allowDelete !== true) throw new Error("Cloudinary deletion is disabled by configuration");
-      const resource = await findByAssetId(id);
-      if (!resource) return;
-      const timestamp = String(Math.floor(Date.now() / 1000));
-      const signed = { public_id: resource.public_id, timestamp, invalidate: "true" };
-      const signature = await signParameters(signed, apiSecret);
-      const form = new FormData();
-      form.append("public_id", resource.public_id);
-      form.append("timestamp", timestamp);
-      form.append("api_key", apiKey);
-      form.append("signature", signature);
-
-      const response = await fetch(`${apiBase}/${resource.resource_type}/destroy`, {
-        method: "POST",
-        body: form,
+      const resourceType: ResourceType | "all" = options.mimeType?.startsWith("video/")
+        ? "video"
+        : options.mimeType?.startsWith("image/")
+          ? "image"
+          : "all";
+      const page = await search(resourceType, {
+        cursor: options.cursor,
+        limit,
+        query: options.query,
       });
-      const body = await response.json() as { result?: string; error?: { message?: string } };
-      if (!response.ok || (body.result !== "ok" && body.result !== "not found")) {
-        throw new Error(body.error?.message || `Cloudinary deletion failed (${response.status})`);
-      }
-    },
-
-    getEmbed(value: MediaValue, options?: EmbedOptions): EmbedResult {
-      const meta = readMeta(value);
-      const resourceType = meta.resourceType === "video" ? "video" : "image";
-      const publicId = typeof meta.publicId === "string" ? meta.publicId : "";
-      const format = typeof meta.format === "string" ? meta.format : resourceType === "video" ? "mp4" : "jpg";
-      const original = typeof meta.secureUrl === "string"
-        ? meta.secureUrl
-        : `https://res.cloudinary.com/${cloudName}/${resourceType}/upload/${publicId}.${format}`;
-      const width = options?.width ?? value.width ?? 1600;
-      const height = options?.height ?? value.height;
-      const quality = typeof options?.quality === "number"
-        ? `q_${Math.max(1, Math.min(100, Math.round(options.quality)))}`
-        : `q_${config.deliveryQuality ?? "auto"}`;
-      const selectedFormat = options?.format ?? config.deliveryFormat ?? "auto";
-      const outputFormat = selectedFormat === "auto" ? "f_auto" : `f_${selectedFormat === "jpeg" ? "jpg" : selectedFormat}`;
-      const transforms = [outputFormat, quality, "c_limit", `w_${Math.max(1, Math.min(4000, Math.round(width)))}`];
-      if (height) transforms.push(`h_${Math.max(1, Math.min(4000, Math.round(height)))}`);
-      const src = original.replace("/upload/", `/upload/${transforms.join(",")}/`);
-
-      if (resourceType === "video") {
-        const poster = original
-          .replace("/video/upload/", "/video/upload/so_0,f_jpg,w_800/")
-          .replace(/\.[^/.]+$/, ".jpg");
-        return {
-          type: "video",
-          src,
-          poster,
-          width: options?.width ?? value.width,
-          height: options?.height ?? value.height,
-          controls: true,
-          playsinline: true,
-          preload: "metadata",
-        };
-      }
-
       return {
-        type: "image",
-        src,
-        width: options?.width ?? value.width,
-        height: options?.height ?? value.height,
-        alt: value.alt,
-        getSrc: (requested) => transformedUrl({
-          secure_url: original,
-        } as CloudinaryResource, cloudName, requested, config.deliveryQuality, config.deliveryFormat),
+        items: (page.resources ?? []).map((item) => toItem(item, cloudName)),
+        nextCursor: page.next_cursor,
       };
     },
-
-    getThumbnailUrl(id: string, mimeType?: string) {
-      const parsed = parseAssetId(id);
-      const resourceType = mimeType?.startsWith("video/") || parsed.resourceType === "video" ? "video" : "image";
-      const encodedPublicId = parsed.publicId.split("/").map(encodeURIComponent).join("/");
-      const base = `https://res.cloudinary.com/${cloudName}/${resourceType}/upload/${encodedPublicId}`;
-      return resourceType === "video"
-        ? base.replace("/video/upload/", "/video/upload/so_0,f_jpg,w_480/") + ".jpg"
-        : base.replace("/image/upload/", "/image/upload/f_auto,q_auto,c_limit,w_480/");
-    },
-  };
-
-  return provider;
-};
