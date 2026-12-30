@@ -45,7 +45,13 @@ type CursorState = {
   videoDone?: boolean;
 };
 
-function optionalEnv(name: string): string | undefined {\n  const workerValue = (env as Record<string, string | undefined> | undefined)?.[name];\n  const nodeValue = typeof process !== "undefined" ? process.env?.[name] : undefined;\n  return workerValue ?? nodeValue;\n}\n\nfunction resolveEnv(name: string): string {
+function optionalEnv(name: string): string | undefined {
+  const workerValue = (env as Record<string, string | undefined> | undefined)?.[name];
+  const nodeValue = typeof process !== "undefined" ? process.env?.[name] : undefined;
+  return workerValue ?? nodeValue;
+}
+
+function resolveEnv(name: string): string {
   const workerValue = (env as Record<string, string | undefined> | undefined)?.[name];
   const nodeValue = typeof process !== "undefined" ? process.env?.[name] : undefined;
   const value = workerValue ?? nodeValue;
