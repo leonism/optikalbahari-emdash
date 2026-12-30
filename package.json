@@ -26,7 +26,11 @@
     "migration:staging": "npm run migration:prepare -- --source ../optikalbahari --check-images --apply --confirm-staging && npm run migration:reviews -- --apply --confirm-staging",
     "migration:migrate-db": "node scripts/migrate-preview-database.mjs",
     "dev:local": "astro dev",
-    "db:pull": "mkdir -p .emdash && npx wrangler d1 export optikalbahari-emdashcms --remote --output=.emdash/remote-d1.sql && rm -f data.db && sqlite3 data.db < .emdash/remote-d1.sql"
+    "db:pull": "mkdir -p .emdash && npx wrangler d1 export optikalbahari-emdashcms --remote --output=.emdash/remote-d1.sql && rm -f data.db && sqlite3 data.db < .emdash/remote-d1.sql",
+    "test": "vitest run",
+    "search:migrate:local": "sqlite3 data.db < db/search-schema.sql",
+    "search:migrate:remote": "npx wrangler d1 execute optikalbahari-emdashcms --remote --file=db/search-schema.sql",
+    "search:migrate:preview": "npx wrangler d1 execute optikalbahari-emdashcms-preview --remote --file=db/search-schema.sql"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.0",
@@ -46,6 +50,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "cf": "^1.4.0",
     "lightningcss": "^1.33.0",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "vitest": "^3.2.7"
   }
 }
