@@ -18,13 +18,13 @@ export default defineConfig(({ isPreview }) => ({
         }),
     env: {
       DB: bindings.d1({
-        name: isPreview ? "optikalbahari-emdashcms-staging" : "optikalbahari-emdashcms",
+        name: isStaging ? "optikalbahari-emdashcms-staging" : "optikalbahari-emdashcms",
       }),
       MEDIA: bindings.r2({
-        name: isPreview ? "optikalbahari-emdashcms-media-staging" : "optikalbahari-emdashcms-media",
+        name: isStaging ? "optikalbahari-emdashcms-media-staging" : "optikalbahari-emdashcms-media",
       }),
       SESSION: bindings.kv({
-        id: isPreview ? "f69bdd3898624196a3a5eff94503933a" : "99cfd0f15dbc4dcfb078178633219e2f",
+        id: isStaging ? "f69bdd3898624196a3a5eff94503933a" : "99cfd0f15dbc4dcfb078178633219e2f",
       }),
     },
     exports: {
@@ -33,4 +33,5 @@ export default defineConfig(({ isPreview }) => ({
       }),
     },
   },
-}));
+};
+});
