@@ -27,7 +27,7 @@ export default defineConfig(({ isPreview }) => {
 
   return {
     worker: {
-      name: workerNames.production,
+      name: workerNames[environment],
       compatibilityDate: "2026-02-24",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint: "./src/worker.ts",

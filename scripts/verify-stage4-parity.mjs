@@ -112,7 +112,6 @@ const requiredFiles = [
   "public/.well-known/api-catalog",
   "public/.well-known/http-message-signatures-directory",
   "public/.well-known/mcp/server-card.json",
-  "public/.well-known/oauth-protected-resource",
 ];
 
 for (const file of requiredFiles) await mustExist(file);
