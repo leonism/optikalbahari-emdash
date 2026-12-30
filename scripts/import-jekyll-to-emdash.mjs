@@ -15,6 +15,7 @@ const option = (name, fallback) => { const i=argv.indexOf(name); return i < 0 ? 
 const sourceRoot = path.resolve(option("--source", "../optikalbahari"));
 const targetUrl = option("--url", process.env.EMDASH_URL || "");
 const outputDir = path.resolve(option("--output", "migration/stage5-output"));
+const localDb = option("--db", "");
 const apply = flag("--apply");
 const confirm = flag("--confirm-staging");
 const diagnostics = [];
@@ -202,8 +203,12 @@ async function main(){
         ...(row.type==="post"&&date?{published_at_override:date}:{})
       };
       for(const k of Object.keys(data))if(data[k]===""||data[k]===undefined)delete data[k];
+      const taxonomyRefs = row.type==="post" ? {
+        category: list(row.categories).map(slugify).filter(Boolean),
+        tag: list(row.tags).map(slugify).filter(Boolean),
+      } : {category:[],tag:[]};
       const diag=diagnostics.filter(d=>d.source===row.source_path&&["unresolved_liquid_variable","unresolved_liquid_tag","unparsed_include","missing_include","recursive_include","interactive_form","unsupported_script","unsupported_style","frontmatter_parse_error"].includes(d.kind)&&!(row.slug==="kontak"&&["interactive_form","unsupported_script"].includes(d.kind)));
-      entries.push({collection:row.type==="post"?"posts":"pages",slug,sourcePath:row.source_path,oldUrl:row.old_url,title,data,checksum:hash(JSON.stringify(data)),blocked:diag.length>0,diagnostics:diag});
+      entries.push({collection:row.type==="post"?"posts":"pages",slug,sourcePath:row.source_path,oldUrl:row.old_url,title,data,taxonomyRefs,checksum:hash(JSON.stringify({data,taxonomyRefs})),blocked:diag.length>0,diagnostics:diag});
       if(featured)images.push({sourcePath:row.source_path,url:featured,kind:"featured",status:"pending_http_check"});
       for(const m of body.matchAll(/!\[([^\]]*)\]\((https:\/\/assets\.optikalbahari\.com\/[^)]+)\)/g))images.push({sourcePath:row.source_path,url:m[2],kind:"body",status:"pending_http_check"});
     }catch(e){failures.push({sourcePath:row.source_path,error:String(e)});}
@@ -266,9 +271,34 @@ async function main(){
             const rev=revision(current);if(!rev)throw Error("Existing "+collection+"/"+e.slug+" has no revision token; refusing overwrite.");
             cli(["content","update",collection,e.slug,"--rev",rev,"--data",JSON.stringify(e.data),"--url",targetUrl,"--json"]);report.updated++;
           }
+          // ensure published
+          try{cli(["content","publish",collection,e.slug,"--url",targetUrl,"--json"]);report.published=(report.published||0)+1;}catch(err){report.publishFailed=(report.publishFailed||0)+1;failures.push({sourcePath:e.sourcePath,error:"publish: "+String(err.message||err)});}
         }
       }
     }finally{await rm(tmp,{recursive:true,force:true});}
+
+    // local DB taxonomy assignment (idempotent)
+    if(localDb){
+      const { execFileSync: x } = await import("node:child_process");
+      const sql = (q) => x("sqlite3",[localDb,q],{encoding:"utf8"});
+      const esc = (v) => "'"+String(v).replace(/'/g,"''")+"'";
+      for(const e of entries.filter(x=>x.collection==="posts")){
+        const row = sql(`select id from ec_posts where slug=${esc(e.slug)} limit 1;`).trim();
+        if(!row) continue;
+        const entryId=row.split("\n")[0].trim();
+        for(const [taxName,slugs] of Object.entries(e.taxonomyRefs||{})){
+          for(const slug of slugs){
+            const tid = sql(`select id from taxonomies where name=${esc(taxName)} and slug=${esc(slug)} limit 1;`).trim().split("\n")[0].trim();
+            if(!tid) continue;
+            sql(`insert or ignore into content_taxonomies(collection,entry_id,taxonomy_id,status,locale,published_at,created_at) values('posts',${esc(entryId)},${esc(tid)},'published','en',(select published_at from ec_posts where id=${esc(entryId)}),datetime('now'));`);
+          }
+        }
+      }
+      report.taxonomyAssigned=true;
+    } else {
+      report.taxonomyAssigned=false;
+      report.notes.push("Remote apply: taxonomy links not auto-assigned by CLI (no assign command). Run local --db assignment or SQL/D1 repair for category/tag links.");
+    }
     report.mode="apply";await writeFile(path.join(outputDir,"import-report.json"),JSON.stringify(report,null,2)+"\n");
   }
   console.log(JSON.stringify({mode:report.mode,prepared:report.prepared,posts:report.posts,pages:report.pages,reviews:report.reviews,blocked:report.blocked,failed:report.failed,outputDir},null,2));
