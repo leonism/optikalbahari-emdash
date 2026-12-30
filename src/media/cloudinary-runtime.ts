@@ -151,6 +151,15 @@ function transformedUrl(
   return original.replace("/upload/", `/upload/${transforms.join(",")}/`);
 }
 
+function readContext(context?: CloudinaryResource["context"]): Record<string, string> {
+  if (!context) return {};
+  const nested = (context as { custom?: unknown }).custom;
+  if (nested && typeof nested === "object" && !Array.isArray(nested)) {
+    return nested as Record<string, string>;
+  }
+  return context as Record<string, string>;
+}
+
 function toItem(resource: CloudinaryResource, cloudName: string): MediaProviderItem {
   const isVideo = resource.resource_type === "video";
   const publicId = resource.public_id;
@@ -158,9 +167,7 @@ function toItem(resource: CloudinaryResource, cloudName: string): MediaProviderI
   const previewUrl = isVideo
     ? base.replace("/video/upload/", "/video/upload/so_0,f_jpg,w_480/").replace(/\.[^/.]+$/, ".jpg")
     : base.replace("/image/upload/", "/image/upload/f_auto,q_auto,c_limit,w_480/");
-  const context = resource.context && "custom" in resource.context
-    ? resource.context.custom ?? {}
-    : resource.context ?? {};
+  const context = readContext(resource.context);
   const alt = context.alt;
   const caption = context.caption;
   return {
