@@ -46,7 +46,7 @@ assert.match(reviewImporter,/reviews-content-map\.json/,"Reviews must not overwr
 assert.match(reviewImporter,/admin\/bylines/,"Byline resolution must use the EmDash byline API");
 assert.match(reviewImporter,/expected: \{ bylines: currentBylines \}/,"Byline writes must use optimistic concurrency");
 assert.equal(reviewSchema.slug,"reviews");
-assert.equal(reviewSchema.hidden,true);
+assert.equal(reviewSchema.hidden,false);
 assert.equal(reviewSchema.routable,false);
 assert.ok(reviewSchema.fields.some(f=>f.slug==="excluded_from_display"&&f.type==="boolean"));
 assert.ok(reviewSchema.fields.some(f=>f.slug==="review_photos"&&f.type==="json"));
