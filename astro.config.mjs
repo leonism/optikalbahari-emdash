@@ -53,8 +53,8 @@ export default defineConfig({
         ? {
             database: d1({ binding: "DB" }),
             storage: r2({ binding: "MEDIA" }),
-            // Shared D1 schema changes only through the controlled `emdash migrate` CLI.
-            migrations: { runtime: "manual" },
+            // Preview Workers may initialize their isolated staging D1 automatically; production stays manual.
+            migrations: { runtime: process.env.EMDASH_MIGRATIONS_RUNTIME === "auto" ? "auto" : "manual" },
             mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k" })],
           }
         : {
