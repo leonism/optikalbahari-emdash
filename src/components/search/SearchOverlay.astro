@@ -1,0 +1,55 @@
+---
+---
+<div id="search-overlay" class="search-overlay" role="dialog" aria-modal="true" aria-label="Pencarian" aria-hidden="true">
+  <div class="search-overlay-backdrop" id="search-overlay-backdrop"></div>
+  <div class="search-overlay-panel" role="document">
+    <div class="search-overlay-header">
+      <form id="search-overlay-form" class="search-overlay-form" role="search" action="/search">
+        <svg class="search-overlay-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <label for="search-overlay-input" class="visually-hidden">Cari artikel</label>
+        <input id="search-overlay-input" name="q" class="search-overlay-input" type="search" placeholder="Cari artikel, lensa, kacamata..." autocomplete="off" maxlength="200" />
+        <button type="button" id="search-overlay-clear" class="search-overlay-clear" aria-label="Hapus pencarian" hidden>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+        <button type="button" id="search-overlay-close" class="search-overlay-close" aria-label="Tutup pencarian">Esc</button>
+      </form>
+      <div class="search-overlay-controls">
+        <button type="button" id="search-filter-toggle" class="search-overlay-control" aria-expanded="false" aria-controls="search-filter-panel">
+          <i class="fas fa-sliders-h" aria-hidden="true"></i> Filter &amp; Urutkan
+        </button>
+        <div id="search-overlay-stats" class="search-stats" aria-live="polite"></div>
+      </div>
+      <div id="search-filter-panel" class="search-filter-panel" hidden>
+        <div class="search-filter-grid">
+          <div>
+            <div class="search-filter-label">Urutkan</div>
+            <select id="search-sort" class="search-overlay-select">
+              <option value="relevance">Paling Relevan</option>
+              <option value="newest">Terbaru</option>
+              <option value="oldest">Terlama</option>
+            </select>
+          </div>
+          <div>
+            <div class="search-filter-label">Kategori</div>
+            <div id="search-facet-categories" class="search-facet-list"></div>
+          </div>
+          <div>
+            <div class="search-filter-label">Tag</div>
+            <div id="search-facet-tags" class="search-facet-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="search-overlay-body" class="search-overlay-body">
+      <div id="search-overlay-status" class="search-empty">Ketik untuk mencari artikel...</div>
+      <div id="search-overlay-results" class="search-overlay-results"></div>
+      <nav id="search-overlay-pagination" class="search-pagination" aria-label="Paginasi pencarian"></nav>
+    </div>
+    <div class="search-overlay-footer">
+      <a id="search-overlay-viewall" href="/search" class="search-overlay-viewall">Lihat semua hasil</a>
+      <span class="search-overlay-hint"><kbd>↑</kbd><kbd>↓</kbd> navigasi <kbd>Enter</kbd> buka <kbd>Esc</kbd> tutup</span>
+    </div>
+  </div>
+</div>
