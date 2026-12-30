@@ -7,6 +7,11 @@ export default defineConfig(() => ({
     compatibilityDate: "2026-02-24",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "./src/worker.ts",
+    observability: {
+      issues: { enabled: true },
+      logs: { enabled: true },
+      traces: { enabled: true },
+    },
     triggers: [
       triggers.scheduled({
         schedule: "* * * * *",
