@@ -1,0 +1,61 @@
+name: Sync Google Reviews
+
+on:
+  schedule:
+    # Roughly biweekly (1st and 15th), 06:00 UTC.
+    - cron: "0 6 1,15 * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Sync mode"
+        required: true
+        default: "delta"
+        type: choice
+        options:
+          - delta
+          - full
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reviews-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Sync reviews from Apify
+        env:
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
+          GOOGLE_MAPS_PLACE_URL: ${{ vars.GOOGLE_MAPS_PLACE_URL || 'https://www.google.com/maps/place/Optikal+Bahari+(Sejak+1978)+Optik+Terdekat+Rekomendasi+Untuk+Anda/@-6.1619969,106.8553111,17z/data=!3m1!4b1!4m6!3m5!1s0x2e69f5a43786850d:0x9802c727c074ae8c!8m2!3d-6.1619969!4d106.857886!16s%2Fg%2F1tfljvsj' }}
+          REVIEWS_SYNC_MODE: ${{ github.event.inputs.mode || 'delta' }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          CLOUDINARY_REVIEWS_FOLDER: ${{ vars.CLOUDINARY_REVIEWS_FOLDER || 'google-reviews' }}
+        run: node scripts/sync-google-reviews.mjs --mode "$REVIEWS_SYNC_MODE"
+
+      - name: Commit and push if changed
+        run: |
+          if git diff --quiet -- public/api/reviews.json migration/stage5-output/reviews-import.json; then
+            echo "No review changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/api/reviews.json migration/stage5-output/reviews-import.json
+          git commit -m "chore(reviews): sync Google reviews (${REVIEWS_SYNC_MODE:-delta})"
+          git push
