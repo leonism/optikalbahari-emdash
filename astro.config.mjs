@@ -53,8 +53,8 @@ export default defineConfig({
         ? {
             database: d1({ binding: "DB" }),
             storage: r2({ binding: "MEDIA" }),
-            // Preview Workers may initialize their isolated staging D1 automatically; production stays manual.
-            migrations: { runtime: process.env.EMDASH_MIGRATIONS_RUNTIME === "auto" ? "auto" : "manual" },
+            // Keep schema changes under an explicitly reviewed, manual migration process.
+            migrations: { runtime: "manual" },
             mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k" })],
           }
         : {
