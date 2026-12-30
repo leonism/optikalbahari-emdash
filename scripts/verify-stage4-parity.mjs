@@ -67,6 +67,7 @@ assert.match(cloudflareConfig, /workersDev:\s*true/);
 assert.match(cloudflareConfig, /previewUrls:\s*true/);
 assert.match(cloudflareConfig, /name:\s*isStaging\s*\?\s*"optikalbahari-emdash-staging"\s*:\s*"optikalbahari-emdash"/);
 assert.match(cloudflareConfig, /name:\s*isStaging\s*\?\s*"optikalbahari-emdashcms-staging"\s*:\s*"optikalbahari-emdashcms"/);
+assert.match(cloudflareConfig, /id:\s*isStaging\s*\?\s*"02db3b49-3e55-4e2e-b2c2-9e2d9a6c2e9f"\s*:\s*"f113a341-19e1-4548-9661-8f06141d6199"/);
 assert.match(cloudflareConfig, /name:\s*isStaging\s*\?\s*"optikalbahari-emdashcms-media-staging"\s*:\s*"optikalbahari-emdashcms-media"/);
 assert.match(cloudflareConfig, /id:\s*isStaging\s*\?\s*"f69bdd3898624196a3a5eff94503933a"\s*:\s*"99cfd0f15dbc4dcfb078178633219e2f"/);
 assert.doesNotMatch(cloudflareConfig, /optikalbahari-emdash-preview/);
