@@ -37,3 +37,7 @@ The provider is registered in `astro.config.mjs` through `mediaProviders`. The b
 Cloudinary videos use Cloudinary's video delivery endpoint and a generated poster frame in the gallery. The selected media value retains the Cloudinary asset ID and public ID so content rendering does not need to copy media into R2.
 
 EmDash's public MediaProvider contract currently exposes listing, search, upload, delete, retrieval, and embed generation. It does not expose a provider-level metadata-update method or a folder-tree navigation callback. Tags and metadata are therefore preserved and searchable where supported, while in-place metadata editing and a dedicated folder tree require a separate admin UI extension and are not claimed as implemented by this provider.
+
+## Cloudflare Preview isolation
+
+Cloudflare Worker Previews use the dedicated `optikalbahari-emdash-staging` Worker with separate D1, R2, and KV resources. The production Worker and its bindings remain unchanged. Do not change the non-preview branch of `cloudflare.config.ts` as part of staging setup.
