@@ -17,11 +17,12 @@ Cloudinary Admin API credentials are read at request time. Do not put API secret
 
 ## Environment variables
 
-Configure these values for local development and the staging Worker:
+The Cloudinary cloud name is currently configured in `astro.config.mjs` as `divkqrf7k`. The API credentials are required at runtime:
 
-- `CLOUDINARY_CLOUD_NAME`
 - `CLOUDINARY_API_KEY`
 - `CLOUDINARY_API_SECRET`
+
+For local development, provide them in the local environment. For GitHub Actions staging deployments, add them as repository Actions secrets with those exact names. The workflow forwards them to the Worker as encrypted runtime secrets. Do not paste them into source files or chat.
 
 Optional settings:
 
@@ -42,10 +43,15 @@ EmDash's public MediaProvider contract currently exposes listing, search, upload
 
 Cloudflare Worker Previews use the dedicated `optikalbahari-emdash-staging` Worker with separate D1, R2, and KV resources. The production Worker and its bindings remain unchanged. Do not change the non-preview branch of `cloudflare.config.ts` as part of staging setup.
 
-## Cloudflare Preview credentials
+## Staging deployment and migration safety
 
-Set `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` as secret environment variables in the Cloudflare Worker Builds preview configuration for this repository. The staging deploy script forwards them to the Worker as runtime secrets without writing them into the repository. The provider remains registered but reports a clear configuration error until both values are present.
+The GitHub Actions workflow `.github/workflows/cloudinary-staging-preview.yml` owns staging deployments:
 
-Preview D1 migrations run automatically against the isolated staging D1. The production Worker continues to use manual migrations and its existing database bindings.
+- Pull requests targeting `dev` deploy an isolated PR preview.
+- Pushes to `dev` deploy the stable staging Worker.
+- The workflow uses the existing `CLOUDFLARE_API_TOKEN` repository secret. No new Cloudflare token or Cloudflare Worker Builds configuration is required.
+- Cloudinary API credentials are forwarded from GitHub repository secrets to Worker runtime secrets. Until both are configured, the provider remains registered but returns a clear configuration error when Cloudinary assets are requested.
 
-Staging previews publish a workers.dev Preview URL. The `workersDev` and `previewUrls` settings are enabled only when `isPreview` is true; the production Worker settings are left unchanged.
+The staging deployment script builds the staging artifact, checks the EmDash migration target, safely takes over a stale migration lock only when its ID still matches, applies pending migrations, deploys the prebuilt Worker, and runs a final migration check. The staging Worker uses runtime migration mode `check`; migrations are applied by the deployment job, not on visitor requests.
+
+The stable staging Worker uses the isolated staging D1, R2, and KV resources. Its URL is `https://optikalbahari-emdash-staging.gerryleonugroho.workers.dev`. PR previews use a separate workers.dev preview URL. The `workersDev`, `previewUrls`, and observability settings are enabled only for staging/preview modes. The production Worker configuration, bindings, and deployment workflow remain untouched.
