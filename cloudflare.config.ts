@@ -1,16 +1,20 @@
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
-export default defineConfig({
+export default defineConfig(({ isPreview }) => ({
   worker: {
     name: "optikalbahari-emdash",
     compatibilityDate: "2026-02-24",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "./src/worker.ts",
-    triggers: [
-      triggers.scheduled({
-        schedule: "* * * * *",
-      }),
-    ],
+    ...(isPreview
+      ? {}
+      : {
+          triggers: [
+            triggers.scheduled({
+              schedule: "* * * * *",
+            }),
+          ],
+        }),
     env: {
       DB: bindings.d1({
         name: "optikalbahari-emdashcms",
@@ -28,4 +32,4 @@ export default defineConfig({
       }),
     },
   },
-});
+}));
