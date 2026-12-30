@@ -22,6 +22,9 @@ export default defineConfig(({ isPreview, mode }) => {
           }),
       env: {
         DB: bindings.d1({
+          id: isStaging
+            ? "02db3b49-3e55-4e2e-b2c2-9e2d9a6c2e9f"
+            : "f113a341-19e1-4548-9661-8f06141d6199",
           name: isStaging ? "optikalbahari-emdashcms-staging" : "optikalbahari-emdashcms",
         }),
         MEDIA: bindings.r2({
