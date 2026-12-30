@@ -126,7 +126,6 @@ function parseAssetId(value: string): { assetId: string; resourceType: ResourceT
 
 function transformedUrl(
   resource: CloudinaryResource,
-  cloudName: string,
   options: EmbedOptions = {},
   quality: CloudinaryMediaConfig["deliveryQuality"] = "auto",
   format: CloudinaryMediaConfig["deliveryFormat"] = "auto",
@@ -136,7 +135,7 @@ function transformedUrl(
   const width = options.width ?? 1600;
   const height = options.height;
   const transforms = [
-    format === "auto" ? "f_auto" : `f_${format}`,
+    (options.format ?? format) === "auto" ? "f_auto" : `f_${options.format ?? format}`,
     `q_${typeof options.quality === "number" ? options.quality : quality ?? "auto"}`,
     "c_limit",
     `w_${Math.max(1, Math.min(4000, Math.round(width)))}`,
