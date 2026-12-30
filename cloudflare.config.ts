@@ -7,12 +7,18 @@ export default defineConfig(() => ({
     compatibilityDate: "2026-02-24",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "./src/worker.ts",
+    observability: {
+      issues: { enabled: true },
+      logs: { enabled: true },
+      traces: { enabled: true },
+    },
     triggers: [
       triggers.scheduled({
         schedule: "* * * * *",
       }),
     ],
     env: {
+      CLOUDINARY_CLOUD_NAME: bindings.text("divkqrf7k"),
       DB: bindings.d1({
         id: "f113a341-19e1-4548-9661-8f06141d6199",
         name: "optikalbahari-emdashcms",

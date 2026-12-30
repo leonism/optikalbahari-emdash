@@ -86,11 +86,13 @@ function makeRecords(importFile) {
     slugs.add(slug);
 
     const legacyPath = "/_reviews/" + encodeURIComponent(id);
+    const reviewerName = String(review.author || "Google reviewer");
+    const rating = Math.max(0, Math.min(5, Math.trunc(Number(review.rating || 0))));
     const data = {
-      title: "Google review by " + String(review.author || "Google reviewer"),
-      reviewer_name: String(review.author || "Google reviewer"),
+      title: `${rating}★ ${reviewerName}`,
+      reviewer_name: reviewerName,
       review_text: String(review.translatedText || review.text || ""),
-      rating: Math.trunc(Number(review.rating || 0)),
+      rating,
       published_at_source: String(review.publishedAt || ""),
       owner_response: String(review.ownerResponse || ""),
       owner_response_at: String(review.ownerResponseAt || ""),
@@ -191,7 +193,7 @@ async function ensureReviewsCollection(baseUrl, schema) {
       label: schema.label,
       labelSingular: schema.labelSingular,
       description: schema.description,
-      hidden: true,
+      hidden: schema.hidden === true,
       routable: false,
       supports: schema.supports,
     });
@@ -200,9 +202,18 @@ async function ensureReviewsCollection(baseUrl, schema) {
     );
   }
 
-  if (!collection) throw new Error("Could not create or read the hidden reviews collection.");
-  if (collection.hidden === false || collection.routable === true) {
-    throw new Error("Existing reviews collection is not hidden/non-routable. Refusing to change its exposure automatically.");
+  if (!collection) throw new Error("Could not create or read the reviews collection.");
+  if (collection.routable === true) {
+    throw new Error("Existing reviews collection is routable. Refusing to change its exposure automatically.");
+  }
+  if (Boolean(collection.hidden) !== Boolean(schema.hidden === true)) {
+    await api(baseUrl, "PUT", "/_emdash/api/schema/collections/reviews", {
+      hidden: schema.hidden === true,
+      routable: false,
+    });
+    collection = unwrap(
+      await api(baseUrl, "GET", "/_emdash/api/schema/collections/reviews?includeFields=true"),
+    );
   }
 
   const existingFields = new Map((collection.fields || []).map((field) => [field.slug, field]));
@@ -373,7 +384,7 @@ async function main() {
   const records = makeRecords(importFile);
 
   assert.equal(schema.slug, "reviews");
-  assert.equal(schema.hidden, true);
+  assert.equal(schema.hidden, false);
   assert.equal(schema.routable, false);
   assert.ok(schema.fields.some((field) => field.slug === "excluded_from_display" && field.type === "boolean"));
 
