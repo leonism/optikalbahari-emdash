@@ -27,7 +27,9 @@ const { ogTitle, fullTitle, description, ogDescription, robots, sourceImage, ogI
 ---
 <Base title={fullTitle} pageTitle={ogTitle} description={description} ogDescription={ogDescription} twitterDescription={description} image={ogImage} twitterImage={twitterImage} imageAlt={imageAlt} canonical={canonical} robots={robots} keywords={d.seo_keywords || undefined} jsonLd={ld} content={{ collection: "pages", id: page.data.id, slug }}
   mastheadTitle={ogTitle} mastheadSubtitle={description} mastheadImage={cloudinaryOgImage(sourceImage) || undefined} mastheadImageAlt={imageAlt}>
-  <div class="container container-overlap"><div class="row"><article class="col-lg-10 col-md-10 mx-auto">
+  <div class="container container-overlap">
+      <div class="row">
+      <article class="col-lg-10 col-md-10 mx-auto">
     <div class="card-deck mb-3"><div class="card shadow p-3 mb-5 rounded">
       <div class="card-body">
         <h3 class="card-title" {...page.edit.title}>{page.data.title}</h3>

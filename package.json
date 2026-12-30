@@ -40,6 +40,7 @@
     "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "agents": "^0.38.1",
     "astro": "^7.5.0",
+    "cloudinary": "^2.12.1",
     "emdash": "^1.8.0",
     "react": "19.2.4",
     "react-dom": "19.2.4"
