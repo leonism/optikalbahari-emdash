@@ -112,9 +112,11 @@ function parseAssetId(value: string): { assetId: string; resourceType: ResourceT
   };
 }
 
+type DeliveryOptions = { width?: number; height?: number; format?: string; quality?: number | string };
+
 function transformedUrl(
   resource: CloudinaryResource,
-  options: EmbedOptions = {},
+  options: DeliveryOptions = {},
   quality: CloudinaryMediaConfig["deliveryQuality"] = "auto",
   format: CloudinaryMediaConfig["deliveryFormat"] = "auto",
 ): string {
