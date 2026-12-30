@@ -27,7 +27,6 @@ Optional settings:
 
 - `CLOUDINARY_MEDIA_DEFAULT_FOLDER`
 - `CLOUDINARY_MEDIA_DEFAULT_TAGS` (comma-separated)
-- `CLOUDINARY_MEDIA_ALLOW_DELETE` (defaults to false)
 
 ## Configuration
 
