@@ -61,8 +61,12 @@ function normalizeTarget(value) {
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("Target URL must not contain credentials, query strings, or fragments.");
   }
-  if (!/^(?:[a-z0-9-]+-)?optikalbahari-emdash\.gerryleonugroho\.workers\.dev$/i.test(url.hostname)) {
-    throw new Error("Only Optikal Bahari Worker Preview URLs are allowed. Production/custom domains are refused.");
+  const host = url.hostname.toLowerCase();
+  const allowed =
+    host === "v2.optikalbahari.com" ||
+    /^(?:[a-z0-9-]+-)?optikalbahari-emdash\.gerryleonugroho\.workers\.dev$/.test(host);
+  if (!allowed) {
+    throw new Error("Only Optikal Bahari EmDash hosts are allowed (v2.optikalbahari.com or *-optikalbahari-emdash.gerryleonugroho.workers.dev).");
   }
   return url.origin;
 }
@@ -203,13 +207,12 @@ async function ensureReviewsCollection(baseUrl, schema) {
   }
 
   if (!collection) throw new Error("Could not create or read the reviews collection.");
-  if (collection.routable === true) {
-    throw new Error("Existing reviews collection is routable. Refusing to change its exposure automatically.");
-  }
-  if (Boolean(collection.hidden) !== Boolean(schema.hidden === true)) {
+  const wantHidden = schema.hidden === true;
+  const wantRoutable = schema.routable === true;
+  if (Boolean(collection.hidden) !== wantHidden || Boolean(collection.routable) !== wantRoutable) {
     await api(baseUrl, "PUT", "/_emdash/api/schema/collections/reviews", {
-      hidden: schema.hidden === true,
-      routable: false,
+      hidden: wantHidden,
+      routable: wantRoutable,
     });
     collection = unwrap(
       await api(baseUrl, "GET", "/_emdash/api/schema/collections/reviews?includeFields=true"),
@@ -249,24 +252,40 @@ async function listAllReviews(baseUrl) {
 }
 
 async function getReview(baseUrl, id) {
-  return unwrap(
-    await api(baseUrl, "GET", "/_emdash/api/content/reviews/" + encodeURIComponent(id)),
+  const envelope = await api(
+    baseUrl,
+    "GET",
+    "/_emdash/api/content/reviews/" + encodeURIComponent(id),
   );
+  const item = unwrap(envelope);
+  return envelope?._rev ? { ...item, _rev: envelope._rev } : item;
 }
 
 async function writeReview(baseUrl, record, existing, counts) {
   let item;
   if (existing?.id) {
     const current = await getReview(baseUrl, existing.id);
-    const revision = current?._rev || current?.rev;
-    if (!revision) throw new Error("Existing review has no revision token: " + record.legacyPath);
+    const revision =
+      current?._rev ??
+      current?.rev ??
+      current?.revision ??
+      current?.revisionId ??
+      current?.revision_id ??
+      current?.draftRevisionId ??
+      current?.liveRevisionId;
+    if (revision === undefined || revision === null || revision === "") {
+      const keys = current && typeof current === "object" ? Object.keys(current).slice(0, 20).join(",") : typeof current;
+      throw new Error("Existing review has no revision token: " + record.legacyPath + " (keys: " + keys + ")");
+    }
 
     if (!sameJson(current.data || {}, record.data) || current.slug !== record.slug) {
+      const body = { data: record.data, slug: record.slug, _rev: String(revision) };
+      if (typeof current.version === "number") body.version = current.version;
       const updated = await api(
         baseUrl,
         "PUT",
         "/_emdash/api/content/reviews/" + encodeURIComponent(existing.id),
-        { data: record.data, slug: record.slug, _rev: revision },
+        body,
       );
       item = unwrap(updated);
       counts.updated++;
