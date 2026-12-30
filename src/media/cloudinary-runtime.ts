@@ -254,3 +254,138 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
         nextCursor: page.next_cursor,
       };
     },
+
+    async get(id: string) {
+      const resource = await findByAssetId(id);
+      return resource ? toItem(resource, cloudName) : null;
+    },
+
+    async upload(input) {
+      if (!input.file.type.startsWith("image/") && !input.file.type.startsWith("video/")) {
+        throw new Error("Cloudinary media provider accepts image and video files only");
+      }
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const signed: Record<string, string> = {
+        timestamp,
+        use_filename: "true",
+        unique_filename: "true",
+        overwrite: "false",
+      };
+      const folder = (config.defaultFolder ?? optionalEnv(config.defaultFolderEnvVar ?? "CLOUDINARY_MEDIA_DEFAULT_FOLDER"))?.trim();
+      if (folder) signed.asset_folder = folder;
+      const tags = (config.defaultTags ?? optionalEnv(config.defaultTagsEnvVar ?? "CLOUDINARY_MEDIA_DEFAULT_TAGS")?.split(",").map((tag) => tag.trim()).filter(Boolean)) ?? [];
+      if (tags.length) signed.tags = tags.join(",");
+      if (input.alt) signed.context = "alt=" + input.alt.replace(/[|=]/g, " ");
+      const signature = await signParameters(signed, apiSecret);
+      const form = new FormData();
+      form.append("file", input.file, input.filename);
+      for (const [key, value] of Object.entries(signed)) form.append(key, value);
+      form.append("api_key", apiKey);
+      form.append("signature", signature);
+      const response = await fetch(apiBase + "/auto/upload", { method: "POST", body: form });
+      const body = await response.json() as CloudinaryResource & { error?: { message?: string } };
+      if (!response.ok || body.error) {
+        throw new Error(body.error?.message || "Cloudinary upload failed (" + response.status + ")");
+      }
+      if (body.resource_type !== "image" && body.resource_type !== "video") {
+        throw new Error("Cloudinary accepted the upload but returned an unsupported resource type");
+      }
+      return toItem(body, cloudName);
+    },
+
+    async delete(id: string) {
+      if (config.allowDelete !== true) {
+        throw new Error("Cloudinary deletion is disabled by configuration");
+      }
+      const resource = await findByAssetId(id);
+      if (!resource) return;
+      const timestamp = String(Math.floor(Date.now() / 1000));
+      const signed = { public_id: resource.public_id, timestamp, invalidate: "true" };
+      const signature = await signParameters(signed, apiSecret);
+      const form = new FormData();
+      form.append("public_id", resource.public_id);
+      form.append("timestamp", timestamp);
+      form.append("invalidate", "true");
+      form.append("api_key", apiKey);
+      form.append("signature", signature);
+      const response = await fetch(apiBase + "/" + resource.resource_type + "/destroy", {
+        method: "POST",
+        body: form,
+      });
+      const body = await response.json() as { result?: string; error?: { message?: string } };
+      if (!response.ok || (body.result !== "ok" && body.result !== "not found")) {
+        throw new Error(body.error?.message || "Cloudinary deletion failed (" + response.status + ")");
+      }
+    },
+
+    getEmbed(value: MediaValue, options?: EmbedOptions): EmbedResult {
+      const meta = readMeta(value);
+      const resourceType = meta.resourceType === "video" ? "video" : "image";
+      const publicId = typeof meta.publicId === "string" ? meta.publicId : "";
+      const format = typeof meta.format === "string" ? meta.format : resourceType === "video" ? "mp4" : "jpg";
+      const original = typeof meta.secureUrl === "string"
+        ? meta.secureUrl
+        : value.src ?? "https://res.cloudinary.com/" + cloudName + "/" + resourceType + "/upload/" + publicId + "." + format;
+      const width = options?.width ?? value.width ?? 1600;
+      const height = options?.height ?? value.height;
+      const quality = options?.quality ?? config.deliveryQuality ?? "auto";
+      const selectedFormat = options?.format ?? config.deliveryFormat ?? "auto";
+      const formatTransform = selectedFormat === "auto"
+        ? "f_auto"
+        : "f_" + (selectedFormat === "jpeg" ? "jpg" : selectedFormat);
+      const transforms = [
+        formatTransform,
+        "q_" + quality,
+        "c_limit",
+        "w_" + Math.max(1, Math.min(4000, Math.round(width))),
+      ];
+      if (height) transforms.push("h_" + Math.max(1, Math.min(4000, Math.round(height))));
+      const src = original.replace("/upload/", "/upload/" + transforms.join(",") + "/");
+
+      if (resourceType === "video") {
+        const poster = original
+          .replace("/video/upload/", "/video/upload/so_0,f_jpg,w_800/")
+          .replace(/\.[^/.]+$/, ".jpg");
+        return {
+          type: "video",
+          src,
+          poster,
+          width: options?.width ?? value.width,
+          height: options?.height ?? value.height,
+          controls: true,
+          playsinline: true,
+          preload: "metadata",
+        };
+      }
+
+      return {
+        type: "image",
+        src,
+        width: options?.width ?? value.width,
+        height: options?.height ?? value.height,
+        alt: value.alt,
+        getSrc: (requested) => transformedUrl(
+          { secure_url: original } as CloudinaryResource,
+          requested,
+          config.deliveryQuality,
+          config.deliveryFormat,
+        ),
+      };
+    },
+
+    getThumbnailUrl(id: string, mimeType?: string, options?: { width?: number; height?: number }) {
+      const parsed = parseAssetId(id);
+      const resourceType = mimeType?.startsWith("video/") || parsed.resourceType === "video" ? "video" : "image";
+      const encodedPublicId = parsed.publicId.split("/").map(encodeURIComponent).join("/");
+      const base = "https://res.cloudinary.com/" + cloudName + "/" + resourceType + "/upload/" + encodedPublicId;
+      const width = Math.max(1, Math.min(1200, Math.round(options?.width ?? 480)));
+      const height = options?.height ? Math.max(1, Math.min(1200, Math.round(options.height))) : undefined;
+      const sizeTransform = "w_" + width + (height ? ",h_" + height : "");
+      return resourceType === "video"
+        ? base.replace("/video/upload/", "/video/upload/so_0,f_jpg," + sizeTransform + "/") + ".jpg"
+        : base.replace("/image/upload/", "/image/upload/f_auto,q_auto,c_limit," + sizeTransform + "/");
+    },
+  };
+
+  return provider;
+};
