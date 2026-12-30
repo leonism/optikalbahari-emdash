@@ -95,6 +95,8 @@ function buildExpression(resourceType: ResourceType, query?: string): string {
       if (term.startsWith("folder:") && term.length > 7) {
         const folder = escapeExpression(term.slice(7));
         filters.push(`(asset_folder:${folder}/* OR folder:${folder}/*)`);
+      } else if (term.startsWith("asset_id=") && term.length > 9) {
+        filters.push(`asset_id=${escapeExpression(term.slice(9))}`);
       } else if (term.startsWith("tag:") && term.length > 4) {
         filters.push(`tags=${escapeExpression(term.slice(4))}`);
       } else if (term.startsWith("type:") && ["image", "video"].includes(term.slice(5))) {
@@ -240,7 +242,7 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
     const params = new URLSearchParams({
       expression: buildExpression(resourceType, options.query),
       max_results: String(options.limit),
-      
+      sort_by: JSON.stringify([{ created_at: "desc" }]),
     });
     if (options.cursor) params.set("next_cursor", options.cursor);
     params.set("sort_by[0][created_at]", "desc");
