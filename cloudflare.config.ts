@@ -2,7 +2,7 @@ import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 export default defineConfig(({ isPreview }) => ({
   worker: {
-    name: "optikalbahari-emdash",
+    name: isPreview ? "optikalbahari-emdash-staging" : "optikalbahari-emdash",
     compatibilityDate: "2026-02-24",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "./src/worker.ts",
@@ -17,13 +17,13 @@ export default defineConfig(({ isPreview }) => ({
         }),
     env: {
       DB: bindings.d1({
-        name: "optikalbahari-emdashcms",
+        name: isPreview ? "optikalbahari-emdashcms-staging" : "optikalbahari-emdashcms",
       }),
       MEDIA: bindings.r2({
-        name: "optikalbahari-emdashcms-media",
+        name: isPreview ? "optikalbahari-emdashcms-media-staging" : "optikalbahari-emdashcms-media",
       }),
       SESSION: bindings.kv({
-        id: "99cfd0f15dbc4dcfb078178633219e2f",
+        id: isPreview ? "f69bdd3898624196a3a5eff94503933a" : "99cfd0f15dbc4dcfb078178633219e2f",
       }),
     },
     exports: {
