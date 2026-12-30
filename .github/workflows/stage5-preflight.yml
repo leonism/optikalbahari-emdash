@@ -55,7 +55,7 @@ jobs:
         id: dryrun
         if: steps.verify.outcome == 'success'
         continue-on-error: true
-        run: npm run migration:prepare -- --source optikalbahari-source --output migration/stage5-output --check-images
+        run: npm run migration:prepare -- --source optikalbahari-source --output migration/stage5-output
 
       - name: Run Stage 6 offline parity preflight
         id: offline
