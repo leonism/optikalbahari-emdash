@@ -22,7 +22,7 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
       CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
-      EMDASH_MIGRATIONS_RUNTIME: auto
+      EMDASH_MIGRATIONS_RUNTIME: check
       CF_PREVIEW_NAME: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.event.pull_request.number) || 'dev' }}
     steps:
       - uses: actions/checkout@v4
@@ -37,9 +37,11 @@ jobs:
         run: |
           bash -n scripts/deploy-preview.sh
           bash -n scripts/deploy-staging.sh
-      - name: Deploy isolated Cloudflare preview
-        if: github.event_name == 'pull_request'
-        run: bash scripts/deploy-preview.sh
-      - name: Deploy stable staging Worker
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
-        run: bash scripts/deploy-staging.sh
+      - name: Build staging migration manifest
+        if: github.event_name == 'push'
+        run: DEPLOY_TARGET=cloudflare EMDASH_MIGRATIONS_RUNTIME=check npx cf build --mode staging
+      - name: Inspect staging D1 migration status
+        if: github.event_name == 'push'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx emdash migrate --status --json --cloudflare-config cloudflare.config.ts --cloudflare-mode staging
