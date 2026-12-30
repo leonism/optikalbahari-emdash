@@ -18,8 +18,8 @@ const resources = {
   },
 };
 
-export default defineConfig(({ isPreview }) => {
-  const isPreviewMode = Boolean(isPreview);
+export default defineConfig(({ isPreview, mode }) => {
+  const isPreviewMode = Boolean(isPreview) || mode === "preview";
   const environment = isPreviewMode ? "preview" : "production";
   const selectedResources = resources[environment];
   const previewUrl =
