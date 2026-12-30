@@ -7,7 +7,18 @@ export default defineConfig(({ isPreview, mode }) => {
     accountId: "281c94c282b3dbbc3feaaf8705972800",
     worker: {
       name: isStaging ? "optikalbahari-emdash-staging" : "optikalbahari-emdash",
-      ...(isStaging ? { workersDev: true, previewUrls: true } : {}),
+      ...(isStaging
+        ? {
+            workersDev: true,
+            previewUrls: true,
+            observability: {
+              enabled: true,
+              headSamplingRate: 1,
+              logs: { enabled: true, headSamplingRate: 1, invocationLogs: true, persist: true },
+              issues: { enabled: true },
+            },
+          }
+        : {}),
       compatibilityDate: "2026-02-24",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint: "./src/worker.ts",
