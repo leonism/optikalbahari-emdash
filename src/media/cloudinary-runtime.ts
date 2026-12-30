@@ -28,7 +28,7 @@ type CloudinaryResource = {
   created_at?: string;
   secure_url?: string;
   tags?: string[];
-  context?: { custom?: Record<string, string> };
+  context?: Record<string, string> | { custom?: Record<string, string> };
   metadata?: Record<string, unknown>;
 };
 
@@ -93,7 +93,8 @@ function buildExpression(resourceType: ResourceType, query?: string): string {
     const freeText: string[] = [];
     for (const term of terms) {
       if (term.startsWith("folder:") && term.length > 7) {
-        filters.push(`asset_folder="${escapeExpression(term.slice(7))}"`);
+        const folder = escapeExpression(term.slice(7));
+        filters.push(`(asset_folder:${folder}/* OR folder:${folder}/*)`);
       } else if (term.startsWith("tag:") && term.length > 4) {
         filters.push(`tags=${escapeExpression(term.slice(4))}`);
       } else if (term.startsWith("type:") && ["image", "video"].includes(term.slice(5))) {
@@ -141,7 +142,7 @@ function transformedUrl(
   const width = options.width ?? 1600;
   const height = options.height;
   const transforms = [
-    (options.format ?? format) === "auto" ? "f_auto" : `f_${options.format ?? format}`,
+    (options.format ?? format) === "auto" ? "f_auto" : `f_${(options.format ?? format) === "jpeg" ? "jpg" : options.format ?? format}`,
     `q_${options.quality ?? quality ?? "auto"}`,
     "c_limit",
     `w_${Math.max(1, Math.min(4000, Math.round(width)))}`,
@@ -157,8 +158,11 @@ function toItem(resource: CloudinaryResource, cloudName: string): MediaProviderI
   const previewUrl = isVideo
     ? base.replace("/video/upload/", "/video/upload/so_0,f_jpg,w_480/").replace(/\.[^/.]+$/, ".jpg")
     : base.replace("/image/upload/", "/image/upload/f_auto,q_auto,c_limit,w_480/");
-  const alt = resource.context?.custom?.alt;
-  const caption = resource.context?.custom?.caption;
+  const context = resource.context && "custom" in resource.context
+    ? resource.context.custom ?? {}
+    : resource.context ?? {};
+  const alt = context.alt;
+  const caption = context.caption;
   return {
     id: assetId(resource.asset_id, publicId, resource.resource_type),
     filename: resource.display_name || resource.filename || publicId.split("/").at(-1) || publicId,
@@ -182,7 +186,7 @@ function toItem(resource: CloudinaryResource, cloudName: string): MediaProviderI
       createdAt: resource.created_at,
       duration: resource.duration,
       tags: resource.tags ?? [],
-      context: resource.context?.custom ?? {},
+      context,
       metadata: resource.metadata ?? {},
     },
   };
