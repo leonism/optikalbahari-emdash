@@ -6,6 +6,7 @@ on:
     types: [opened, synchronize, reopened]
   push:
     branches: [dev]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -40,5 +41,5 @@ jobs:
         if: github.event_name == 'pull_request'
         run: bash scripts/deploy-preview.sh
       - name: Deploy stable staging Worker
-        if: github.event_name == 'push'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         run: bash scripts/deploy-staging.sh
