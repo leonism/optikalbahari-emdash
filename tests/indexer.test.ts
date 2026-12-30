@@ -5,7 +5,7 @@ import { reindexSearch } from "@/utils/search/indexer";
 
 function seed(db: any) {
   db.prepare(`INSERT INTO ec_posts (id,slug,title,excerpt,content,featured_image,status,published_at,published_at_override,scheduled_at,updated_at,deleted_at,locale)
-    VALUES ('p1','kacamata-minus','Kacamata Minus','Pilihan lensa minus', '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"Frame nyaman untuk mata minus"}]}]}', '{"src":"https://img.test/a.jpg","alt":"a"}', 'published','2026-01-01T00:00:00.000Z',NULL,NULL,'2026-01-02T00:00:00.000Z',NULL,'en')`).run();
+    VALUES ('p1','kacamata-minus','Kacamata Minus','Pilihan lensa minus', '[{"_type":"block","style":"normal","children":[{"_type":"span","text":"Frame nyaman untuk mata minus"}]}]', '{"src":"https://img.test/a.jpg","alt":"a"}', 'published','2026-01-01T00:00:00.000Z',NULL,NULL,'2026-01-02T00:00:00.000Z',NULL,'en')`).run();
   db.prepare(`INSERT INTO ec_posts (id,slug,title,excerpt,content,featured_image,status,published_at,published_at_override,scheduled_at,updated_at,deleted_at,locale)
     VALUES ('p2','draft-post','Draft','rahasia','{"type":"doc","content":[]}',NULL,'draft',NULL,NULL,NULL,'2026-01-02T00:00:00.000Z',NULL,'en')`).run();
   db.prepare(`INSERT INTO ec_posts (id,slug,title,excerpt,content,featured_image,status,published_at,published_at_override,scheduled_at,updated_at,deleted_at,locale)

@@ -30,13 +30,27 @@ function effectivePublishedAt(post: PublicPostRow): string | null {
   return post.published_at_override ?? post.published_at ?? null;
 }
 
-function normalizeBody(content: unknown): string {
-  if (typeof content === "string") return content.replace(/\s+/g, " ").trim();
-  if (Array.isArray(content)) return extractText(content as any).replace(/\s+/g, " ").trim();
-  if (content && typeof content === "object") {
-    // PortableText-like object or unknown shape; try extractText if it has blocks.
+function parsePortableText(content: unknown): unknown {
+  if (typeof content !== "string") return content;
+  const trimmed = content.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("[") || trimmed.startsWith("{")) {
     try {
-      const maybe = extractText(content as any);
+      return JSON.parse(trimmed);
+    } catch {
+      return content;
+    }
+  }
+  return content;
+}
+
+function normalizeBody(content: unknown): string {
+  const parsed = parsePortableText(content);
+  if (typeof parsed === "string") return parsed.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (Array.isArray(parsed)) return extractText(parsed as any).replace(/\s+/g, " ").trim();
+  if (parsed && typeof parsed === "object") {
+    try {
+      const maybe = extractText(parsed as any);
       if (maybe) return maybe.replace(/\s+/g, " ").trim();
     } catch {
       /* ignore */
