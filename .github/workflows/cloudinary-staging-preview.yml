@@ -32,7 +32,13 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Validate preview deploy script
-        run: bash -n scripts/deploy-preview.sh
+      - name: Validate staging deploy scripts
+        run: |
+          bash -n scripts/deploy-preview.sh
+          bash -n scripts/deploy-staging.sh
       - name: Deploy isolated Cloudflare preview
+        if: github.event_name == 'pull_request'
         run: bash scripts/deploy-preview.sh
+      - name: Deploy stable staging Worker
+        if: github.event_name == 'push'
+        run: bash scripts/deploy-staging.sh
