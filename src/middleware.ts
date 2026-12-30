@@ -51,7 +51,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
   "img-src 'self' data: https://assets.optikalbahari.com https://res.cloudinary.com https://*.google-analytics.com https://*.analytics.google.com https://stats.g.doubleclick.net https://www.googletagmanager.com https://maps.gstatic.com https://maps.googleapis.com https://*.ggpht.com https://www.google.com https://www.google.co.id https://*.sociablekit.com https://*.googleusercontent.com",
   "font-src 'self' data: https://fonts.gstatic.com https://ka-f.fontawesome.com",
-  "connect-src 'self' https://*.algolia.net https://*.algolianet.com https://*.algolia.io https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.id https://stats.g.doubleclick.net https://maps.googleapis.com https://*.sociablekit.com https://*.cloudflareinsights.com https://cloudflareinsights.com https://analytics.ahrefs.com",
+  "connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.google.com https://*.google.co.id https://stats.g.doubleclick.net https://maps.googleapis.com https://*.sociablekit.com https://*.cloudflareinsights.com https://cloudflareinsights.com https://analytics.ahrefs.com",
   "frame-src 'self' https://www.google.com https://www.googletagmanager.com https://widgets.sociablekit.com",
   "upgrade-insecure-requests",
 ].join("; ");
