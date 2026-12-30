@@ -327,8 +327,8 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
       const original = typeof meta.secureUrl === "string"
         ? meta.secureUrl
         : value.src ?? "https://res.cloudinary.com/" + cloudName + "/" + resourceType + "/upload/" + publicId + "." + format;
-      const width = options?.width ?? value.width ?? 1600;
-      const height = options?.height ?? value.height;
+      const width = options?.width ?? 1600;
+      const height = options?.height;
       const quality = options?.quality ?? config.deliveryQuality ?? "auto";
       const selectedFormat = options?.format ?? config.deliveryFormat ?? "auto";
       const formatTransform = selectedFormat === "auto"
