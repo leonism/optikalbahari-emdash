@@ -21,14 +21,13 @@ const resources = {
 export default defineConfig(({ isPreview }) => {
   const isPreviewMode = Boolean(isPreview);
   const environment = isPreviewMode ? "preview" : "production";
-  const workerName = workerNames[environment];
   const selectedResources = resources[environment];
   const previewUrl =
     "https://optikalbahari-emdash-preview.gerryleonugroho.workers.dev";
 
   return {
     worker: {
-      name: workerName,
+      name: workerNames.production,
       compatibilityDate: "2026-02-24",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint: "./src/worker.ts",

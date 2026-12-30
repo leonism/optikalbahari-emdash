@@ -9,11 +9,10 @@ import SnippetBlock from "@/components/page/SnippetBlock.astro";
 import LokasiBody from "@/components/page/LokasiBody.astro";
 import KontakBody from "@/components/page/KontakBody.astro";
 import TestimoniBody from "@/components/testimoni/TestimoniBody.astro";
-import TipsTrikBody from "@/components/page/TipsTrikBody.astro";
+import TipsTrikCardsSnippet from "@/components/page/TipsTrikCardsSnippet.astro";
 import { groupPortableTextBlocks } from "@/utils/content/portable-text";
 import {
 	isReservedSlug,
-	loadTipsTrikSections,
 	resolvePageOrPost,
 } from "@/utils/content/slug-page";
 
@@ -25,7 +24,6 @@ const isTestimonials = slug === "testimoni";
 const isTipsTrik = slug === "tips-trik-kacamata";
 const isLokasi = slug === "lokasi";
 const isKontak = slug === "kontak";
-const tipsSections = isTipsTrik ? await loadTipsTrikSections() : [];
 if (Astro.cache?.enabled && cacheHint) Astro.cache.set(cacheHint);
 if (!entry) return Astro.rewrite("/404");
 
@@ -45,6 +43,8 @@ const publishedAt = entry.data.publishedAt ?? null;
 const rawBlocks: any[] = Array.isArray(entry.data.content) ? [...(entry.data.content as any[])] : [];
 const groups = groupPortableTextBlocks(rawBlocks);
 const hasSnippets = groups.some((g) => g.kind === "snippet");
+const hasTipsTrikCards = groups.some((g) => g.kind === "snippet" && g.name === "tips-trik-cards");
+const showTipsTrikFallback = isTipsTrik && !hasTipsTrikCards;
 ---
 <Base
 	title={fullTitle}
@@ -74,9 +74,7 @@ const hasSnippets = groups.some((g) => g.kind === "snippet");
 				<TestimoniBody />
 			) : (
 			<article class="col-lg-10 col-md-10 mx-auto">
-				{isLokasi ? <LokasiBody /> : isKontak ? <KontakBody /> : isTipsTrik ? (
-					<TipsTrikBody sections={tipsSections} />
-				) : groups.map((g, i) => g.kind === "snippet"
+				{isLokasi ? <LokasiBody /> : isKontak ? <KontakBody /> : groups.map((g, i) => g.kind === "snippet"
 					? <SnippetBlock name={g.name} />
 					: (
 						<div class="card-deck mb-3">
@@ -92,7 +90,8 @@ const hasSnippets = groups.some((g) => g.kind === "snippet");
 						</div>
 					)
 				)}
-				{!hasSnippets && !isTipsTrik && !isLokasi && !isKontak && !isTestimonials && <KenapaOptikalBahari />}
+				{showTipsTrikFallback && <TipsTrikCardsSnippet />}
+				{!hasSnippets && !isLokasi && !isKontak && !isTestimonials && !isTipsTrik && <KenapaOptikalBahari />}
 			</article>
 			)}
 		</div>

@@ -4,7 +4,12 @@ const DEFAULT_FALLBACK_IMAGE =
   "https://assets.optikalbahari.com/image/upload/c_limit,dpr_auto,e_sharpen:60,f_avif,h_450,q_auto:eco,w_800/v1/posts/hijabi-girls-01/kacamata-untuk-hijabers-014?_a=BACJ3SGT";
 
 export function formatPostDate(data: any): string {
-  const raw = data?.published_at || data?.updated_at;
+  const raw =
+    data?.published_at_override ||
+    data?.publishedAt ||
+    data?.published_at ||
+    data?.updatedAt ||
+    data?.updated_at;
   if (!raw) return "";
   try {
     return new Date(raw).toLocaleDateString("en-US", {
