@@ -65,6 +65,8 @@ assert.match(cloudflareConfig, /accountId:\s*"281c94c282b3dbbc3feaaf8705972800"/
 assert.match(cloudflareConfig, /const isStaging = isPreview \|\| mode === "staging"/);
 assert.match(cloudflareConfig, /workersDev:\s*true/);
 assert.match(cloudflareConfig, /previewUrls:\s*true/);
+assert.match(cloudflareConfig, /observability:\s*\{/);
+assert.match(cloudflareConfig, /invocationLogs:\s*true/);
 assert.match(cloudflareConfig, /name:\s*isStaging\s*\?\s*"optikalbahari-emdash-staging"\s*:\s*"optikalbahari-emdash"/);
 assert.match(cloudflareConfig, /name:\s*isStaging\s*\?\s*"optikalbahari-emdashcms-staging"\s*:\s*"optikalbahari-emdashcms"/);
 assert.match(cloudflareConfig, /id:\s*isStaging\s*\?\s*"02db9ec8-a955-4a70-be80-13fda4d3a885"\s*:\s*"f113a341-19e1-4548-9661-8f06141d6199"/);
