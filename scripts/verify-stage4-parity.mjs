@@ -62,6 +62,8 @@ assert.doesNotMatch(astroConfig, /session:\s*false/, "Astro sessions must remain
 const cloudflareConfig = await read("cloudflare.config.ts");
 assert.match(cloudflareConfig, /defineConfig\(/);
 assert.match(cloudflareConfig, /accountId:\s*"281c94c282b3dbbc3feaaf8705972800"/);
+assert.match(cloudflareConfig, /workersDev:\s*true/);
+assert.match(cloudflareConfig, /previewUrls:\s*true/);
 assert.match(cloudflareConfig, /name:\s*isPreview\s*\?\s*"optikalbahari-emdash-staging"\s*:\s*"optikalbahari-emdash"/);
 assert.match(cloudflareConfig, /name:\s*isPreview\s*\?\s*"optikalbahari-emdashcms-staging"\s*:\s*"optikalbahari-emdashcms"/);
 assert.match(cloudflareConfig, /name:\s*isPreview\s*\?\s*"optikalbahari-emdashcms-media-staging"\s*:\s*"optikalbahari-emdashcms-media"/);
