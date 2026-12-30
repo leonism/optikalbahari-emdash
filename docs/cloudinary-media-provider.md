@@ -41,3 +41,9 @@ EmDash's public MediaProvider contract currently exposes listing, search, upload
 ## Cloudflare Preview isolation
 
 Cloudflare Worker Previews use the dedicated `optikalbahari-emdash-staging` Worker with separate D1, R2, and KV resources. The production Worker and its bindings remain unchanged. Do not change the non-preview branch of `cloudflare.config.ts` as part of staging setup.
+
+## Cloudflare Preview credentials
+
+Set `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` as secret environment variables in the Cloudflare Worker Builds preview configuration for this repository. The staging deploy script forwards them to the Worker as runtime secrets without writing them into the repository. The provider remains registered but reports a clear configuration error until both values are present.
+
+Preview D1 migrations run automatically against the isolated staging D1. The production Worker continues to use manual migrations and its existing database bindings.
