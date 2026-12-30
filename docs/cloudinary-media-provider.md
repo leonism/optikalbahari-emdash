@@ -17,17 +17,21 @@ Cloudinary Admin API credentials are read at request time. Do not put API secret
 
 ## Environment variables
 
-The Cloudinary cloud name is currently configured in `astro.config.mjs` as `divkqrf7k`. The API credentials are required at runtime:
+The Cloudinary cloud name is configured as `divkqrf7k` in `astro.config.mjs`. The Worker also accepts the cloud name through `CLOUDINARY_CLOUD_NAME` when configured through the provider's environment-variable option.
+
+The following credentials must be configured as encrypted runtime secrets on the Cloudflare Worker before authenticated Cloudinary operations can work:
 
 - `CLOUDINARY_API_KEY`
 - `CLOUDINARY_API_SECRET`
 
-For local development, provide them in the local environment. For GitHub Actions staging deployments, add them as repository Actions secrets with those exact names. The workflow forwards them to the Worker as encrypted runtime secrets. Do not paste them into source files or chat.
+Do not commit these values or paste them into chat.
 
 Optional settings:
 
 - `CLOUDINARY_MEDIA_DEFAULT_FOLDER`
 - `CLOUDINARY_MEDIA_DEFAULT_TAGS` (comma-separated)
+
+For local development, provide the credentials through the local environment.
 
 ## Configuration
 
@@ -39,19 +43,21 @@ Cloudinary videos use Cloudinary's video delivery endpoint and a generated poste
 
 EmDash's public MediaProvider contract currently exposes listing, search, upload, delete, retrieval, and embed generation. It does not expose a provider-level metadata-update method or a folder-tree navigation callback. Tags and metadata are therefore preserved and searchable where supported, while in-place metadata editing and a dedicated folder tree require a separate admin UI extension and are not claimed as implemented by this provider.
 
-## Cloudflare Preview isolation
+## Cloudflare resource target
 
-Cloudflare Worker Previews use the dedicated `optikalbahari-emdash-staging` Worker with separate D1, R2, and KV resources. The production Worker and its bindings remain unchanged. Do not change the non-preview branch of `cloudflare.config.ts` as part of staging setup.
+The application configuration targets only the existing resources explicitly designated for this project:
 
-## Staging deployment and migration safety
+- Worker: `optikalbahari-emdashcms`
+- D1: `optikalbahari-emdashcms`
+- R2: `optikalbahari-emdashcms-media`
+- KV: `optikalbahari-emdash-session`
 
-The GitHub Actions workflow `.github/workflows/cloudinary-staging-preview.yml` owns staging deployments:
+The resource bindings and IDs are defined in `cloudflare.config.ts`. No staging Worker or staging D1/R2/KV resources are part of this deployment plan.
 
-- Pull requests targeting `dev` deploy an isolated PR preview.
-- Pushes to `dev` deploy the stable staging Worker.
-- The workflow uses the existing `CLOUDFLARE_API_TOKEN` repository secret. No new Cloudflare token or Cloudflare Worker Builds configuration is required.
-- Cloudinary API credentials are forwarded from GitHub repository secrets to Worker runtime secrets. Until both are configured, the provider remains registered but returns a clear configuration error when Cloudinary assets are requested.
+## Build and deployment boundaries
 
-The staging deployment script builds the staging artifact, checks the EmDash migration target, safely takes over a stale migration lock only when its ID still matches, applies pending migrations, deploys the prebuilt Worker, and runs a final migration check. The staging Worker uses runtime migration mode `check`; migrations are applied by the deployment job, not on visitor requests.
-
-The stable staging Worker uses the isolated staging D1, R2, and KV resources. Its URL is `https://optikalbahari-emdash-staging.gerryleonugroho.workers.dev`. PR previews use a separate workers.dev preview URL. The `workersDev`, `previewUrls`, and observability settings are enabled only for staging/preview modes. The production Worker configuration, bindings, and deployment workflow remain untouched.
+- Pull requests target `dev` and use GitHub Actions for code validation.
+- Cloudflare Workers Builds remains connected to `main` for production builds.
+- Cloudflare Worker Previews are disabled. PRs must not deploy to the production Worker or use its data resources.
+- EmDash migrations remain manual. Do not run migrations from pull-request validation or automatically during deployment.
+- A production deployment or production database migration requires separate explicit authorization and a reviewed release plan.
