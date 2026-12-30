@@ -15,7 +15,7 @@ npx cf build --mode staging
 
 status_output="$(npx emdash migrate --status --json --cloudflare-config cloudflare.config.ts --cloudflare-mode staging)"
 printf '%s\n' "$status_output"
-status_json="$(printf '%s\n' "$status_output" | grep -E '^\\{' | tail -n 1)"
+status_json="$(printf '%s\n' "$status_output" | grep -F '{' | tail -n 1)"
 if [[ -z "$status_json" ]]; then
   echo "Could not read the EmDash staging migration status JSON." >&2
   exit 1
