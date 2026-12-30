@@ -224,9 +224,11 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
     const params = new URLSearchParams({
       expression: buildExpression(resourceType, options.query),
       max_results: String(options.limit),
-      sort_by: JSON.stringify([{ created_at: "desc" }]),
+      
     });
     if (options.cursor) params.set("next_cursor", options.cursor);
+    params.append("sort_by[]", "created_at");
+    params.append("sort_by[]", "desc");
     params.append("with_field[]", "tags");
     params.append("with_field[]", "context");
     params.append("with_field[]", "metadata");
@@ -283,6 +285,9 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
     },
 
     async upload(input) {
+      if (!input.file.type.startsWith("image/") && !input.file.type.startsWith("video/")) {
+        throw new Error("Cloudinary media provider accepts image and video files only");
+      }
       const timestamp = Math.floor(Date.now() / 1000);
       const signed: Record<string, string> = {
         timestamp: String(timestamp),
