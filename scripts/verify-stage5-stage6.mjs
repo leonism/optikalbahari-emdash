@@ -112,7 +112,7 @@ assert.match(reviewImporter, /admin\/bylines/, "Byline resolution must use the E
 assert.match(reviewImporter, /expected: \{ bylines: currentBylines \}/, "Byline writes must use optimistic concurrency");
 
 assert.equal(reviewSchema.slug, "reviews");
-assert.equal(reviewSchema.hidden, true);
+assert.equal(reviewSchema.hidden, false);
 assert.equal(reviewSchema.routable, false);
 assert.ok(reviewSchema.fields.some((field) => field.slug === "excluded_from_display" && field.type === "boolean"));
 assert.ok(reviewSchema.fields.some((field) => field.slug === "review_photos" && field.type === "json"));
