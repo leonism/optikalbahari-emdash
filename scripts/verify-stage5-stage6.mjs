@@ -98,7 +98,7 @@ assert.match(importer, /const reviewImages=/, "Review photo URLs must be collect
 assert.match(importer, /const allImages=\[\.\.\.images,\.\.\.reviewImages\]/, "Review photos must be included in the media availability check");
 assert.match(importer, /kind:"reviewer_avatar"/, "Reviewer avatars must be included in the media availability check");
 assert.match(importer, /omittedReviewPhotoCount/, "Approved review-photo omissions must be explicitly counted and reported");
-assert.match(importer, /omitted_approved_http_403/, "Only approved Google review-photo HTTP 403 responses may be omitted");
+assert.match(importer, /omitted_approved_review_photo/, "Only approved Google review-photo URLs may be omitted");
 assert.match(importer, /review\.photos=review\.photos\.filter/, "Omitted review photos must be removed while retaining review records");
 assert.match(importer, /originalLanguage/, "Review manifest must preserve source language metadata");
 
