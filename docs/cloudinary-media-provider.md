@@ -47,3 +47,5 @@ Cloudflare Worker Previews use the dedicated `optikalbahari-emdash-staging` Work
 Set `CLOUDINARY_API_KEY` and `CLOUDINARY_API_SECRET` as secret environment variables in the Cloudflare Worker Builds preview configuration for this repository. The staging deploy script forwards them to the Worker as runtime secrets without writing them into the repository. The provider remains registered but reports a clear configuration error until both values are present.
 
 Preview D1 migrations run automatically against the isolated staging D1. The production Worker continues to use manual migrations and its existing database bindings.
+
+Staging previews publish a workers.dev Preview URL. The `workersDev` and `previewUrls` settings are enabled only when `isPreview` is true; the production Worker settings are left unchanged.
