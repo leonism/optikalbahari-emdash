@@ -1,6 +1,7 @@
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
 export default defineConfig(({ isPreview }) => ({
+  accountId: "281c94c282b3dbbc3feaaf8705972800",
   worker: {
     name: isPreview ? "optikalbahari-emdash-staging" : "optikalbahari-emdash",
     compatibilityDate: "2026-02-24",
