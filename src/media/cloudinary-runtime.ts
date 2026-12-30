@@ -98,7 +98,7 @@ function buildExpression(resourceType: ResourceType, query?: string): string {
     }
     if (freeText.length) {
       const text = escapeExpression(freeText.join(" "));
-      filters.push(`(public_id:*\${text}* OR filename:*\${text}*)`);
+      filters.push(`(public_id:${text}* OR filename:${text}*)`);
     }
     parts.push(...filters);
   }
