@@ -5,7 +5,7 @@ on:
     branches: [dev]
     types: [opened, synchronize, reopened]
   push:
-    branches: [dev, feat/cloudinary-media-provider]
+    branches: [dev]
   workflow_dispatch:
 
 permissions:
