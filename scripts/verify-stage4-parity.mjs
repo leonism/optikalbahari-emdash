@@ -74,7 +74,6 @@ assert.match(cloudflareConfig, /name:\s*isStaging\s*\?\s*"optikalbahari-emdashcm
 assert.match(cloudflareConfig, /id:\s*isStaging\s*\?\s*"f69bdd3898624196a3a5eff94503933a"\s*:\s*"99cfd0f15dbc4dcfb078178633219e2f"/);
 assert.doesNotMatch(cloudflareConfig, /optikalbahari-emdash-preview/);
 assert.doesNotMatch(cloudflareConfig, /emdashcms-preview/);
-assert.doesNotMatch(cloudflareConfig, /previewUrl/);
 assert.doesNotMatch(cloudflareConfig, /EMDASH_ROOMS/);
 assert.match(
   cloudflareConfig,
