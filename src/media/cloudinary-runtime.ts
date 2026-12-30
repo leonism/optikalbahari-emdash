@@ -142,7 +142,7 @@ function transformedUrl(
   const height = options.height;
   const transforms = [
     (options.format ?? format) === "auto" ? "f_auto" : `f_${options.format ?? format}`,
-    `q_${typeof options.quality === "number" ? options.quality : quality ?? "auto"}`,
+    `q_${options.quality ?? quality ?? "auto"}`,
     "c_limit",
     `w_${Math.max(1, Math.min(4000, Math.round(width)))}`,
   ];
@@ -232,8 +232,7 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
       
     });
     if (options.cursor) params.set("next_cursor", options.cursor);
-    params.append("sort_by[]", "created_at");
-    params.append("sort_by[]", "desc");
+    params.set("sort_by[0][created_at]", "desc");
     params.append("with_field[]", "tags");
     params.append("with_field[]", "context");
     params.append("with_field[]", "metadata");
@@ -242,7 +241,7 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
 
   async function findByAssetId(id: string): Promise<CloudinaryResource | null> {
     const parsed = parseAssetId(id);
-    const result = await search(parsed.resourceType, { limit: 1, query: `asset_id:${parsed.assetId}` });
+    const result = await search(parsed.resourceType, { limit: 1, query: `asset_id=${parsed.assetId}` });
     return result.resources?.find((item) => item.asset_id === parsed.assetId) ?? null;
   }
 
@@ -324,14 +323,14 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
       const resource = await findByAssetId(id);
       if (!resource) return;
       const timestamp = String(Math.floor(Date.now() / 1000));
-      const signed = { public_id: resource.public_id, timestamp };
+      const signed = { public_id: resource.public_id, timestamp, invalidate: "true" };
       const signature = await signParameters(signed, apiSecret);
       const form = new FormData();
       form.append("public_id", resource.public_id);
       form.append("timestamp", timestamp);
       form.append("api_key", apiKey);
       form.append("signature", signature);
-      form.append("invalidate", "true");
+
       const response = await fetch(`${apiBase}/${resource.resource_type}/destroy`, {
         method: "POST",
         body: form,
@@ -355,7 +354,8 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
       const quality = typeof options?.quality === "number"
         ? `q_${Math.max(1, Math.min(100, Math.round(options.quality)))}`
         : `q_${config.deliveryQuality ?? "auto"}`;
-      const outputFormat = config.deliveryFormat === "auto" ? "f_auto" : `f_${config.deliveryFormat ?? "auto"}`;
+      const selectedFormat = options?.format ?? config.deliveryFormat ?? "auto";
+      const outputFormat = selectedFormat === "auto" ? "f_auto" : `f_${selectedFormat === "jpeg" ? "jpg" : selectedFormat}`;
       const transforms = [outputFormat, quality, "c_limit", `w_${Math.max(1, Math.min(4000, Math.round(width)))}`];
       if (height) transforms.push(`h_${Math.max(1, Math.min(4000, Math.round(height)))}`);
       const src = original.replace("/upload/", `/upload/${transforms.join(",")}/`);
@@ -391,7 +391,8 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
     getThumbnailUrl(id: string, mimeType?: string) {
       const parsed = parseAssetId(id);
       const resourceType = mimeType?.startsWith("video/") || parsed.resourceType === "video" ? "video" : "image";
-      const base = `https://res.cloudinary.com/${cloudName}/${resourceType}/upload/${parsed.publicId}`;
+      const encodedPublicId = parsed.publicId.split("/").map(encodeURIComponent).join("/");
+      const base = `https://res.cloudinary.com/${cloudName}/${resourceType}/upload/${encodedPublicId}`;
       return resourceType === "video"
         ? base.replace("/video/upload/", "/video/upload/so_0,f_jpg,w_480/") + ".jpg"
         : base.replace("/image/upload/", "/image/upload/f_auto,q_auto,c_limit,w_480/");
