@@ -60,11 +60,13 @@ const astroConfig = await read("astro.config.mjs");
 assert.doesNotMatch(astroConfig, /session:\s*false/, "Astro sessions must remain enabled for EmDash admin sign-in and PAT creation");
 
 const cloudflareConfig = await read("cloudflare.config.ts");
-assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*\}\)/);
-assert.doesNotMatch(cloudflareConfig, /mode === "preview"/);
-assert.match(cloudflareConfig, /optikalbahari-emdash/);
-assert.match(cloudflareConfig, /optikalbahari-emdashcms/);
-assert.match(cloudflareConfig, /optikalbahari-emdashcms-media/);
+assert.match(cloudflareConfig, /defineConfig\(/);
+assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdash"/);
+assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdashcms"/);
+assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdashcms-media"/);
+assert.doesNotMatch(cloudflareConfig, /optikalbahari-emdash-preview/);
+assert.doesNotMatch(cloudflareConfig, /emdashcms-preview/);
+assert.doesNotMatch(cloudflareConfig, /previewUrl/);
 assert.doesNotMatch(cloudflareConfig, /EMDASH_ROOMS/);
 assert.match(
   cloudflareConfig,
@@ -112,7 +114,6 @@ const requiredFiles = [
   "public/.well-known/api-catalog",
   "public/.well-known/http-message-signatures-directory",
   "public/.well-known/mcp/server-card.json",
-  "public/.well-known/oauth-protected-resource",
 ];
 
 for (const file of requiredFiles) await mustExist(file);
