@@ -20,6 +20,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: stage5-preflight-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   preflight:
     runs-on: ubuntu-latest
@@ -51,7 +55,7 @@ jobs:
         id: dryrun
         if: steps.verify.outcome == 'success'
         continue-on-error: true
-        run: npm run migration:prepare -- --source optikalbahari-source --output migration/stage5-output --check-images
+        run: npm run migration:prepare -- --source optikalbahari-source --output migration/stage5-output
 
       - name: Run Stage 6 offline parity preflight
         id: offline

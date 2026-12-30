@@ -5,8 +5,8 @@ import path from "node:path";
 import process from "node:process";
 
 const EXPECTED_ACCOUNT_ID = "281c94c282b3dbbc3feaaf8705972800";
-const EXPECTED_SHARED_D1_ID = "f113a341-19e1-4548-9661-8f06141d6199";
-const TARGET_ARGS = ["--d1", EXPECTED_SHARED_D1_ID];
+const EXPECTED_STAGING_D1_ID = "02db9ec8-a955-4a70-be80-13fda4d3a885";
+const TARGET_ARGS = ["--d1", EXPECTED_STAGING_D1_ID];
 const outputDir = path.resolve("migration/stage5-output");
 
 if (process.env.CLOUDFLARE_ACCOUNT_ID !== EXPECTED_ACCOUNT_ID) {
@@ -57,10 +57,10 @@ function status() {
   if (
     target.kind !== "d1" ||
     target.accountId !== EXPECTED_ACCOUNT_ID ||
-    target.resourceId !== EXPECTED_SHARED_D1_ID
+    target.resourceId !== EXPECTED_STAGING_D1_ID
   ) {
     throw new Error(
-      "Refusing migration: resolved target does not match shared D1. " +
+      "Refusing migration: resolved target does not match staging D1. " +
         JSON.stringify({ kind: target.kind, accountId: target.accountId, resourceId: target.resourceId, label: target.label }),
     );
   }
