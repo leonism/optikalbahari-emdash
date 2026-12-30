@@ -11,7 +11,7 @@ OptikalBahari registers Cloudinary as an additional source in EmDash's built-in 
 - Upload images and videos directly to Cloudinary using a signed server-side request.
 - Preserve Cloudinary asset ID, public ID, resource type, delivery URL, dimensions, format, folder, tags, context, metadata, and video duration in the selected media value.
 - Generate Cloudinary delivery URLs with format, quality, and dimension transformations.
-- Keep deletion disabled by default. Enable it explicitly with `CLOUDINARY_MEDIA_ALLOW_DELETE=true` only after editorial approval.
+- Keep deletion disabled by default. Enable it only by explicitly setting `allowDelete: true` in the `cloudinaryMedia()` configuration after editorial approval.
 
 Cloudinary Admin API credentials are read at request time. Do not put API secrets in Astro configuration, client code, or source control.
 
