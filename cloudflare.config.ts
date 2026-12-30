@@ -18,8 +18,10 @@ const resources = {
   },
 };
 
-export default defineConfig(({ isPreview }) => {
-  const isPreviewMode = Boolean(isPreview);
+export default defineConfig(({ isPreview, mode }) => {
+  // CF Workers Builds run `cf deploy --prebuilt --mode preview` for both
+  // production and preview builds; match worker name to that mode.
+  const isPreviewMode = Boolean(isPreview) || mode === "preview";
   const environment = isPreviewMode ? "preview" : "production";
   const selectedResources = resources[environment];
   const previewUrl =

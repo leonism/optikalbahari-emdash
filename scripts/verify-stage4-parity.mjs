@@ -60,8 +60,8 @@ const astroConfig = await read("astro.config.mjs");
 assert.doesNotMatch(astroConfig, /session:\s*false/, "Astro sessions must remain enabled for EmDash admin sign-in and PAT creation");
 
 const cloudflareConfig = await read("cloudflare.config.ts");
-assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*\}\)/);
-assert.doesNotMatch(cloudflareConfig, /mode === "preview"/);
+assert.match(cloudflareConfig, /defineConfig\(\(\{\s*isPreview\s*,\s*mode\s*\}\)/);
+assert.match(cloudflareConfig, /mode === "preview"/);
 assert.match(cloudflareConfig, /optikalbahari-emdash/);
 assert.match(cloudflareConfig, /optikalbahari-emdashcms/);
 assert.match(cloudflareConfig, /optikalbahari-emdashcms-media/);
