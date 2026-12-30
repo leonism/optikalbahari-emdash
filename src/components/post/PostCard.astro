@@ -29,7 +29,7 @@ const img =
 
 const isTag = variant === "tag";
 const hasRole = variant === "category" || variant === "tag";
-const hasFooter = variant !== "tag";
+const hasFooter = variant !== "tag" && variant !== "tips";
 const showImage = variant === "posts" ? Boolean(img) : Boolean(data.featured_image?.src);
 const cardClass = isTag
 	? "card shadow p-0 rounded hover-zoomin loading-skeleton h-100"
@@ -70,9 +70,11 @@ const buttonClass =
 		<div class="card-body">
 			<h3 class="card-title">{data.title}</h3>
 			{data.excerpt && <p class="card-text">{data.excerpt}</p>}
-			<a class={buttonClass} href={href} title={hasRole ? data.title : undefined}>
-				Lebih Lanjut
-			</a>
+			{variant !== "tips" && (
+				<a class={buttonClass} href={href} title={hasRole ? data.title : undefined}>
+					Lebih Lanjut
+				</a>
+			)}
 		</div>
 		{hasFooter && (
 			<div class="card-footer">
