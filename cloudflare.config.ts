@@ -32,15 +32,11 @@ export default defineConfig(({ isPreview }) => {
       compatibilityDate: "2026-02-24",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint: "./src/worker.ts",
-      ...(isPreviewMode
-        ? {}
-        : {
-            triggers: [
-              triggers.scheduled({
-                schedule: "* * * * *",
-              }),
-            ],
-          }),
+      triggers: [
+        triggers.scheduled({
+          schedule: "* * * * *",
+        }),
+      ],
       env: {
         DB: bindings.d1({
           name: selectedResources.database,
@@ -50,6 +46,11 @@ export default defineConfig(({ isPreview }) => {
         }),
         SESSION: bindings.kv({
           id: selectedResources.sessionNamespace,
+        }),
+        AI: bindings.ai(),
+        SEARCH_RATE_LIMIT: bindings.rateLimit({
+          namespace: "search-semantic",
+          simple: { limit: 30, period: 60 },
         }),
         ...(isPreviewMode
           ? {
