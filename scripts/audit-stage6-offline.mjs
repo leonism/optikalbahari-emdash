@@ -31,7 +31,8 @@ const duplicateSlugs=contentMap.filter((x,i,a)=>a.findIndex(y=>y.collection===x.
 const approvedReviewPhotoOmissions=images.filter(x=>x.status==="omitted_approved_http_403");
 const invalidApprovedOmissions=approvedReviewPhotoOmissions.filter(x=>x.kind!=="review_photo"||!/^https:\/\/lh3\.googleusercontent\.com\/grass-cs\//i.test(x.url));
 const rateLimitedImages=images.filter(x=>x.status==="http_429");
-const brokenImages=images.filter(x=>x.status!=="ok"&&x.status!=="omitted_approved_http_403"&&x.status!=="http_429");
+const unverifiedImages=images.filter(x=>x.status==="pending_http_check");
+const brokenImages=images.filter(x=>x.status!=="ok"&&x.status!=="omitted_approved_http_403"&&x.status!=="http_429"&&x.status!=="pending_http_check");
 const legacyCanonicalSampleDifferences=seo.filter(x=>x.old_canonical&&x.new_canonical&&new URL(x.old_canonical).pathname!==new URL(x.new_canonical).pathname).map(x=>({url:x.url,old:x.old_canonical,new:x.new_canonical}));
 const gscInspectionRows=parseCsv(gscInspectionText).filter(x=>x.url&&!x.url.startsWith("#"));
 const gscCanonicalMismatches=gscInspectionRows.filter(x=>x.user_canonical&&x.google_canonical&&(x.user_canonical!==x.url||x.google_canonical!==x.url));
@@ -42,7 +43,7 @@ const checks={
   sourceReadClean:report.failed===0,
   conversionsClean:report.blocked===0,
   imageUrlsClean:report.brokenImages===0&&brokenImages.length===0&&approvedReviewPhotoOmissions.length===50&&invalidApprovedOmissions.length===0,
-  imageUrlsFullyVerified:rateLimitedImages.length===0,
+  imageUrlsFullyVerified:rateLimitedImages.length===0&&unverifiedImages.length===0,
   reviewsReconciled:report.reviews===515&&report.reviewsExcludedFromDisplay===2,
   taxonomyPlanComplete:(taxonomy.category||[]).length===4&&(taxonomy.tag||[]).length===10,
   urlMapCoverage:urls.length===109,
@@ -58,7 +59,7 @@ if(databaseMigration){
 const result={
  generatedAt:new Date().toISOString(),mode:"offline-preflight",sourceContent:report.prepared,
  posts:report.posts,pages:report.pages,reviews:report.reviews,reviewsExcluded:report.reviewsExcludedFromDisplay,
- uniqueImageUrls:[...new Set(images.map(x=>x.url))].length,imagesChecked:images.length,brokenImages:brokenImages.length,rateLimitedImages:rateLimitedImages.length,approvedReviewPhotoOmissions:approvedReviewPhotoOmissions.length,invalidApprovedOmissions:invalidApprovedOmissions.length,
+ uniqueImageUrls:[...new Set(images.map(x=>x.url))].length,imagesChecked:images.length,brokenImages:brokenImages.length,rateLimitedImages:rateLimitedImages.length,unverifiedImages:unverifiedImages.length,approvedReviewPhotoOmissions:approvedReviewPhotoOmissions.length,invalidApprovedOmissions:invalidApprovedOmissions.length,
  urlMappings:urls.length,seoRows:seo.length,categories:(taxonomy.category||[]).length,tags:(taxonomy.tag||[]).length,
  canonicalPathChanges:canonicalChanges,legacyCanonicalSampleDifferences,gscCanonicalInspection:{inspected:gscInspectionRows.length,indexed:gscInspectionRows.filter(x=>x.coverage_state==="Submitted and indexed").length,crawledNotIndexed:gscInspectionRows.filter(x=>x.coverage_state==="Crawled - currently not indexed").length,unknown:gscInspectionRows.filter(x=>x.coverage_state==="URL is unknown to Google").length,mismatches:gscCanonicalMismatches.length,canonicalUnknowns:gscCanonicalUnknowns.map(x=>x.url)},duplicateSlugs,checks,
  databaseMigrations:databaseMigration?{checkPassed:databaseMigration.checkPassed,target:databaseMigration.target?.resourceId,finalPending:databaseMigration.finalPending,finalLock:databaseMigration.finalLock}:"pending: EmDash D1 migration report not generated yet",
