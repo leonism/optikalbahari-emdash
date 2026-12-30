@@ -5,7 +5,7 @@ import path from "node:path";
 import process from "node:process";
 
 const EXPECTED_ACCOUNT_ID = "281c94c282b3dbbc3feaaf8705972800";
-const EXPECTED_STAGING_D1_ID = "02db3b49-3e55-4e2e-b2c2-9e2d9a6c2e9f";
+const EXPECTED_STAGING_D1_ID = "02db9ec8-a955-4a70-be80-13fda4d3a885";
 const TARGET_ARGS = ["--d1", EXPECTED_STAGING_D1_ID];
 const outputDir = path.resolve("migration/stage5-output");
 
