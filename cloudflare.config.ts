@@ -19,8 +19,7 @@ const resources = {
 };
 
 export default defineConfig(({ isPreview, mode }) => {
-  // CF Workers Builds run `cf deploy --prebuilt --mode preview` for both
-  // production and preview builds; match worker name to that mode.
+  // Workers Builds for this service expects the service worker name.
   const isPreviewMode = Boolean(isPreview) || mode === "preview";
   const environment = isPreviewMode ? "preview" : "production";
   const selectedResources = resources[environment];
@@ -29,7 +28,7 @@ export default defineConfig(({ isPreview, mode }) => {
 
   return {
     worker: {
-      name: workerNames[environment],
+      name: workerNames.production,
       compatibilityDate: "2026-02-24",
       compatibilityFlags: ["nodejs_compat"],
       entrypoint: "./src/worker.ts",
