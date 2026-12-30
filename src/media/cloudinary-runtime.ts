@@ -59,20 +59,6 @@ function safeCloudName(value: string): string {
   return value;
 }
 
-function encodeCursor(state: CursorState): string {
-  return btoa(JSON.stringify(state)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
-}
-
-function decodeCursor(value?: string): CursorState {
-  if (!value) return {};
-  try {
-    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(atob(normalized)) as CursorState;
-  } catch {
-    throw new Error("Cloudinary media provider: invalid pagination cursor");
-  }
-}
-
 function escapeExpression(value: string): string {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
@@ -238,7 +224,6 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
       sort_by: JSON.stringify([{ created_at: "desc" }]),
     });
     if (options.cursor) params.set("next_cursor", options.cursor);
-    params.set("sort_by[0][created_at]", "desc");
     params.append("with_field[]", "tags");
     params.append("with_field[]", "context");
     params.append("with_field[]", "metadata");
