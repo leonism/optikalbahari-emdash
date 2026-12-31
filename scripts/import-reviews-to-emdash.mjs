@@ -13,6 +13,7 @@ const option = (name, fallback) => {
 };
 const apply = flag("--apply");
 const confirm = flag("--confirm-staging");
+const reconcileMissing = flag("--reconcile-missing");
 const outputDir = path.resolve(option("--output", "migration/stage5-output"));
 const targetInput = option("--url", process.env.EMDASH_URL || process.env.PREVIEW_URL || "");
 const inputPath = path.join(outputDir, "reviews-import.json");
@@ -263,35 +264,46 @@ async function getReview(baseUrl, id) {
 
 async function writeReview(baseUrl, record, existing, counts) {
   let item;
+  let isNew = false;
   if (existing?.id) {
-    const current = await getReview(baseUrl, existing.id);
-    const revision =
-      current?._rev ??
-      current?.rev ??
-      current?.revision ??
-      current?.revisionId ??
-      current?.revision_id ??
-      current?.draftRevisionId ??
-      current?.liveRevisionId;
-    if (revision === undefined || revision === null || revision === "") {
-      const keys = current && typeof current === "object" ? Object.keys(current).slice(0, 20).join(",") : typeof current;
-      throw new Error("Existing review has no revision token: " + record.legacyPath + " (keys: " + keys + ")");
-    }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const current = await getReview(baseUrl, existing.id);
+      const revision =
+        current?._rev ??
+        current?.rev ??
+        current?.revision ??
+        current?.revisionId ??
+        current?.revision_id ??
+        current?.draftRevisionId ??
+        current?.liveRevisionId;
+      if (revision === undefined || revision === null || revision === "") {
+        const keys = current && typeof current === "object" ? Object.keys(current).slice(0, 20).join(",") : typeof current;
+        throw new Error("Existing review has no revision token: " + record.legacyPath + " (keys: " + keys + ")");
+      }
 
-    if (!sameJson(current.data || {}, record.data) || current.slug !== record.slug) {
-      const body = { data: record.data, slug: record.slug, _rev: String(revision) };
-      if (typeof current.version === "number") body.version = current.version;
-      const updated = await api(
-        baseUrl,
-        "PUT",
-        "/_emdash/api/content/reviews/" + encodeURIComponent(existing.id),
-        body,
-      );
-      item = unwrap(updated);
-      counts.updated++;
-    } else {
-      item = current;
-      counts.skipped++;
+      if (!sameJson(current.data || {}, record.data) || current.slug !== record.slug) {
+        const body = { data: record.data, slug: record.slug, _rev: String(revision) };
+        if (typeof current.version === "number") body.version = current.version;
+        try {
+          const updated = await api(
+            baseUrl,
+            "PUT",
+            "/_emdash/api/content/reviews/" + encodeURIComponent(existing.id),
+            body,
+          );
+          item = unwrap(updated);
+          counts.updated++;
+          break;
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : String(err);
+          if (attempt === 0 && /revision|conflict|409|stale/i.test(msg)) continue;
+          throw err;
+        }
+      } else {
+        item = current;
+        counts.skipped++;
+        break;
+      }
     }
   } else {
     const created = await api(baseUrl, "POST", "/_emdash/api/content/reviews", {
@@ -301,6 +313,7 @@ async function writeReview(baseUrl, record, existing, counts) {
     });
     item = unwrap(created);
     counts.created++;
+    isNew = true;
   }
 
   const id = item?.id || existing?.id;
@@ -314,12 +327,16 @@ async function writeReview(baseUrl, record, existing, counts) {
       counts.unpublished++;
     }
     counts.excluded++;
-  } else if (status !== "published") {
+  } else if (isNew) {
+    await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/publish", {});
+    counts.published++;
+  } else if (status === "published" || status === "published-with-changes") {
     await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/publish", {});
     counts.published++;
   }
+  // Existing unpublished/draft reviews stay unpublished (admin curation wins).
 
-  return { id, slug: record.slug, legacyPath: record.legacyPath, excludedFromDisplay: record.excludedFromDisplay };
+  return { id, slug: record.slug, legacyPath: record.legacyPath, excludedFromDisplay: record.excludedFromDisplay, statusBefore: status, isNew };
 }
 
 async function listAllCollection(baseUrl, collection) {
@@ -479,9 +496,23 @@ async function main() {
     verified.map((item) => String(item.data?.source_review_id || "")).filter(Boolean),
   );
   const missing = [...sourceIds].filter((id) => !importedIds.has(id));
-  if (verified.length !== records.length || missing.length) {
+  const extraInEmdash = verified
+    .map((item) => String(item.data?.source_review_id || ""))
+    .filter((id) => id && !sourceIds.has(id));
+  let reconciledUnpublished = 0;
+  if (reconcileMissing && extraInEmdash.length) {
+    for (const item of verified) {
+      const sourceId = String(item.data?.source_review_id || "");
+      if (!sourceId || sourceIds.has(sourceId)) continue;
+      if (String(item.status || "") === "published" || String(item.status || "") === "published-with-changes") {
+        await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(item.id) + "/unpublish", {});
+        reconciledUnpublished++;
+      }
+    }
+  }
+  if (missing.length) {
     throw new Error(
-      "Review import verification failed: expected " + records.length + " records, found " + verified.length + ", missing IDs " + missing.length,
+      "Review import verification failed: expected source IDs present " + sourceIds.size + ", missing IDs " + missing.length + " (sample: " + missing.slice(0, 10).join(", ") + ")",
     );
   }
 
@@ -505,6 +536,9 @@ async function main() {
     excluded: counts.excluded,
     imported: verified.length,
     missingIds: missing.length,
+    extraInEmdash: extraInEmdash.length,
+    extraIdsSample: extraInEmdash.slice(0, 20),
+    reconciledUnpublished,
     bylines: bylineResult,
     contentMapFile: "reviews-content-map.json",
     failed: 0,

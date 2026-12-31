@@ -242,7 +242,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     // EmDash applies a restrictive default CSP to admin pages. The dedicated
     // Cloudinary workspace needs its vendor scripts, frames, assets and API
     // connections, so apply the existing allowlist only to this one admin route.
-    if (url.pathname === "/_emdash/admin/media") {
+    const isCloudinaryWorkspace =
+      url.pathname === "/_emdash/admin/media" ||
+      url.pathname.startsWith(
+        "/_emdash/admin/plugins/cloudinary-media-tools/",
+      );
+    if (isCloudinaryWorkspace) {
       headers.set("Content-Security-Policy", contentSecurityPolicy);
     } else if (!url.pathname.startsWith("/_emdash/")) {
       headers.set("Content-Security-Policy", contentSecurityPolicy);
