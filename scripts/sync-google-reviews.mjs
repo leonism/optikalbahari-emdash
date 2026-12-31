@@ -24,7 +24,6 @@ const DRY_RUN = flag("--dry-run");
 const MIRROR_IMAGES = !flag("--no-mirror-images");
 
 const OUT_IMPORT = path.join(ROOT, "migration/stage5-output/reviews-import.json");
-const OUT_PUBLIC = path.join(ROOT, "public/api/reviews.json");
 
 function assertSafeName(value, label) {
   if (!/^[a-z0-9][a-z0-9_-]*$/i.test(String(value || ""))) {
@@ -223,19 +222,15 @@ async function main() {
   console.log(`[reviews] mode=${MODE} actor=${ACTOR} mirrorImages=${MIRROR_IMAGES} dryRun=${DRY_RUN}`);
 
   const existingImport = await readJson(OUT_IMPORT, { source: "_data/reviews.json", sourceCount: 0, excludedFromDisplay: 0, records: [] });
-  const existingPublic = await readJson(OUT_PUBLIC, []);
 
   const excludedById = new Map();
   for (const r of (existingImport.records || [])) {
     if (r?.id) excludedById.set(String(r.id), Boolean(r.excludedFromDisplay));
   }
-  // Also respect public JSON absence? no - public may be filtered; excluded map is source of truth.
 
   // Existing image URLs (prefer already-mirrored/stable) by reviewId.
   const existingById = new Map();
   for (const r of (existingImport.records || [])) if (r?.id) existingById.set(String(r.id), r);
-  const existingPublicById = new Map();
-  for (const r of (Array.isArray(existingPublic) ? existingPublic : [])) if (r?.reviewId) existingPublicById.set(String(r.reviewId), r);
 
   const fetched = await fetchApifyReviews();
   console.log(`[reviews] fetched ${fetched.length} items from Apify`);
@@ -304,11 +299,8 @@ async function main() {
   }
 
   await mkdir(path.dirname(OUT_IMPORT), { recursive: true });
-  await mkdir(path.dirname(OUT_PUBLIC), { recursive: true });
   await writeFile(OUT_IMPORT, JSON.stringify(importOut, null, 2) + "\n");
-  await writeFile(OUT_PUBLIC, JSON.stringify(publicOut, null, 2) + "\n");
-  console.log(`[reviews] wrote ${OUT_IMPORT}`);
-  console.log(`[reviews] wrote ${OUT_PUBLIC} (${publicOut.length} published)`);
+  console.log(`[reviews] wrote ${OUT_IMPORT} (${publicOut.length} publishable, ${excludedCount} excluded)`);
 }
 
 main().catch((err) => {
