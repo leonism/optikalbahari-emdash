@@ -47,7 +47,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "form-action 'self' https://*.google.com https://*.google.co.id",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://maps.googleapis.com https://widgets.sociablekit.com https://static.cloudflareinsights.com https://cdn.jsdelivr.net https://analytics.ahrefs.com https://media-library.cloudinary.com https://studio-widget.cloudinary.com",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://*.googletagmanager.com https://www.google-analytics.com https://maps.googleapis.com https://widgets.sociablekit.com https://static.cloudflareinsights.com https://cdn.jsdelivr.net https://analytics.ahrefs.com https://media-library.cloudinary.com https://media-editor.cloudinary.com",
   "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://*.cloudinary.com",
   "img-src 'self' data: https://assets.optikalbahari.com https://res.cloudinary.com https://*.google-analytics.com https://*.analytics.google.com https://stats.g.doubleclick.net https://www.googletagmanager.com https://maps.gstatic.com https://maps.googleapis.com https://*.ggpht.com https://www.google.com https://www.google.co.id https://*.sociablekit.com https://*.googleusercontent.com",
   "font-src 'self' data: https://fonts.gstatic.com https://ka-f.fontawesome.com https://*.cloudinary.com",
