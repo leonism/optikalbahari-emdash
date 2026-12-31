@@ -1,5 +1,5 @@
 import * as React from "react";
-import { fetchContentList, publishContent, unpublishContent, publicApiFetch } from "@emdash-cms/admin";
+import { fetchContentList, publishContent, unpublishContent, apiFetch } from "@emdash-cms/admin";
 
 type ReviewItem = {
   id: string;
@@ -47,7 +47,7 @@ export function ReviewsAdminPage() {
     try {
       const [list, st] = await Promise.all([
         fetchContentList("reviews", { limit: 500, status: "all" }),
-        publicApiFetch("/_emdash/api/plugins/reviews-admin/status").then(async (r) => {
+        apiFetch("/_emdash/api/plugins/reviews-admin/status").then(async (r) => {
           const j = await r.json();
           if (!r.ok || j?.success === false) throw new Error(j?.error?.message || `Status ${r.status}`);
           return j.data;
@@ -83,7 +83,7 @@ export function ReviewsAdminPage() {
     setBusy(`sync:${mode}`);
     setError(null);
     try {
-      const r = await publicApiFetch("/_emdash/api/plugins/reviews-admin/dispatch", {
+      const r = await apiFetch("/_emdash/api/plugins/reviews-admin/dispatch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode, confirm: true }),
