@@ -23,11 +23,7 @@ for (let i=0;i<posts.length;i+=3) chunks.push(posts.slice(i,i+3));
 					<>
 						<section id={`posts-category-section-${ci+1}`}><div class="row">
 							{chunk.map((post:any, idx:number) => (
-								<PostCard
-									post={post}
-									variant="posts"
-									colClass={ci === 0 && idx === 0 ? "col-12 col-md-12 col-lg-4 mb-5" : undefined}
-								/>
+								<PostCard post={post} variant="posts" />
 							))}
 						</div></section>
 						{ci < promos.length && (() => { const Promo = promos[ci]; return <Promo />; })()}
