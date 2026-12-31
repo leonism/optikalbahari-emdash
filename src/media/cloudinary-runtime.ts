@@ -226,16 +226,18 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
     limit: number;
     query?: string;
   }): Promise<SearchResponse> {
-    const params = new URLSearchParams({
+    const body = {
       expression: buildExpression(resourceType, options.query),
-      max_results: String(options.limit),
-      sort_by: JSON.stringify([{ created_at: "desc" }]),
+      max_results: options.limit,
+      sort_by: [{ created_at: "desc" }],
+      with_field: ["tags", "context", "metadata"],
+      ...(options.cursor ? { next_cursor: options.cursor } : {}),
+    };
+    return adminRequest<SearchResponse>("/resources/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
     });
-    if (options.cursor) params.set("next_cursor", options.cursor);
-    params.append("with_field[]", "tags");
-    params.append("with_field[]", "context");
-    params.append("with_field[]", "metadata");
-    return adminRequest<SearchResponse>(`/resources/search?${params.toString()}`);
   }
 
   async function findByAssetId(id: string): Promise<CloudinaryResource | null> {
