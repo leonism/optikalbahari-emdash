@@ -282,6 +282,35 @@ async function getReview(baseUrl, id) {
   }
 }
 
+async function resolveSlugConflict(baseUrl, err, currentId) {
+  const msg = err instanceof Error ? err.message : String(err);
+  const m = msg.match(/id:\s*([A-Z0-9]+)\)?/);
+  const otherId = m?.[1];
+  if (!otherId || otherId === currentId) throw err;
+  const other = await getReview(baseUrl, otherId);
+  if (!other?.id) throw err;
+  const revision = other._rev ?? other.rev ?? other.revision ?? other.revisionId ?? other.revision_id ?? other.draftRevisionId ?? other.liveRevisionId;
+  if (revision === undefined || revision === null || revision === "") throw err;
+  const status = String(other.status || "");
+  if (status === "published" || status === "published-with-changes") {
+    await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(otherId) + "/unpublish", {});
+  }
+  const body = { data: other.data || {}, slug: `dup-${String(otherId).toLowerCase()}`, _rev: String(revision) };
+  if (typeof other.version === "number") body.version = other.version;
+  await api(baseUrl, "PUT", "/_emdash/api/content/reviews/" + encodeURIComponent(otherId), body);
+}
+
+async function publishReview(baseUrl, id) {
+  try {
+    await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/publish", {});
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (!/SLUG_CONFLICT/.test(msg)) throw err;
+    await resolveSlugConflict(baseUrl, err, id);
+    await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/publish", {});
+  }
+}
+
 async function writeReview(baseUrl, record, existing, counts) {
   let item;
   let isNew = false;
@@ -348,10 +377,10 @@ async function writeReview(baseUrl, record, existing, counts) {
     }
     counts.excluded++;
   } else if (isNew) {
-    await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/publish", {});
+    await publishReview(baseUrl, id);
     counts.published++;
   } else if (status === "published" || status === "published-with-changes") {
-    await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/publish", {});
+    await publishReview(baseUrl, id);
     counts.published++;
   }
   // Existing unpublished/draft reviews stay unpublished (admin curation wins).
