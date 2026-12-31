@@ -66,7 +66,7 @@ function assetKey(asset: CloudinaryAsset): string {
   return asset.asset_id || asset.id || asset.public_id;
 }
 
-function socialVariantUrl(asset: CloudinaryAsset, ratio: string): string | null {
+function socialVariantUrl(asset: CloudinaryAsset, width: number, height: number): string | null {
   if (asset.resource_type !== "image" || !asset.public_id || !asset.secure_url) return null;
   try {
     const url = new URL(asset.secure_url);
@@ -74,7 +74,7 @@ function socialVariantUrl(asset: CloudinaryAsset, ratio: string): string | null 
     if (url.hostname !== "res.cloudinary.com" || !url.pathname.startsWith(expectedPrefix)) return null;
     url.pathname = url.pathname.replace(
       expectedPrefix,
-      expectedPrefix + "c_fill,g_auto,ar_" + ratio + ",f_auto,q_auto/",
+      expectedPrefix + "c_fill,g_auto,w_" + width + ",h_" + height + ",f_auto,q_auto/",
     );
     return url.toString();
   } catch {
