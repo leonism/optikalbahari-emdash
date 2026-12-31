@@ -16,26 +16,11 @@ function stars(n: number) {
   const v = Math.max(0, Math.min(5, Math.trunc(Number(n) || 0)));
   return "★".repeat(v) + "☆".repeat(5 - v);
 }
-
-function str(v: unknown) {
-  return typeof v === "string" ? v : "";
-}
-
-function num(v: unknown) {
-  const n = Number(v);
-  return Number.isFinite(n) ? n : 0;
-}
-
+function str(v: unknown) { return typeof v === "string" ? v : ""; }
+function num(v: unknown) { const n = Number(v); return Number.isFinite(n) ? n : 0; }
 function photos(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.startsWith("http")) : [];
 }
-
-const border = "1px solid color-mix(in srgb, currentColor 14%, transparent)";
-const borderStrong = "1px solid color-mix(in srgb, currentColor 24%, transparent)";
-const muted = "color-mix(in srgb, currentColor 62%, transparent)";
-const softBg = "color-mix(in srgb, currentColor 4%, transparent)";
-const cardBg = "color-mix(in srgb, currentColor 2%, transparent)";
-
 async function fetchAllReviews(): Promise<ReviewItem[]> {
   const items: ReviewItem[] = [];
   let cursor: string | undefined;
@@ -48,6 +33,34 @@ async function fetchAllReviews(): Promise<ReviewItem[]> {
   return items;
 }
 
+const border = "1px solid color-mix(in srgb, currentColor 14%, transparent)";
+const borderStrong = "1px solid color-mix(in srgb, currentColor 24%, transparent)";
+const muted = "color-mix(in srgb, currentColor 62%, transparent)";
+const softBg = "color-mix(in srgb, currentColor 4%, transparent)";
+const cardBg = "color-mix(in srgb, currentColor 2%, transparent)";
+const PAGE_SIZE = 25;
+
+function fmtUsd(v: unknown) {
+  return typeof v === "number" && Number.isFinite(v) ? `$${v.toFixed(2)}` : "—";
+}
+function fmtDate(v: string) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return v.slice(0, 10);
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
+function Icon({name}:{name:"publish"|"unpublish"|"edit"|"google"|"refresh"|"prev"|"next"}) {
+  const common = { width:14, height:14, viewBox:"0 0 24 24", fill:"none", stroke:"currentColor", strokeWidth:2, strokeLinecap:"round" as const, strokeLinejoin:"round" as const, "aria-hidden":true };
+  if (name==="publish") return <svg {...common}><path d="M12 5v14"/><path d="M5 12h14"/></svg>;
+  if (name==="unpublish") return <svg {...common}><path d="M5 12h14"/></svg>;
+  if (name==="edit") return <svg {...common}><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>;
+  if (name==="google") return <svg {...common}><path d="M14 3h7v7"/><path d="M10 14 21 3"/><path d="M21 14v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5"/></svg>;
+  if (name==="refresh") return <svg {...common}><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>;
+  if (name==="prev") return <svg {...common}><path d="m15 18-6-6 6-6"/></svg>;
+  return <svg {...common}><path d="m9 18 6-6-6-6"/></svg>;
+}
+
 export function ReviewsAdminPage() {
   const [items, setItems] = React.useState<ReviewItem[]>([]);
   const [status, setStatus] = React.useState<StatusResp | null>(null);
@@ -58,6 +71,7 @@ export function ReviewsAdminPage() {
   const [rating, setRating] = React.useState("all");
   const [pub, setPub] = React.useState("all");
   const [sort, setSort] = React.useState("date_desc");
+  const [page, setPage] = React.useState(1);
 
   async function load() {
     setLoading(true);
@@ -127,11 +141,9 @@ export function ReviewsAdminPage() {
         return hay.includes(qq);
       });
     }
-    if (rating !== "all") out = out.filter((it) => String(num(it.data?.rating)) === rating);
-    if (pub !== "all") {
-      if (pub === "published") out = out.filter((it) => it.status === "published");
-      else out = out.filter((it) => it.status !== "published");
-    }
+    if (rating !== "all") out = out.filter((it) => Math.round(num(it.data?.rating)) === Number(rating));
+    if (pub === "published") out = out.filter((it) => it.status === "published");
+    if (pub === "unpublished") out = out.filter((it) => it.status !== "published");
     out.sort((a, b) => {
       const da = Date.parse(str(a.data?.published_at_source)) || 0;
       const db = Date.parse(str(b.data?.published_at_source)) || 0;
@@ -145,6 +157,15 @@ export function ReviewsAdminPage() {
     return out;
   }, [items, q, rating, pub, sort]);
 
+  React.useEffect(() => { setPage(1); }, [q, rating, pub, sort]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const pageItems = React.useMemo(() => {
+    const start = (safePage - 1) * PAGE_SIZE;
+    return filtered.slice(start, start + PAGE_SIZE);
+  }, [filtered, safePage]);
+
   const apify = status?.apify;
   const limits = apify?.limits;
   const monthly = apify?.monthlyUsage;
@@ -155,133 +176,156 @@ export function ReviewsAdminPage() {
     border: primary ? "1px solid color-mix(in srgb, currentColor 35%, transparent)" : borderStrong,
     background: primary ? "color-mix(in srgb, currentColor 10%, transparent)" : "transparent",
     color: "inherit",
-    padding: "8px 12px",
+    padding: "7px 10px",
     borderRadius: 8,
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: 600,
     cursor: "pointer",
     lineHeight: 1.2,
   });
+  const iconBtn: React.CSSProperties = {
+    appearance: "none",
+    border: borderStrong,
+    background: "transparent",
+    color: "inherit",
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    display: "inline-flex",
+    alignItems: "center",
+    justifyContent: "center",
+    cursor: "pointer",
+    padding: 0,
+    flex: "0 0 auto",
+    textDecoration: "none",
+  };
   const inputStyle: React.CSSProperties = {
-    border, background: "transparent", color: "inherit", padding: "9px 12px", borderRadius: 8, fontSize: 13, minWidth: 0,
+    border: borderStrong,
+    background: "color-mix(in srgb, currentColor 3%, transparent)",
+    color: "inherit",
+    padding: "8px 10px",
+    borderRadius: 8,
+    fontSize: 12,
+    minWidth: 0,
   };
 
   return (
-    <div style={{ padding: 20, display: "grid", gap: 16, fontFamily: "system-ui, sans-serif" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start", flexWrap: "wrap" }}>
+    <div style={{ padding: 16, display: "grid", gap: 14, fontFamily: "system-ui, sans-serif", color: "inherit", fontSize: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "start", flexWrap: "wrap" }}>
         <div>
-          <h1 style={{ margin: 0, fontSize: 24 }}>Google Reviews</h1>
-          <div style={{ color: muted, marginTop: 4 }}>Dedicated reviews admin: stars, sort, publish control, sync, Apify cost, reconciliation.</div>
+          <h1 style={{ margin: 0, fontSize: 20, lineHeight: 1.2 }}>Google Reviews</h1>
+          <div style={{ color: muted, marginTop: 4, fontSize: 11 }}>Sync, curate, publish control, Apify cost, reconciliation.</div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button style={btn()} onClick={() => void load()} disabled={loading || !!busy}>{loading ? "Refreshing..." : "Refresh"}</button>
+          <button style={btn()} onClick={() => void load()} disabled={loading || !!busy} title="Refresh">{loading ? "Refreshing..." : "Refresh"}</button>
           <button style={btn()} onClick={() => void dispatch("delta")} disabled={!!busy}>{busy === "sync:delta" ? "Dispatching..." : "Run delta sync"}</button>
           <button style={btn(true)} onClick={() => void dispatch("full")} disabled={!!busy}>{busy === "sync:full" ? "Dispatching..." : "Run full sync"}</button>
         </div>
       </div>
 
-      {error ? <div style={{ background: "#fee", color: "#900", padding: 12, borderRadius: 8 }}>Error: {error}</div> : null}
+      {error ? <div style={{ background: "color-mix(in srgb, #ef4444 10%, transparent)", color: "#ef4444", padding: "10px 12px", borderRadius: 8, border: "1px solid color-mix(in srgb, #ef4444 30%, transparent)", fontSize: 12 }}>Error: {error}</div> : null}
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
-        <Card title="Reviews (EmDash)">
-          <KV k="Total" v={status?.reviews?.total ?? (loading ? "…" : 0)} />
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 10 }}>
+        <Card title="Reviews">
+          <KV k="Total" v={status?.reviews?.total ?? (loading ? "…" : items.length)} />
           <KV k="Published" v={status?.reviews?.byStatus?.published ?? 0} />
           <KV k="Draft" v={status?.reviews?.byStatus?.draft ?? 0} />
-          <KV k="5★ reviews" v={status?.reviews?.fiveStar ?? 0} />
-          <KV k="Cloudinary photos" v={status?.reviews?.withCloudinary ?? 0} />
-          <KV k="Google-hosted photos" v={status?.reviews?.withGooglePhoto ?? 0} />
+          <KV k="5★" v={status?.reviews?.fiveStar ?? 0} />
+          <KV k="Cloudinary" v={status?.reviews?.withCloudinary ?? 0} />
+          <KV k="Google photos" v={status?.reviews?.withGooglePhoto ?? 0} />
         </Card>
         <Card title="Sync / GitHub">
           <KV k="Schedule" v={status?.schedule?.label || "1st and 15th of month, 06:00 UTC"} />
-          <KV k="Workflow" v={`${status?.config?.owner || ""}/${status?.config?.repo || ""} · ${status?.config?.workflow || ""}`} />
-          <KV k="GitHub token" v={status?.hasGithubToken ? "configured" : "missing (set GITHUB_ACTIONS_TOKEN)"} />
+          <KV k="Workflow" v={<span style={{ fontFamily: "ui-monospace, monospace", fontSize: 11 }}>{status?.config?.owner || ""}/{status?.config?.repo || ""}</span>} />
+          <KV k="Token" v={status?.hasGithubToken ? "configured" : "missing"} />
           <KV k="Last run" v={gh?.lastRun ? `${gh.lastRun.status}/${gh.lastRun.conclusion || "—"}` : (status?.hasGithubToken ? "none" : "—")} />
-          {gh?.lastRun?.htmlUrl ? <a href={gh.lastRun.htmlUrl} target="_blank" rel="noreferrer">Open last run</a> : null}
-          {gh?.lastRun?.createdAt ? <div style={{ color: muted, fontSize: 12 }}>At: {gh.lastRun.createdAt}</div> : null}
+          {gh?.lastRun?.htmlUrl ? <a href={gh.lastRun.htmlUrl} target="_blank" rel="noreferrer" style={{ color: "inherit", fontSize: 11 }}>Open run ↗</a> : null}
+          {gh?.lastRun?.createdAt ? <div style={{ color: muted, fontSize: 11 }}>{new Date(gh.lastRun.createdAt).toLocaleString()}</div> : null}
         </Card>
-        <Card title="Apify allowance / cost">
-          <KV k="Apify token" v={status?.hasApifyToken ? "configured" : "missing (set APIFY_TOKEN)"} />
+        <Card title="Apify">
+          <KV k="Token" v={status?.hasApifyToken ? "configured" : "missing"} />
           <KV k="Plan" v={apify?.user?.plan || "—"} />
-          <KV k="Monthly usage (USD)" v={fmtUsd(monthly?.totalUsageUsd)} />
-          <KV k="Monthly limit (USD)" v={fmtUsd(limits?.maxMonthlyUsageUsd)} />
-          <KV k="Remaining (USD)" v={fmtUsd(limits?.remainingUsd)} />
-          <KV k="Avg recent run cost" v={fmtUsd(apify?.avgRunCostUsd)} />
-          <KV k="Est. delta/full run" v={typeof apify?.avgRunCostUsd === "number" ? `${fmtUsd(apify.avgRunCostUsd)} / ${fmtUsd(apify.avgRunCostUsd)} (run-level avg)` : "—"} />
-          <div style={{ color: muted, fontSize: 12 }}>Allowance from Apify monthly usage/limits (not prepaid credits). Actual cost shown after run in Apify.</div>
+          <KV k="Usage" v={fmtUsd(monthly?.totalUsageUsd)} />
+          <KV k="Limit" v={fmtUsd(limits?.maxMonthlyUsageUsd)} />
+          <KV k="Remaining" v={fmtUsd(limits?.remainingUsd)} />
+          <KV k="Avg run" v={fmtUsd(apify?.avgRunCostUsd)} />
+          <div style={{ color: muted, fontSize: 10, lineHeight: 1.4 }}>Monthly usage/limit from Apify.</div>
         </Card>
         <Card title="Reconciliation">
           <KV k="Google reported" v={status?.reconciliation?.googleReportedCount ?? 521} />
           <KV k="EmDash total" v={status?.reconciliation?.emdashTotal ?? "—"} />
           <KV k="Unique source IDs" v={status?.reconciliation?.emdashUniqueSourceIds ?? "—"} />
-          <KV k="Gap vs Google" v={status?.reconciliation?.gapVsGoogle ?? "—"} />
-          <div style={{ color: muted, fontSize: 12, marginTop: 6 }}>{(status?.reconciliation?.likelyCauses || []).join(" ")}</div>
+          <KV k="Gap" v={status?.reconciliation?.gapVsGoogle ?? "—"} />
+          <div style={{ color: muted, fontSize: 10, lineHeight: 1.4 }}>{(status?.reconciliation?.likelyCauses || []).slice(0,2).join(" ") || "Run full sync to reconcile."}</div>
         </Card>
       </div>
 
       <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-        <input placeholder="Search name/text/id..." value={q} onChange={(e) => setQ(e.target.value)} style={{ padding: 8, minWidth: 240 }} />
-        <select value={rating} onChange={(e) => setRating(e.target.value)}>
+        <input aria-label="Search reviews" placeholder="Search name/text/id..." value={q} onChange={(e) => setQ(e.target.value)} style={{ ...inputStyle, minWidth: 240, flex: "1 1 220px" }} />
+        <select aria-label="Filter by rating" value={rating} onChange={(e) => setRating(e.target.value)} style={inputStyle}>
           <option value="all">All ratings</option>
           {[5,4,3,2,1,0].map((r) => <option key={r} value={String(r)}>{r} stars</option>)}
         </select>
-        <select value={pub} onChange={(e) => setPub(e.target.value)}>
+        <select aria-label="Filter by status" value={pub} onChange={(e) => setPub(e.target.value)} style={inputStyle}>
           <option value="all">All statuses</option>
           <option value="published">Published</option>
           <option value="unpublished">Unpublished</option>
         </select>
-        <select value={sort} onChange={(e) => setSort(e.target.value)}>
+        <select aria-label="Sort reviews" value={sort} onChange={(e) => setSort(e.target.value)} style={inputStyle}>
           <option value="date_desc">Newest</option>
           <option value="date_asc">Oldest</option>
           <option value="rating_desc">Rating high→low</option>
           <option value="rating_asc">Rating low→high</option>
         </select>
-        <div style={{ color: muted }}>{filtered.length} / {items.length} reviews</div>
+        <div style={{ color: muted, fontSize: 11, marginLeft: "auto" }}>{filtered.length} / {items.length} reviews</div>
       </div>
 
-      <div style={{ overflowX: "auto" }}>
-        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+      <div style={{ overflowX: "auto", border, borderRadius: 10, background: cardBg }}>
+        <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, fontSize: 12 }}>
           <thead>
             <tr>
               {["Rating", "Reviewer / Text", "Photos", "Date", "Status", "Actions"].map((h) => (
-                <th key={h} style={{ textAlign: "left", borderBottom: border, padding: "8px 6px", whiteSpace: "nowrap" }}>{h}</th>
+                <th key={h} style={{ textAlign: "left", borderBottom: border, padding: "10px 10px", whiteSpace: "nowrap", color: muted, fontWeight: 600, fontSize: 11 }}>{h}</th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {filtered.map((item) => {
+            {pageItems.map((item) => {
               const d = item.data || {};
               const p = photos(d.review_photos);
               const avatar = str(d.reviewer_photo_url);
               return (
                 <tr key={item.id}>
-                  <td style={{ borderBottom: border, padding: 6, whiteSpace: "nowrap" }} title={String(num(d.rating))}>
-                    <div style={{ color: "#f59e0b", fontSize: 16 }}>{stars(num(d.rating))}</div>
-                    <div style={{ color: muted }}>{num(d.rating)}/5</div>
+                  <td style={{ borderBottom: border, padding: "10px", whiteSpace: "nowrap", verticalAlign: "top" }} title={String(num(d.rating))}>
+                    <div style={{ color: "#f59e0b", fontSize: 13, letterSpacing: 1 }}>{stars(num(d.rating))}</div>
+                    <div style={{ color: muted, fontSize: 10, marginTop: 3 }}>{num(d.rating)}/5</div>
                   </td>
-                  <td style={{ borderBottom: border, padding: 6, minWidth: 320 }}>
-                    <div style={{ fontWeight: 600 }}>{str(d.reviewer_name) || "(no name)"}</div>
-                    <div style={{ color: muted, margin: "4px 0", whiteSpace: "pre-wrap" }}>{str(d.review_text).slice(0, 220)}{str(d.review_text).length > 220 ? "…" : ""}</div>
-                    <div style={{ color: "#888", fontSize: 12 }}>{str(d.source_review_id)}</div>
+                  <td style={{ borderBottom: border, padding: "10px", minWidth: 300, maxWidth: 520, verticalAlign: "top" }}>
+                    <div style={{ fontWeight: 600, fontSize: 12 }}>{str(d.reviewer_name) || "(no name)"}</div>
+                    <div style={{ color: muted, margin: "5px 0", whiteSpace: "pre-wrap", lineHeight: 1.45, fontSize: 11 }}>{str(d.review_text).slice(0, 220)}{str(d.review_text).length > 220 ? "…" : ""}</div>
+                    <div style={{ color: muted, fontSize: 10, fontFamily: "ui-monospace, monospace" }}>{str(d.source_review_id)}</div>
                   </td>
-                  <td style={{ borderBottom: border, padding: 6, minWidth: 180 }}>
-                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
-                      {avatar ? <img src={avatar} alt="" width={40} height={40} style={{ width: 40, height: 40, objectFit: "cover", borderRadius: 20, background: "#eee" }} loading="lazy" /> : null}
+                  <td style={{ borderBottom: border, padding: "10px", minWidth: 150, verticalAlign: "top" }}>
+                    <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+                      {avatar ? <img src={avatar} alt="" width={34} height={34} style={{ width: 34, height: 34, objectFit: "cover", borderRadius: 999, border, background: softBg }} loading="lazy" /> : null}
                       {p.slice(0, 3).map((url) => (
-                        <img key={url} src={url} alt="" width={40} height={40} style={{ width: 40, height: 40, objectFit: "cover", borderRadius: 6, background: "#eee" }} loading="lazy" />
+                        <img key={url} src={url} alt="" width={34} height={34} style={{ width: 34, height: 34, objectFit: "cover", borderRadius: 6, border, background: softBg }} loading="lazy" />
                       ))}
-                      {p.length > 3 ? <span style={{ color: muted, alignSelf: "center" }}>+{p.length - 3}</span> : null}
-                      {!avatar && p.length === 0 ? <span style={{ color: muted }}>No photos</span> : null}
+                      {p.length > 3 ? <span style={{ color: muted, fontSize: 10 }}>+{p.length - 3}</span> : null}
+                      {!avatar && p.length === 0 ? <span style={{ color: muted, fontSize: 11 }}>—</span> : null}
                     </div>
                   </td>
-                  <td style={{ borderBottom: border, padding: 6, whiteSpace: "nowrap" }}>{str(d.published_at_source).slice(0, 19).replace("T", " ") || "—"}</td>
-                  <td style={{ borderBottom: border, padding: 6 }}>
-                    <span style={{ padding: "2px 8px", borderRadius: 999, background: item.status === "published" ? "#dcfce7" : "#f3f4f6", color: item.status === "published" ? "#166534" : "#374151" }}>{item.status}</span>
+                  <td style={{ borderBottom: border, padding: "10px", whiteSpace: "nowrap", verticalAlign: "top", color: muted, fontSize: 11 }}>{fmtDate(str(d.published_at_source))}</td>
+                  <td style={{ borderBottom: border, padding: "10px", verticalAlign: "top" }}>
+                    <span style={{ padding: "3px 8px", borderRadius: 999, fontSize: 10, fontWeight: 600, border, background: item.status === "published" ? "color-mix(in srgb, #22c55e 14%, transparent)" : "color-mix(in srgb, currentColor 6%, transparent)", color: item.status === "published" ? "#16a34a" : muted }}>{item.status}</span>
                   </td>
-                  <td style={{ borderBottom: border, padding: 6, whiteSpace: "nowrap" }}>
-                    <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                      <button onClick={() => void togglePublish(item)} disabled={busy === item.id}>{busy === item.id ? "..." : item.status === "published" ? "Unpublish" : "Publish"}</button>
-                      <a href={`/_emdash/admin/content/reviews/${encodeURIComponent(item.id)}`} target="_blank" rel="noreferrer">Edit</a>
-                      {str(d.review_url) ? <a href={str(d.review_url)} target="_blank" rel="noreferrer">Google</a> : null}
+                  <td style={{ borderBottom: border, padding: "10px", whiteSpace: "nowrap", verticalAlign: "top" }}>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <button style={iconBtn} onClick={() => void togglePublish(item)} disabled={busy === item.id} title={item.status === "published" ? "Unpublish" : "Publish"} aria-label={item.status === "published" ? "Unpublish" : "Publish"}>
+                        <Icon name={item.status === "published" ? "unpublish" : "publish"} />
+                      </button>
+                      <a href={`/_emdash/admin/content/reviews/${encodeURIComponent(item.id)}`} target="_blank" rel="noreferrer" style={iconBtn} title="Edit" aria-label="Edit"><Icon name="edit" /></a>
+                      {str(d.review_url) ? <a href={str(d.review_url)} target="_blank" rel="noreferrer" style={iconBtn} title="Open on Google" aria-label="Open on Google"><Icon name="google" /></a> : null}
                     </div>
                   </td>
                 </tr>
@@ -289,25 +333,30 @@ export function ReviewsAdminPage() {
             })}
           </tbody>
         </table>
+        {loading ? <div style={{ padding: 16, color: muted, fontSize: 12 }}>Loading reviews…</div> : null}
+        {!loading && filtered.length === 0 ? <div style={{ padding: 24, color: muted, textAlign: "center", fontSize: 12 }}>No reviews match the current filters.</div> : null}
       </div>
-      {loading ? <div style={{ color: muted }}>Loading...</div> : null}
+
+      <div style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "space-between", flexWrap: "wrap" }}>
+        <div style={{ color: muted, fontSize: 11 }}>Page {safePage} / {totalPages} · {filtered.length} result(s)</div>
+        <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+          <button style={btn()} onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={safePage <= 1} aria-label="Previous page"><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}><Icon name="prev" />Prev</span></button>
+          <button style={btn()} onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={safePage >= totalPages} aria-label="Next page"><span style={{ display: "inline-flex", alignItems: "center", gap: 6 }}>Next<Icon name="next" /></span></button>
+        </div>
+      </div>
     </div>
   );
 }
 
 function Card(props: { title: string; children: React.ReactNode }) {
-  return <div style={{ border: "1px solid #e5e7eb", borderRadius: 10, padding: 14, background: cardBg }}><div style={{ fontWeight: 700, marginBottom: 8 }}>{props.title}</div><div style={{ display: "grid", gap: 6 }}>{props.children}</div></div>;
-}
-function KV(props: { k: string; v: React.ReactNode }) {
-  return <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span style={{ color: muted }}>{props.k}</span><strong style={{ textAlign: "right" }}>{props.v as any}</strong></div>;
-}
-function fmtDate(v: string) {
-  if (!v) return "—";
-  const d = new Date(v);
-  if (Number.isNaN(d.getTime())) return v.slice(0, 10);
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return (
+    <div style={{ border, borderRadius: 10, padding: 12, background: cardBg, minWidth: 0 }}>
+      <div style={{ fontWeight: 700, marginBottom: 10, fontSize: 12 }}>{props.title}</div>
+      <div style={{ display: "grid", gap: 6 }}>{props.children}</div>
+    </div>
+  );
 }
 
-function fmtUsd(v: unknown) {
-  return typeof v === "number" && Number.isFinite(v) ? `$${v.toFixed(2)}` : "—";
+function KV(props: { k: string; v: React.ReactNode }) {
+  return <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}><span style={{ color: muted, fontSize: 11 }}>{props.k}</span><span style={{ textAlign: "right", fontSize: 11, fontWeight: 600, wordBreak: "break-word" }}>{props.v as any}</span></div>;
 }
