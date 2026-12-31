@@ -56,10 +56,10 @@ declare global {
 }
 
 const SOCIAL_VARIANTS = [
-  { id: "square", ratio: "1:1", label: "Square", use: "Instagram and Facebook feed" },
-  { id: "portrait", ratio: "4:5", label: "Portrait", use: "Instagram portrait feed" },
-  { id: "story", ratio: "9:16", label: "Story", use: "Stories, Reels and TikTok" },
-  { id: "landscape", ratio: "16:9", label: "Landscape", use: "YouTube, Facebook and X" },
+  { id: "square", ratio: "1:1", width: 1080, height: 1080, label: "Square", use: "Instagram and Facebook feed" },
+  { id: "portrait", ratio: "4:5", width: 1080, height: 1350, label: "Portrait", use: "Instagram portrait feed" },
+  { id: "story", ratio: "9:16", width: 1080, height: 1920, label: "Story", use: "Stories, Reels and TikTok" },
+  { id: "landscape", ratio: "16:9", width: 1920, height: 1080, label: "Landscape", use: "YouTube, Facebook and X" },
 ] as const;
 
 function assetKey(asset: CloudinaryAsset): string {
@@ -271,7 +271,7 @@ export function CloudinaryWorkspacePage() {
   const variants = activeAsset
     ? SOCIAL_VARIANTS.map((variant) => ({
         ...variant,
-        url: socialVariantUrl(activeAsset, variant.ratio),
+        url: socialVariantUrl(activeAsset, variant.width, variant.height),
       }))
     : [];
 
@@ -380,7 +380,7 @@ export function CloudinaryWorkspacePage() {
               <article key={variant.id} className="min-w-0 space-y-2 rounded-md border border-kumo-line p-3">
                 <div className="flex items-baseline justify-between gap-2">
                   <h3 className="font-semibold">{variant.label}</h3>
-                  <span className="text-xs text-kumo-secondary">{variant.ratio}</span>
+                  <span className="text-xs text-kumo-secondary">{variant.ratio} · {variant.width} × {variant.height}</span>
                 </div>
                 <p className="text-xs text-kumo-secondary">{variant.use}</p>
                 {variant.url ? (
