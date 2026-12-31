@@ -113,3 +113,13 @@ Workflow: `.github/workflows/reviews-sync.yml`
 - Cloudinary mirrored URLs are stable (`google-reviews/google-reviews-<id>-avatar|photo-n`).
 - Google UI total (521) can differ from fetched/imported unique IDs; run full sync and inspect admin reconciliation/import report.
 - Apify cost is paid usage; use delta for routine sync, full only when needed.
+
+## Troubleshooting
+
+### Cloudflare 1102 (Worker exceeded resource limits) on publish
+
+- Symptom: import fails with `HTTP 503 ... error_code 1102 worker_exceeded_resources` during `POST /_emdash/api/content/reviews/<id>/publish`.
+- Meaning: the EmDash publish request exceeded Cloudflare Worker CPU/memory. Cloudflare marks this non-retryable for the same request.
+- Importer behavior: does **not** retry 1102. It fails with review IDs (`sourceId`, `slug`, `emdashId`) and operation context.
+- Safe next step: rerun import/sync after reducing publish workload. Import is idempotent (matches by `legacy_path`/`source_review_id`/slug), skips unchanged already-published reviews, and resumes from remaining work. A partial run may have published some earlier reviews.
+- If it recurs on the same review: inspect that review's payload size/related data and EmDash publish path (server-side). The publish endpoint is implemented in EmDash (dependency), not this repo; fix requires server-side EmDash/worker optimization or smaller publish work units.
