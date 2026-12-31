@@ -326,7 +326,7 @@ export function ReviewsAdminPage() {
         <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, fontSize: 13 }}>
           <thead>
             <tr>
-              {["Rating", "Reviewer / Text", "Photos", "Review photos", "Date", "Status", ""].map((h) => (
+              {["Rating", "Reviewer / Text", "Images", "Photo status", "Date", "Status", ""].map((h) => (
                 <th key={h} style={{ textAlign: "left", borderBottom: border, padding: "11px 10px", whiteSpace: "nowrap", color: muted, fontWeight: 600, fontSize: 12 }}>{h}</th>
               ))}
             </tr>
@@ -359,9 +359,14 @@ export function ReviewsAdminPage() {
                     </div>
                   </td>
                   <td style={{ borderBottom: border, padding: "10px", verticalAlign: "top", whiteSpace: "nowrap" }}>
-                    <span title={hasReviewPhotos ? `${p.length} review photo${p.length>1?"s":""}` : "No review photos"} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: hasReviewPhotos ? "#16a34a" : muted, fontSize: 12, fontWeight: 600 }}>
-                      <Icon name={hasReviewPhotos ? "image" : "noimage"} />{hasReviewPhotos ? `Yes (${p.length})` : "No"}
-                    </span>
+                    <div style={{ display: "grid", gap: 4, fontSize: 12 }}>
+                      <span title={avatar ? "Reviewer avatar URL present" : "No reviewer avatar URL"} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: avatar ? "#16a34a" : muted, fontWeight: 600 }}>
+                        <Icon name={avatar ? "image" : "noimage"} />Avatar {avatar ? "Yes" : "No"}
+                      </span>
+                      <span title={hasReviewPhotos ? `${p.length} review photo${p.length>1?"s":""}` : "No review photos"} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: hasReviewPhotos ? "#16a34a" : muted, fontWeight: 600 }}>
+                        <Icon name={hasReviewPhotos ? "image" : "noimage"} />Review {hasReviewPhotos ? `Yes (${p.length})` : "No"}
+                      </span>
+                    </div>
                   </td>
                   <td style={{ borderBottom: border, padding: "10px", whiteSpace: "nowrap", verticalAlign: "top", color: muted, fontSize: 12 }}>{fmtDate(str(d.published_at_source))}</td>
                   <td style={{ borderBottom: border, padding: "10px", verticalAlign: "top" }}>
