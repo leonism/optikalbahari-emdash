@@ -19,6 +19,10 @@ const APIFY_TOKEN = process.env.APIFY_TOKEN;
 const CLOUD_NAME = process.env.CLOUDINARY_CLOUD_NAME;
 const CLOUD_KEY = process.env.CLOUDINARY_API_KEY;
 const CLOUD_SECRET = process.env.CLOUDINARY_API_SECRET;
+
+if (MIRROR_IMAGES && (!CLOUD_NAME || !CLOUD_KEY || !CLOUD_SECRET)) {
+  console.warn("[reviews] Cloudinary creds missing; reviewer photos will keep Google URLs (set CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET secrets).");
+}
 const CLOUD_FOLDER = process.env.CLOUDINARY_REVIEWS_FOLDER || "google-reviews";
 const DRY_RUN = flag("--dry-run");
 const MIRROR_IMAGES = !flag("--no-mirror-images");
