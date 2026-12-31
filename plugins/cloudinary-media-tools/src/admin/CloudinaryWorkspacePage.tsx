@@ -124,10 +124,8 @@ export function CloudinaryWorkspacePage() {
   const [copyError, setCopyError] = React.useState<string>();
   const [editorError, setEditorError] = React.useState<string>();
   const [editorUrl, setEditorUrl] = React.useState<string>();
-  const [editorReady, setEditorReady] = React.useState(false);
   const mediaLibrary = React.useRef<MediaLibraryInstance>();
   const mediaEditor = React.useRef<MediaEditorInstance>();
-  const studioContainer = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
     let active = true;
@@ -200,18 +198,18 @@ export function CloudinaryWorkspacePage() {
     setEditorUrl(undefined);
     try {
       await loadMediaEditor();
-      if (!window.cloudinary?.mediaEditor || !studioContainer.current) {
+      if (!window.cloudinary?.mediaEditor) {
         throw new Error("Cloudinary Media Editor could not be initialized in this browser.");
       }
-      if (!mediaEditor.current) {
-        const instance = window.cloudinary.mediaEditor({ appendTo: studioContainer.current });
-        instance.on("export", (payload) => {
+      mediaEditor.current?.hide();
+      mediaEditor.current?.destroy?.();
+      const instance = window.cloudinary.mediaEditor();
+      instance.on("export", (payload) => {
           const exported = payload?.assets?.[0];
           const url = exported?.secureUrl ?? exported?.url ?? exported?.downloadUrl;
           if (url) setEditorUrl(url);
-        });
-        mediaEditor.current = instance;
-      }
+      });
+      mediaEditor.current = instance;
 
       const options = asset.resource_type === "video"
         ? {
@@ -255,7 +253,6 @@ export function CloudinaryWorkspacePage() {
 
       mediaEditor.current.update(options);
       mediaEditor.current.show();
-      setEditorReady(true);
     } catch (error) {
       setEditorError(error instanceof Error ? error.message : "Cloudinary Media Editor could not be opened.");
     }
@@ -358,7 +355,6 @@ export function CloudinaryWorkspacePage() {
           </p>
         )}
         {editorError ? <p role="alert" className="text-sm text-kumo-danger">{editorError}</p> : null}
-        <div ref={studioContainer} className={editorReady ? "min-h-[720px] w-full overflow-hidden rounded-md border border-kumo-line" : "h-0 w-full overflow-hidden"} aria-label="Cloudinary Media Editor" />
         {editorUrl ? (
           <div className="space-y-2 rounded-md border border-kumo-line p-3">
             <p className="text-sm font-semibold">Exported delivery URL</p>
