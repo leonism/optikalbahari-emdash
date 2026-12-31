@@ -360,10 +360,15 @@ async function publishReview(baseUrl, id, context = {}) {
         return;
       } catch (retryErr) {
         const m = retryErr instanceof Error ? retryErr.message : String(retryErr);
-        throw new Error("Publish failed after slug-conflict recovery (" + label + "): " + m);
+        const e = new Error("Publish failed after slug-conflict recovery (" + label + "): " + m);
+        if (retryErr?.code) e.code = retryErr.code;
+        throw e;
       }
     }
-    throw new Error("Publish failed (" + label + "): " + msg);
+    const e = new Error("Publish failed (" + label + "): " + msg);
+    if (err?.code) e.code = err.code;
+    if (err?.retryable === false) e.retryable = false;
+    throw e;
   }
 }
 
@@ -619,6 +624,7 @@ async function main() {
     }
   }
   const contentMap = {};
+  const failed = [];
   for (const record of records) {
     const existing =
       byLegacyPath.get(record.legacyPath) ||
@@ -628,10 +634,14 @@ async function main() {
       contentMap["reviews:" + record.slug] = await writeReview(baseUrl, record, existing, counts);
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
-      throw new Error(
-        "Review import failed at sourceId=" + record.sourceId + " slug=" + record.slug + " legacyPath=" + record.legacyPath +
-        (existing?.id ? " emdashId=" + existing.id : "") + ": " + msg,
-      );
+      const is1102 = err?.code === "CLOUDFLARE_1102" || /Cloudflare 1102|worker_exceeded_resources/i.test(msg);
+      const context = "sourceId=" + record.sourceId + " slug=" + record.slug + " legacyPath=" + record.legacyPath + (existing?.id ? " emdashId=" + existing.id : "");
+      if (is1102) {
+        failed.push({ sourceId: record.sourceId, slug: record.slug, legacyPath: record.legacyPath, emdashId: existing?.id || null, error: msg });
+        console.error("[reviews-import] 1102 non-retryable; continuing. " + context + ": " + msg);
+        continue;
+      }
+      throw new Error("Review import failed at " + context + ": " + msg);
     }
   }
 
@@ -687,11 +697,15 @@ async function main() {
     reconciledUnpublished,
     bylines: bylineResult,
     contentMapFile: "reviews-content-map.json",
-    failed: 0,
-    status: "verified",
+    failed: failed.length,
+    failedReviews: failed,
+    status: failed.length ? "partial" : "verified",
   };
   await writeFile(path.join(outputDir, "reviews-import-report.json"), JSON.stringify(report, null, 2) + "\n");
-  console.log(JSON.stringify({ mode: report.mode, imported: report.imported, created: report.created, updated: report.updated, skipped: report.skipped, published: report.published, excluded: report.excluded, status: report.status }, null, 2));
+  console.log(JSON.stringify({ mode: report.mode, imported: report.imported, created: report.created, updated: report.updated, skipped: report.skipped, published: report.published, excluded: report.excluded, failed: report.failed, status: report.status }, null, 2));
+  if (failed.length) {
+    throw new Error("Review import completed with " + failed.length + " Cloudflare 1102 failure(s). Other reviews were imported. Rerun after server-side fix; import is idempotent. Failed: " + failed.map((f) => f.sourceId).join(", "));
+  }
 }
 
 main().catch((error) => {
