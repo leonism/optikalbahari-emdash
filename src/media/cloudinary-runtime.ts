@@ -229,7 +229,7 @@ export const createMediaProvider: CreateMediaProviderFn<CloudinaryMediaConfig> =
     const params = new URLSearchParams({
       expression: buildExpression(resourceType, options.query),
       max_results: String(options.limit),
-      sort_by: JSON.stringify([{ created_at: "desc" }]),
+      sort_by: JSON.stringify([{ created: "desc" }]),
     });
     if (options.cursor) params.set("next_cursor", options.cursor);
     params.append("with_field[]", "tags");
