@@ -21,7 +21,7 @@ export function reviewsAdmin(options: ReviewsAdminOptions = {}): PluginDescripto
     adminEntry: ADMIN_ENTRY,
     options: {
       githubOwner: options.githubOwner ?? "leonism",
-      githubRepo: options.githubRepo ?? "optikalbahari",
+      githubRepo: options.githubRepo ?? "optikalbahari-emdash",
       githubWorkflow: options.githubWorkflow ?? "reviews-sync.yml",
       apifyActorId: options.apifyActorId ?? "compass~Google-Maps-Reviews-Scraper",
     },
@@ -31,7 +31,7 @@ export function reviewsAdmin(options: ReviewsAdminOptions = {}): PluginDescripto
 export function createPlugin(options: ReviewsAdminOptions = {}) {
   const resolved = {
     githubOwner: options.githubOwner ?? "leonism",
-    githubRepo: options.githubRepo ?? "optikalbahari",
+    githubRepo: options.githubRepo ?? "optikalbahari-emdash",
     githubWorkflow: options.githubWorkflow ?? "reviews-sync.yml",
     apifyActorId: options.apifyActorId ?? "compass~Google-Maps-Reviews-Scraper",
   };
