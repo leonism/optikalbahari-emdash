@@ -55,64 +55,74 @@ export function createPlugin(options: ReviewsAdminOptions = {}) {
       status: {
         methods: ["GET"],
         handler: async (ctx) => {
-          const owner = resolved.githubOwner;
-          const repo = resolved.githubRepo;
-          const workflow = resolved.githubWorkflow;
-          const actorId = resolved.apifyActorId;
-          const githubToken = await getEnv("GITHUB_ACTIONS_TOKEN");
-          const apifyToken = await getEnv("APIFY_TOKEN");
+          try {
+            const owner = resolved.githubOwner;
+            const repo = resolved.githubRepo;
+            const workflow = resolved.githubWorkflow;
+            const actorId = resolved.apifyActorId;
+            const githubToken = await getEnv("GITHUB_ACTIONS_TOKEN");
+            const apifyToken = await getEnv("APIFY_TOKEN");
 
-          const result: any = {
-            config: { owner, repo, workflow, actorId },
-            hasGithubToken: Boolean(githubToken),
-            hasApifyToken: Boolean(apifyToken),
-            schedule: { cron: "0 6 1,15 * *", label: "1st and 15th of month, 06:00 UTC" },
-          };
+            const result: any = {
+              config: { owner, repo, workflow, actorId },
+              hasGithubToken: Boolean(githubToken),
+              hasApifyToken: Boolean(apifyToken),
+              schedule: { cron: "0 6 1,15 * *", label: "1st and 15th of month, 06:00 UTC" },
+            };
 
-          const all = await listAllReviews(ctx);
-          result.reviews = summarizeReviews(all);
+            const all = await listAllReviews(ctx);
+            result.reviews = summarizeReviews(all);
 
-          if (githubToken) {
-            result.github = await fetchGithub(owner, repo, workflow, githubToken, ctx);
+            if (githubToken) {
+              result.github = await fetchGithub(owner, repo, workflow, githubToken, ctx).catch((e: any) => ({ error: String(e?.message || e) }));
+            }
+            if (apifyToken) {
+              result.apify = await fetchApify(actorId, apifyToken, ctx).catch((e: any) => ({ error: String(e?.message || e) }));
+            }
+
+            result.reconciliation = buildReconciliation(result.reviews, result.apify);
+            return result;
+          } catch (error) {
+            ctx.log?.error?.({ err: error }, "reviews-admin status failed");
+            return { error: error instanceof Error ? error.message : String(error) };
           }
-          if (apifyToken) {
-            result.apify = await fetchApify(actorId, apifyToken, ctx);
-          }
-
-          result.reconciliation = buildReconciliation(result.reviews, result.apify);
-          return result;
         },
       },
       dispatch: {
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
-          const token = await getEnv("GITHUB_ACTIONS_TOKEN");
-          if (!token) throw new Error("GITHUB_ACTIONS_TOKEN is not configured.");
-          const body = (ctx.input && typeof ctx.input === "object") ? (ctx.input as any) : {};
-          const mode = body.mode === "full" ? "full" : "delta";
-          if (mode === "full" && body.confirm !== true) {
-            throw new Error("Full sync requires confirm=true.");
+          try {
+            const token = await getEnv("GITHUB_ACTIONS_TOKEN");
+            if (!token) return { ok: false, error: "GITHUB_ACTIONS_TOKEN is not configured." };
+            const body = (ctx.input && typeof ctx.input === "object") ? (ctx.input as any) : {};
+            const mode = body.mode === "full" ? "full" : "delta";
+            if (mode === "full" && body.confirm !== true) {
+              return { ok: false, error: "Full sync requires confirm=true." };
+            }
+            const owner = resolved.githubOwner;
+            const repo = resolved.githubRepo;
+            const workflow = resolved.githubWorkflow;
+            const res = await ctx.http.fetch(`https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow}/dispatches`, {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                Accept: "application/vnd.github+json",
+                "Content-Type": "application/json",
+                "X-GitHub-Api-Version": "2022-11-28",
+                "User-Agent": "optikalbahari-reviews-admin",
+              },
+              body: JSON.stringify({ ref: "main", inputs: { mode } }),
+            });
+            if (res.status !== 204) {
+              const text = await res.text();
+              return { ok: false, error: `GitHub dispatch failed (${res.status}): ${text.slice(0, 300)}` };
+            }
+            return { ok: true, mode };
+          } catch (error) {
+            ctx.log?.error?.({ err: error }, "reviews-admin dispatch failed");
+            return { ok: false, error: error instanceof Error ? error.message : String(error) };
           }
-          const owner = resolved.githubOwner;
-          const repo = resolved.githubRepo;
-          const workflow = resolved.githubWorkflow;
-          const res = await ctx.http.fetch(`https://api.github.com/repos/${owner}/${repo}/actions/workflows/${workflow}/dispatches`, {
-            method: "POST",
-            headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: "application/vnd.github+json",
-              "Content-Type": "application/json",
-              "X-GitHub-Api-Version": "2022-11-28",
-              "User-Agent": "optikalbahari-reviews-admin",
-            },
-            body: JSON.stringify({ ref: "main", inputs: { mode } }),
-          });
-          if (res.status !== 204) {
-            const text = await res.text();
-            throw new Error(`GitHub dispatch failed (${res.status}): ${text.slice(0, 300)}`);
-          }
-          return { ok: true, mode };
         },
       },
     },
@@ -137,7 +147,7 @@ async function listAllReviews(ctx: any) {
   const items: any[] = [];
   let cursor: string | undefined;
   for (let i = 0; i < 20; i++) {
-    const page = await ctx.content.list("reviews", { limit: 100, cursor, status: "all" });
+    const page = await ctx.content.list("reviews", { limit: 100, cursor });
     items.push(...(page.items || []));
     if (!page.hasMore || !page.cursor) break;
     cursor = page.cursor;

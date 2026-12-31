@@ -30,6 +30,18 @@ function photos(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.startsWith("http")) : [];
 }
 
+async function fetchAllReviews(): Promise<ReviewItem[]> {
+  const items: ReviewItem[] = [];
+  let cursor: string | undefined;
+  for (let i = 0; i < 20; i++) {
+    const page: any = await fetchContentList("reviews", { limit: 100, cursor } as any);
+    items.push(...((page.items || []) as ReviewItem[]));
+    if (!page.hasMore || !page.cursor) break;
+    cursor = page.cursor;
+  }
+  return items;
+}
+
 export function ReviewsAdminPage() {
   const [items, setItems] = React.useState<ReviewItem[]>([]);
   const [status, setStatus] = React.useState<StatusResp | null>(null);
@@ -46,14 +58,14 @@ export function ReviewsAdminPage() {
     setError(null);
     try {
       const [list, st] = await Promise.all([
-        fetchContentList("reviews", { limit: 500, status: "all" }),
+        fetchAllReviews(),
         apiFetch("/_emdash/api/plugins/reviews-admin/status").then(async (r) => {
           const j = await r.json();
-          if (!r.ok || j?.success === false) throw new Error(j?.error?.message || `Status ${r.status}`);
+          if (!r.ok || j?.success === false) throw new Error(j?.error?.message || j?.data?.error || `Status ${r.status}`);
           return j.data;
         }),
       ]);
-      setItems((list.items || []) as ReviewItem[]);
+      setItems(list as ReviewItem[]);
       setStatus(st);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -89,7 +101,8 @@ export function ReviewsAdminPage() {
         body: JSON.stringify({ mode, confirm: true }),
       });
       const j = await r.json();
-      if (!r.ok || j?.success === false) throw new Error(j?.error?.message || `Dispatch ${r.status}`);
+      const err = j?.error?.message || j?.data?.error || (j?.data?.ok === false ? j?.data?.error : null);
+      if (!r.ok || j?.success === false || err) throw new Error(err || `Dispatch ${r.status}`);
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
