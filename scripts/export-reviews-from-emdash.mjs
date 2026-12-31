@@ -5,7 +5,7 @@ import path from "node:path";
 const ROOT = process.cwd();
 const argv = process.argv.slice(2);
 const option = (name, fallback) => { const i = argv.indexOf(name); return i < 0 ? fallback : argv[i + 1]; };
-const output = path.resolve(option("--output", "public/api/reviews.json"));
+const output = path.resolve(option("--output", "migration/stage5-output/reviews-public.json"));
 const targetInput = option("--url", process.env.EMDASH_URL || process.env.PREVIEW_URL || "");
 
 function normalizeTarget(value) {

@@ -9,6 +9,7 @@ import { Features } from "lightningcss";
 import tailwindcss from "@tailwindcss/vite";
 import { cloudinaryMedia } from "./src/media/cloudinary.ts";
 import { cloudinaryMediaTools } from "@optikalbahari/cloudinary-media-tools";
+import { reviewsAdmin } from "@optikalbahari/reviews-admin";
 
 const isCF = process.env.DEPLOY_TARGET === "cloudflare";
 
@@ -56,8 +57,8 @@ export default defineConfig({
             storage: r2({ binding: "MEDIA" }),
             // Keep schema changes under an explicitly reviewed, manual migration process.
             migrations: { runtime: "manual" },
-            mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k" })],
-            plugins: [cloudinaryMediaTools()],
+            mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k", allowDelete: true })],
+            plugins: [cloudinaryMediaTools(), reviewsAdmin()],
           }
         : {
             database: sqlite({ url: "file:./data.db" }),
@@ -65,8 +66,8 @@ export default defineConfig({
               directory: "./uploads",
               baseUrl: "/_emdash/api/media/file",
             }),
-            mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k" })],
-            plugins: [cloudinaryMediaTools()],
+            mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k", allowDelete: true })],
+            plugins: [cloudinaryMediaTools(), reviewsAdmin()],
           },
     ),
   ],
