@@ -1,0 +1,28 @@
+---
+import adminStyles from "@emdash-cms/admin/styles.css?url";
+import { CloudinaryWorkspacePage } from "../../../../plugins/cloudinary-media-tools/src/admin/CloudinaryWorkspacePage.js";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Media Library | EmDash Admin</title>
+    <link rel="stylesheet" href={adminStyles} />
+  </head>
+  <body class="min-h-screen bg-kumo-background text-kumo-primary">
+    <header class="border-b border-kumo-line bg-kumo-panel px-6 py-3">
+      <div class="mx-auto flex max-w-[1600px] items-center justify-between gap-4">
+        <a href="/_emdash/admin" class="text-sm font-medium text-kumo-secondary hover:text-kumo-primary">
+          ← Back to EmDash Admin
+        </a>
+        <span class="text-sm font-semibold">Cloudinary Media Studio</span>
+      </div>
+    </header>
+    <div class="mx-auto max-w-[1600px] p-4 md:p-6">
+      <CloudinaryWorkspacePage client:only="react" />
+    </div>
+  </body>
+</html>
