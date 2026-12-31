@@ -65,13 +65,17 @@ function normalizeTarget(value) {
   } catch {
     throw new Error("Invalid EMDASH_URL. Expected https://v2.optikalbahari.com");
   }
-  if (url.protocol === "http:") url.protocol = "https:";
-  if (url.protocol !== "https:") throw new Error("Only HTTPS staging targets are allowed. Expected https://v2.optikalbahari.com");
+  const host = url.hostname.toLowerCase();
+  const local = host === "localhost" || host === "127.0.0.1";
+  if (!local && url.protocol === "http:") url.protocol = "https:";
+  if (url.protocol !== "https:" && !(local && url.protocol === "http:")) {
+    throw new Error("Only HTTPS staging targets are allowed. Expected https://v2.optikalbahari.com");
+  }
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("Target URL must not contain credentials, query strings, or fragments.");
   }
-  const host = url.hostname.toLowerCase();
   const allowed =
+    local ||
     host === "v2.optikalbahari.com" ||
     /^(?:[a-z0-9-]+-)?optikalbahari-emdash\.gerryleonugroho\.workers\.dev$/.test(host);
   if (!allowed) {
@@ -168,6 +172,14 @@ function buildHeaders() {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function isCloudflare1102(response, json, raw) {
+  return response.status === 503 && (
+    json?.error_code === 1102 ||
+    json?.error_name === "worker_exceeded_resources" ||
+    /worker_exceeded_resources|error 1102|worker exceeded resource limits/i.test(String(raw || ""))
+  );
+}
+
 async function api(baseUrl, method, route, body, allow404 = false) {
   for (let attempt = 1; ; attempt++) {
     try {
@@ -186,6 +198,16 @@ async function api(baseUrl, method, route, body, allow404 = false) {
       }
 
       if (allow404 && response.status === 404) return null;
+      if ((!response.ok || json.success === false) && isCloudflare1102(response, json, raw)) {
+        const err = new Error(
+          method + " " + route + ": HTTP 503 Cloudflare 1102 worker_exceeded_resources (not retryable). " +
+          "Do not retry the same request blindly. Reduce publish workload / split server-side work, then rerun import; it is idempotent and resumes. " +
+          JSON.stringify(json).slice(0, 500),
+        );
+        err.code = "CLOUDFLARE_1102";
+        err.retryable = false;
+        throw err;
+      }
       const retryable = response.status === 429 || response.status >= 500;
       if ((!response.ok || json.success === false) && retryable && attempt < 5) {
         await sleep(Math.min(1000 * attempt * attempt, 8000));
@@ -200,7 +222,8 @@ async function api(baseUrl, method, route, body, allow404 = false) {
       return json.data ?? json;
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
-      const retryable = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError" || /fetch failed|ECONNRESET|ETIMEDOUT|HTTP 5/i.test(msg));
+      const notRetryable = error?.code === "CLOUDFLARE_1102" || error?.retryable === false || /Cloudflare 1102|worker_exceeded_resources/i.test(msg);
+      const retryable = !notRetryable && error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError" || /fetch failed|ECONNRESET|ETIMEDOUT|HTTP 5/i.test(msg));
       if (retryable && attempt < 5) {
         await sleep(Math.min(1000 * attempt * attempt, 8000));
         continue;
@@ -320,14 +343,27 @@ async function resolveSlugConflict(baseUrl, err, currentId) {
   await api(baseUrl, "PUT", "/_emdash/api/content/reviews/" + encodeURIComponent(otherId), body);
 }
 
-async function publishReview(baseUrl, id) {
+async function publishReview(baseUrl, id, context = {}) {
+  const label = [
+    context.sourceId ? "sourceId=" + context.sourceId : null,
+    context.slug ? "slug=" + context.slug : null,
+    "emdashId=" + id,
+  ].filter(Boolean).join(" ");
   try {
     await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/publish", {});
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
-    if (!/SLUG_CONFLICT/.test(msg)) throw err;
-    await resolveSlugConflict(baseUrl, err, id);
-    await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/publish", {});
+    if (/SLUG_CONFLICT/.test(msg) && err?.code !== "CLOUDFLARE_1102") {
+      await resolveSlugConflict(baseUrl, err, id);
+      try {
+        await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(id) + "/publish", {});
+        return;
+      } catch (retryErr) {
+        const m = retryErr instanceof Error ? retryErr.message : String(retryErr);
+        throw new Error("Publish failed after slug-conflict recovery (" + label + "): " + m);
+      }
+    }
+    throw new Error("Publish failed (" + label + "): " + msg);
   }
 }
 
@@ -400,10 +436,10 @@ async function writeReview(baseUrl, record, existing, counts) {
     }
     counts.excluded++;
   } else if (isNew) {
-    await publishReview(baseUrl, id);
+    await publishReview(baseUrl, id, { sourceId: record.sourceId, slug: record.slug });
     counts.published++;
   } else if ((status === "published" || status === "published-with-changes") && changed) {
-    await publishReview(baseUrl, id);
+    await publishReview(baseUrl, id, { sourceId: record.sourceId, slug: record.slug });
     counts.published++;
   } else if (status === "published" || status === "published-with-changes") {
     counts.published++;
@@ -588,7 +624,15 @@ async function main() {
       byLegacyPath.get(record.legacyPath) ||
       bySourceId.get(record.sourceId) ||
       bySlug.get(record.slug);
-    contentMap["reviews:" + record.slug] = await writeReview(baseUrl, record, existing, counts);
+    try {
+      contentMap["reviews:" + record.slug] = await writeReview(baseUrl, record, existing, counts);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      throw new Error(
+        "Review import failed at sourceId=" + record.sourceId + " slug=" + record.slug + " legacyPath=" + record.legacyPath +
+        (existing?.id ? " emdashId=" + existing.id : "") + ": " + msg,
+      );
+    }
   }
 
   const verified = await listAllReviews(baseUrl);
@@ -634,6 +678,7 @@ async function main() {
     skipped: counts.skipped,
     published: counts.published,
     unpublished: counts.unpublished,
+    dedupedUnpublished: counts.dedupedUnpublished,
     excluded: counts.excluded,
     imported: verified.length,
     missingIds: missing.length,
