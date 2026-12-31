@@ -252,6 +252,7 @@ async function listAllReviews(baseUrl) {
 }
 
 async function getReview(baseUrl, id) {
+<<<<<<< HEAD
   for (let attempt = 1; ; attempt++) {
     try {
       const envelope = await api(
@@ -271,6 +272,15 @@ async function getReview(baseUrl, id) {
       await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
     }
   }
+=======
+  const envelope = await api(
+    baseUrl,
+    "GET",
+    "/_emdash/api/content/reviews/" + encodeURIComponent(id),
+  );
+  const item = unwrap(envelope);
+  return envelope?._rev ? { ...item, _rev: envelope._rev } : item;
+>>>>>>> ed686554e94dbf881a985aaf12a626d2455abdf0
 }
 
 async function writeReview(baseUrl, record, existing, counts) {

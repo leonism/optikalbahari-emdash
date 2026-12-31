@@ -1,23 +1,26 @@
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
-export default defineConfig(({ isPreview }) => ({
+export default defineConfig(() => ({
+  accountId: "281c94c282b3dbbc3feaaf8705972800",
   worker: {
-    name: "optikalbahari-emdash",
+    name: "optikalbahari-emdashcms",
     compatibilityDate: "2026-02-24",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "./src/worker.ts",
-    ...(isPreview
-      ? {}
-      : {
-          triggers: [
-            triggers.scheduled({
-              schedule: "* * * * *",
-            }),
-          ],
-        }),
+    observability: {
+      issues: { enabled: true },
+      logs: { enabled: true },
+      traces: { enabled: true },
+    },
+    triggers: [
+      triggers.scheduled({
+        schedule: "* * * * *",
+      }),
+    ],
     env: {
+      CLOUDINARY_CLOUD_NAME: bindings.text("divkqrf7k"),
       DB: bindings.d1({
-        name: "optikalbahari-emdashcms",
+        id: "f113a341-19e1-4548-9661-8f06141d6199",
       }),
       MEDIA: bindings.r2({
         name: "optikalbahari-emdashcms-media",

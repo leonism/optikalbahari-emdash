@@ -61,13 +61,12 @@ assert.doesNotMatch(astroConfig, /session:\s*false/, "Astro sessions must remain
 
 const cloudflareConfig = await read("cloudflare.config.ts");
 assert.match(cloudflareConfig, /defineConfig\(/);
-assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdash"/);
+assert.match(cloudflareConfig, /accountId:\s*"281c94c282b3dbbc3feaaf8705972800"/);
 assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdashcms"/);
+assert.match(cloudflareConfig, /id:\s*"f113a341-19e1-4548-9661-8f06141d6199"/);
 assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdashcms-media"/);
-assert.doesNotMatch(cloudflareConfig, /optikalbahari-emdash-preview/);
-assert.doesNotMatch(cloudflareConfig, /emdashcms-preview/);
-assert.doesNotMatch(cloudflareConfig, /previewUrl/);
-assert.doesNotMatch(cloudflareConfig, /EMDASH_ROOMS/);
+assert.match(cloudflareConfig, /id:\s*"99cfd0f15dbc4dcfb078178633219e2f"/);
+assert.doesNotMatch(cloudflareConfig, /staging|preview/i);
 assert.match(
   cloudflareConfig,
   /EmDashRoom:\s*exports\.durableObject\(\{\s*state:\s*"deleted",?\s*\}\)/,
