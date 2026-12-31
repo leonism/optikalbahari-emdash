@@ -20,9 +20,7 @@ interface CloudinaryAsset {
   tags?: string[];
 }
 
-interface MediaLibraryPayload {
-  assets?: CloudinaryAsset[];
-}
+type MediaLibraryPayload = CloudinaryAsset[] | { assets?: CloudinaryAsset[] };
 
 interface MediaLibraryInstance {
   show(options?: Record<string, unknown>): void;
@@ -147,7 +145,8 @@ export function CloudinaryWorkspacePage() {
           },
           {
             insertHandler: (payload) => {
-              const assets = (payload.assets ?? []).filter(
+              const sourceAssets = Array.isArray(payload) ? payload : (payload.assets ?? []);
+              const assets = sourceAssets.filter(
                 (asset) =>
                   asset &&
                   typeof asset.public_id === "string" &&
