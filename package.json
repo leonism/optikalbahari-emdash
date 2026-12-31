@@ -39,7 +39,8 @@
     "cloudinary": "^2.12.1",
     "emdash": "^1.8.0",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "@optikalbahari/cloudinary-media-tools": "file:plugins/cloudinary-media-tools"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
