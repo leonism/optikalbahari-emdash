@@ -166,28 +166,48 @@ function buildHeaders() {
   return headers;
 }
 
-async function api(baseUrl, method, route, body, allow404 = false) {
-  const response = await fetch(baseUrl + route, {
-    method,
-    headers: buildHeaders(),
-    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-    signal: AbortSignal.timeout(20000),
-  });
-  const raw = await response.text();
-  let json;
-  try {
-    json = JSON.parse(raw);
-  } catch {
-    json = { raw: raw.slice(0, 1000) };
-  }
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-  if (allow404 && response.status === 404) return null;
-  if (!response.ok || json.success === false) {
-    throw new Error(
-      method + " " + route + ": HTTP " + response.status + " " + JSON.stringify(json).slice(0, 700),
-    );
+async function api(baseUrl, method, route, body, allow404 = false) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(baseUrl + route, {
+        method,
+        headers: buildHeaders(),
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        signal: AbortSignal.timeout(20000),
+      });
+      const raw = await response.text();
+      let json;
+      try {
+        json = JSON.parse(raw);
+      } catch {
+        json = { raw: raw.slice(0, 1000) };
+      }
+
+      if (allow404 && response.status === 404) return null;
+      const retryable = response.status === 429 || response.status >= 500;
+      if ((!response.ok || json.success === false) && retryable && attempt < 5) {
+        await sleep(Math.min(1000 * attempt * attempt, 8000));
+        continue;
+      }
+      if (!response.ok || json.success === false) {
+        throw new Error(
+          method + " " + route + ": HTTP " + response.status + " " + JSON.stringify(json).slice(0, 700),
+        );
+      }
+      if (method !== "GET") await sleep(150);
+      return json.data ?? json;
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error);
+      const retryable = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError" || /fetch failed|ECONNRESET|ETIMEDOUT|HTTP 5/i.test(msg));
+      if (retryable && attempt < 5) {
+        await sleep(Math.min(1000 * attempt * attempt, 8000));
+        continue;
+      }
+      throw error;
+    }
   }
-  return json.data ?? json;
 }
 
 async function ensureReviewsCollection(baseUrl, schema) {
@@ -314,6 +334,7 @@ async function publishReview(baseUrl, id) {
 async function writeReview(baseUrl, record, existing, counts) {
   let item;
   let isNew = false;
+  let changed = false;
   if (existing?.id) {
     for (let attempt = 0; attempt < 2; attempt++) {
       const current = await getReview(baseUrl, existing.id);
@@ -342,6 +363,7 @@ async function writeReview(baseUrl, record, existing, counts) {
           );
           item = unwrap(updated);
           counts.updated++;
+          changed = true;
           break;
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
@@ -363,6 +385,7 @@ async function writeReview(baseUrl, record, existing, counts) {
     item = unwrap(created);
     counts.created++;
     isNew = true;
+    changed = true;
   }
 
   const id = item?.id || existing?.id;
@@ -379,8 +402,10 @@ async function writeReview(baseUrl, record, existing, counts) {
   } else if (isNew) {
     await publishReview(baseUrl, id);
     counts.published++;
-  } else if (status === "published" || status === "published-with-changes") {
+  } else if ((status === "published" || status === "published-with-changes") && changed) {
     await publishReview(baseUrl, id);
+    counts.published++;
+  } else if (status === "published" || status === "published-with-changes") {
     counts.published++;
   }
   // Existing unpublished/draft reviews stay unpublished (admin curation wins).
