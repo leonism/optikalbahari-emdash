@@ -38,7 +38,7 @@ const borderStrong = "1px solid color-mix(in srgb, currentColor 24%, transparent
 const muted = "color-mix(in srgb, currentColor 62%, transparent)";
 const softBg = "color-mix(in srgb, currentColor 4%, transparent)";
 const cardBg = "color-mix(in srgb, currentColor 2%, transparent)";
-const PAGE_SIZE = 25;
+const PAGE_SIZES = [50, 100, 200, 500] as const;
 
 function fmtUsd(v: unknown) {
   return typeof v === "number" && Number.isFinite(v) ? `$${v.toFixed(2)}` : "—";
@@ -74,6 +74,7 @@ export function ReviewsAdminPage() {
   const [pub, setPub] = React.useState("all");
   const [sort, setSort] = React.useState("date_desc");
   const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState<number>(100);
   const [openMenu, setOpenMenu] = React.useState<string | null>(null);
 
   async function load() {
@@ -172,14 +173,14 @@ export function ReviewsAdminPage() {
     return out;
   }, [items, q, rating, pub, sort]);
 
-  React.useEffect(() => { setPage(1); }, [q, rating, pub, sort]);
+  React.useEffect(() => { setPage(1); }, [q, rating, pub, sort, pageSize]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const safePage = Math.min(page, totalPages);
   const pageItems = React.useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE;
-    return filtered.slice(start, start + PAGE_SIZE);
-  }, [filtered, safePage]);
+    const start = (safePage - 1) * pageSize;
+    return filtered.slice(start, start + pageSize);
+  }, [filtered, safePage, pageSize]);
 
   const apify = status?.apify;
   const limits = apify?.limits;
@@ -311,8 +312,11 @@ export function ReviewsAdminPage() {
           <option value="date_asc">Oldest</option>
           <option value="rating_desc">Rating high→low</option>
           <option value="rating_asc">Rating low→high</option>
-          <option value="has_image_desc">Has image first</option>
-          <option value="has_image_asc">No image first</option>
+          <option value="has_image_desc">Has review photos first</option>
+          <option value="has_image_asc">No review photos first</option>
+        </select>
+        <select className="ra-select" aria-label="Rows per page" value={String(pageSize)} onChange={(e) => setPageSize(Number(e.currentTarget.value) || 100)} style={inputStyle}>
+          {PAGE_SIZES.map((n) => <option key={n} value={String(n)}>Show {n}</option>)}
         </select>
         <div style={{ color: muted, fontSize: 13, marginLeft: "auto" }}>{filtered.length} / {items.length} reviews</div>
       </div>
