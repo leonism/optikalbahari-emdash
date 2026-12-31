@@ -74,6 +74,7 @@ export function ReviewsAdminPage() {
   const [pub, setPub] = React.useState("all");
   const [sort, setSort] = React.useState("date_desc");
   const [page, setPage] = React.useState(1);
+  const [openMenu, setOpenMenu] = React.useState<string | null>(null);
 
   async function load() {
     setLoading(true);
@@ -97,6 +98,14 @@ export function ReviewsAdminPage() {
   }
 
   React.useEffect(() => { void load(); }, []);
+  React.useEffect(() => {
+    function onDoc(e: MouseEvent) {
+      const t = e.target as HTMLElement | null;
+      if (!t?.closest?.("[data-ra-menu]")) setOpenMenu(null);
+    }
+    document.addEventListener("click", onDoc);
+    return () => document.removeEventListener("click", onDoc);
+  }, []);
 
   async function togglePublish(item: ReviewItem) {
     setBusy(item.id);
@@ -151,8 +160,8 @@ export function ReviewsAdminPage() {
       const db = Date.parse(str(b.data?.published_at_source)) || 0;
       const ra = num(a.data?.rating);
       const rb = num(b.data?.rating);
-      const ia = (str(a.data?.reviewer_photo_url) || photos(a.data?.review_photos).length > 0) ? 1 : 0;
-      const ib = (str(b.data?.reviewer_photo_url) || photos(b.data?.review_photos).length > 0) ? 1 : 0;
+      const ia = photos(a.data?.review_photos).length;
+      const ib = photos(b.data?.review_photos).length;
       if (sort === "rating_desc") return rb - ra || db - da;
       if (sort === "rating_asc") return ra - rb || db - da;
       if (sort === "date_asc") return da - db;
@@ -205,6 +214,20 @@ export function ReviewsAdminPage() {
     flex: "0 0 auto",
     textDecoration: "none",
   } as React.CSSProperties);
+  const menuBtn: React.CSSProperties = {
+    appearance: "none",
+    border: "none",
+    background: "transparent",
+    color: "inherit",
+    padding: "8px 10px",
+    borderRadius: 8,
+    fontSize: 13,
+    textAlign: "left",
+    cursor: "pointer",
+    textDecoration: "none",
+    display: "block",
+    width: "100%",
+  };
   const inputStyle: React.CSSProperties = {
     border: "1px solid color-mix(in srgb, currentColor 32%, transparent)",
     background: "color-mix(in srgb, currentColor 3%, transparent)",
@@ -298,7 +321,7 @@ export function ReviewsAdminPage() {
         <table style={{ width: "100%", borderCollapse: "separate", borderSpacing: 0, fontSize: 13 }}>
           <thead>
             <tr>
-              {["Rating", "Reviewer / Text", "Photos", "Image", "Date", "Status", "Actions"].map((h) => (
+              {["Rating", "Reviewer / Text", "Photos", "Review photos", "Date", "Status", ""].map((h) => (
                 <th key={h} style={{ textAlign: "left", borderBottom: border, padding: "11px 10px", whiteSpace: "nowrap", color: muted, fontWeight: 600, fontSize: 12 }}>{h}</th>
               ))}
             </tr>
@@ -308,7 +331,7 @@ export function ReviewsAdminPage() {
               const d = item.data || {};
               const p = photos(d.review_photos);
               const avatar = str(d.reviewer_photo_url);
-              const hasImage = Boolean(avatar || p.length > 0);
+              const hasReviewPhotos = p.length > 0;
               return (
                 <tr key={item.id}>
                   <td style={{ borderBottom: border, padding: "10px", whiteSpace: "nowrap", verticalAlign: "top" }} title={String(num(d.rating))}>
@@ -331,8 +354,8 @@ export function ReviewsAdminPage() {
                     </div>
                   </td>
                   <td style={{ borderBottom: border, padding: "10px", verticalAlign: "top", whiteSpace: "nowrap" }}>
-                    <span title={hasImage ? `Has image${p.length ? ` (${p.length} review photo${p.length>1?"s":""})` : " (avatar)"}` : "No image"} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: hasImage ? "#16a34a" : muted, fontSize: 12, fontWeight: 600 }}>
-                      <Icon name={hasImage ? "image" : "noimage"} />{hasImage ? "Yes" : "No"}
+                    <span title={hasReviewPhotos ? `${p.length} review photo${p.length>1?"s":""}` : "No review photos"} style={{ display: "inline-flex", alignItems: "center", gap: 6, color: hasReviewPhotos ? "#16a34a" : muted, fontSize: 12, fontWeight: 600 }}>
+                      <Icon name={hasReviewPhotos ? "image" : "noimage"} />{hasReviewPhotos ? `Yes (${p.length})` : "No"}
                     </span>
                   </td>
                   <td style={{ borderBottom: border, padding: "10px", whiteSpace: "nowrap", verticalAlign: "top", color: muted, fontSize: 12 }}>{fmtDate(str(d.published_at_source))}</td>
@@ -340,12 +363,24 @@ export function ReviewsAdminPage() {
                     <span style={{ padding: "4px 9px", borderRadius: 999, fontSize: 11, fontWeight: 600, border, background: item.status === "published" ? "color-mix(in srgb, #22c55e 14%, transparent)" : "color-mix(in srgb, currentColor 6%, transparent)", color: item.status === "published" ? "#16a34a" : muted }}>{item.status}</span>
                   </td>
                   <td style={{ borderBottom: border, padding: "10px", whiteSpace: "nowrap", verticalAlign: "top" }}>
-                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                      <button style={iconBtn} onClick={() => void togglePublish(item)} disabled={busy === item.id} title={item.status === "published" ? "Unpublish" : "Publish"} aria-label={item.status === "published" ? "Unpublish" : "Publish"}>
-                        <Icon name={item.status === "published" ? "unpublish" : "publish"} />
+                    <div style={{ position: "relative" }} data-ra-menu>
+                      <button
+                        style={iconBtn}
+                        onClick={(e) => { e.stopPropagation(); setOpenMenu((m) => (m === item.id ? null : item.id)); }}
+                        aria-label="Actions"
+                        title="Actions"
+                      >
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
                       </button>
-                      <a href={`/_emdash/admin/content/reviews/${encodeURIComponent(item.id)}`} style={iconBtn} title="Edit" aria-label="Edit"><Icon name="edit" /></a>
-                      {str(d.review_url) ? <a href={str(d.review_url)} target="_blank" rel="noreferrer" style={iconBtn} title="Open on Google" aria-label="Open on Google"><Icon name="google" /></a> : null}
+                      {openMenu === item.id ? (
+                        <div style={{ position: "absolute", right: 0, top: 36, minWidth: 170, background: "color-mix(in srgb, Canvas 92%, currentColor 8%)", color: "inherit", border, borderRadius: 10, boxShadow: "0 8px 24px rgba(0,0,0,.18)", padding: 6, display: "grid", gap: 2, zIndex: 30 }}>
+                          <button style={menuBtn} disabled={busy === item.id} onClick={() => { setOpenMenu(null); void togglePublish(item); }}>
+                            {item.status === "published" ? "Unpublish" : "Publish"}
+                          </button>
+                          <a style={menuBtn as any} href={`/_emdash/admin/content/reviews/${encodeURIComponent(item.id)}`} onClick={() => setOpenMenu(null)}>Edit</a>
+                          {str(d.review_url) ? <a style={menuBtn as any} href={str(d.review_url)} target="_blank" rel="noreferrer" onClick={() => setOpenMenu(null)}>Open on Google</a> : null}
+                        </div>
+                      ) : null}
                     </div>
                   </td>
                 </tr>
