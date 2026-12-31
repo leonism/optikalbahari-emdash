@@ -27,8 +27,9 @@ async function fetchAllReviews(): Promise<ReviewItem[]> {
   for (let i = 0; i < 20; i++) {
     const page: any = await fetchContentList("reviews", { limit: 100, cursor } as any);
     items.push(...((page.items || []) as ReviewItem[]));
-    if (!page.hasMore || !page.cursor) break;
-    cursor = page.cursor;
+    const next = page.nextCursor ?? page.cursor;
+    if (!next) break;
+    cursor = next;
   }
   return items;
 }
