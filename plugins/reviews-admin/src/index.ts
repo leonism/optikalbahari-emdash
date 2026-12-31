@@ -38,7 +38,7 @@ export function createPlugin(options: ReviewsAdminOptions = {}) {
   return definePlugin({
     id: PLUGIN_ID,
     version: PLUGIN_VERSION,
-    capabilities: ["content:read", "content:write", "content:publish"],
+    capabilities: ["content:read", "content:write", "content:publish", "network:request"],
     allowedHosts: ["api.github.com", "api.apify.com"],
     admin: {
       entry: ADMIN_ENTRY,
