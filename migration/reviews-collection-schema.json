@@ -3,7 +3,7 @@
   "label": "Google Reviews",
   "labelSingular": "Google Review",
   "description": "Imported public Google customer reviews for the Optikal Bahari testimonials page.",
-  "hidden": true,
+  "hidden": false,
   "routable": false,
   "supports": [
     "drafts",

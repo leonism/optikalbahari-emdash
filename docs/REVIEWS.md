@@ -2,7 +2,7 @@
 
 Google reviews for `/testimoni/` come from `public/api/reviews.json` (static snapshot). The frontend (`public/assets/js/reviews-ee5f901e98.js`) fetches that JSON and renders client-side.
 
-This repo uses **no custom DB** for review delivery. Curation uses the existing **EmDash hidden `reviews` collection** (admin UI) when you want to pick which reviews to publish.
+This repo uses **no custom DB** for review delivery. Curation uses the existing EmDash `reviews` collection (admin UI) when you want to pick which reviews to publish.
 
 ## Source
 

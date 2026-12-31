@@ -61,8 +61,12 @@ function normalizeTarget(value) {
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("Target URL must not contain credentials, query strings, or fragments.");
   }
-  if (!/^(?:[a-z0-9-]+-)?optikalbahari-emdash\.gerryleonugroho\.workers\.dev$/i.test(url.hostname)) {
-    throw new Error("Only Optikal Bahari Worker Preview URLs are allowed. Production/custom domains are refused.");
+  const host = url.hostname.toLowerCase();
+  const allowed =
+    host === "v2.optikalbahari.com" ||
+    /^(?:[a-z0-9-]+-)?optikalbahari-emdash\.gerryleonugroho\.workers\.dev$/.test(host);
+  if (!allowed) {
+    throw new Error("Only Optikal Bahari EmDash hosts are allowed (v2.optikalbahari.com or *-optikalbahari-emdash.gerryleonugroho.workers.dev).");
   }
   return url.origin;
 }
@@ -86,11 +90,13 @@ function makeRecords(importFile) {
     slugs.add(slug);
 
     const legacyPath = "/_reviews/" + encodeURIComponent(id);
+    const reviewerName = String(review.author || "Google reviewer");
+    const rating = Math.max(0, Math.min(5, Math.trunc(Number(review.rating || 0))));
     const data = {
-      title: "Google review by " + String(review.author || "Google reviewer"),
-      reviewer_name: String(review.author || "Google reviewer"),
+      title: `${rating}★ ${reviewerName}`,
+      reviewer_name: reviewerName,
       review_text: String(review.translatedText || review.text || ""),
-      rating: Math.trunc(Number(review.rating || 0)),
+      rating,
       published_at_source: String(review.publishedAt || ""),
       owner_response: String(review.ownerResponse || ""),
       owner_response_at: String(review.ownerResponseAt || ""),
@@ -191,7 +197,7 @@ async function ensureReviewsCollection(baseUrl, schema) {
       label: schema.label,
       labelSingular: schema.labelSingular,
       description: schema.description,
-      hidden: true,
+      hidden: schema.hidden === true,
       routable: false,
       supports: schema.supports,
     });
@@ -200,9 +206,17 @@ async function ensureReviewsCollection(baseUrl, schema) {
     );
   }
 
-  if (!collection) throw new Error("Could not create or read the hidden reviews collection.");
-  if (collection.hidden === false || collection.routable === true) {
-    throw new Error("Existing reviews collection is not hidden/non-routable. Refusing to change its exposure automatically.");
+  if (!collection) throw new Error("Could not create or read the reviews collection.");
+  const wantHidden = schema.hidden === true;
+  const wantRoutable = schema.routable === true;
+  if (Boolean(collection.hidden) !== wantHidden || Boolean(collection.routable) !== wantRoutable) {
+    await api(baseUrl, "PUT", "/_emdash/api/schema/collections/reviews", {
+      hidden: wantHidden,
+      routable: wantRoutable,
+    });
+    collection = unwrap(
+      await api(baseUrl, "GET", "/_emdash/api/schema/collections/reviews?includeFields=true"),
+    );
   }
 
   const existingFields = new Map((collection.fields || []).map((field) => [field.slug, field]));
@@ -238,24 +252,52 @@ async function listAllReviews(baseUrl) {
 }
 
 async function getReview(baseUrl, id) {
-  return unwrap(
-    await api(baseUrl, "GET", "/_emdash/api/content/reviews/" + encodeURIComponent(id)),
-  );
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const envelope = await api(
+        baseUrl,
+        "GET",
+        "/_emdash/api/content/reviews/" + encodeURIComponent(id),
+      );
+      const item = unwrap(envelope);
+      return envelope?._rev ? { ...item, _rev: envelope._rev } : item;
+    } catch (error) {
+      const retryable =
+        error instanceof Error &&
+        (error.name === "TimeoutError" ||
+          error.name === "AbortError" ||
+          /fetch failed|ECONNRESET|ETIMEDOUT/i.test(error.message));
+      if (!retryable || attempt >= 3) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+    }
+  }
 }
 
 async function writeReview(baseUrl, record, existing, counts) {
   let item;
   if (existing?.id) {
     const current = await getReview(baseUrl, existing.id);
-    const revision = current?._rev || current?.rev;
-    if (!revision) throw new Error("Existing review has no revision token: " + record.legacyPath);
+    const revision =
+      current?._rev ??
+      current?.rev ??
+      current?.revision ??
+      current?.revisionId ??
+      current?.revision_id ??
+      current?.draftRevisionId ??
+      current?.liveRevisionId;
+    if (revision === undefined || revision === null || revision === "") {
+      const keys = current && typeof current === "object" ? Object.keys(current).slice(0, 20).join(",") : typeof current;
+      throw new Error("Existing review has no revision token: " + record.legacyPath + " (keys: " + keys + ")");
+    }
 
     if (!sameJson(current.data || {}, record.data) || current.slug !== record.slug) {
+      const body = { data: record.data, slug: record.slug, _rev: String(revision) };
+      if (typeof current.version === "number") body.version = current.version;
       const updated = await api(
         baseUrl,
         "PUT",
         "/_emdash/api/content/reviews/" + encodeURIComponent(existing.id),
-        { data: record.data, slug: record.slug, _rev: revision },
+        body,
       );
       item = unwrap(updated);
       counts.updated++;
@@ -373,7 +415,7 @@ async function main() {
   const records = makeRecords(importFile);
 
   assert.equal(schema.slug, "reviews");
-  assert.equal(schema.hidden, true);
+  assert.equal(schema.hidden, false);
   assert.equal(schema.routable, false);
   assert.ok(schema.fields.some((field) => field.slug === "excluded_from_display" && field.type === "boolean"));
 
