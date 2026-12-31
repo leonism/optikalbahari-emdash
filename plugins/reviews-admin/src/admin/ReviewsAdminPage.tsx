@@ -30,6 +30,12 @@ function photos(v: unknown): string[] {
   return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.startsWith("http")) : [];
 }
 
+const border = "1px solid color-mix(in srgb, currentColor 14%, transparent)";
+const borderStrong = "1px solid color-mix(in srgb, currentColor 24%, transparent)";
+const muted = "color-mix(in srgb, currentColor 62%, transparent)";
+const softBg = "color-mix(in srgb, currentColor 4%, transparent)";
+const cardBg = "color-mix(in srgb, currentColor 2%, transparent)";
+
 async function fetchAllReviews(): Promise<ReviewItem[]> {
   const items: ReviewItem[] = [];
   let cursor: string | undefined;
@@ -144,17 +150,33 @@ export function ReviewsAdminPage() {
   const monthly = apify?.monthlyUsage;
   const gh = status?.github;
 
+  const btn = (primary = false): React.CSSProperties => ({
+    appearance: "none",
+    border: primary ? "1px solid color-mix(in srgb, currentColor 35%, transparent)" : borderStrong,
+    background: primary ? "color-mix(in srgb, currentColor 10%, transparent)" : "transparent",
+    color: "inherit",
+    padding: "8px 12px",
+    borderRadius: 8,
+    fontSize: 13,
+    fontWeight: 600,
+    cursor: "pointer",
+    lineHeight: 1.2,
+  });
+  const inputStyle: React.CSSProperties = {
+    border, background: "transparent", color: "inherit", padding: "9px 12px", borderRadius: 8, fontSize: 13, minWidth: 0,
+  };
+
   return (
     <div style={{ padding: 20, display: "grid", gap: 16, fontFamily: "system-ui, sans-serif" }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, alignItems: "start", flexWrap: "wrap" }}>
         <div>
           <h1 style={{ margin: 0, fontSize: 24 }}>Google Reviews</h1>
-          <div style={{ color: "#666", marginTop: 4 }}>Dedicated reviews admin: stars, sort, publish control, sync, Apify cost, reconciliation.</div>
+          <div style={{ color: muted, marginTop: 4 }}>Dedicated reviews admin: stars, sort, publish control, sync, Apify cost, reconciliation.</div>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <button onClick={() => void load()} disabled={loading || !!busy}>Refresh</button>
-          <button onClick={() => void dispatch("delta")} disabled={!!busy}>{busy === "sync:delta" ? "Dispatching..." : "Run delta sync"}</button>
-          <button onClick={() => void dispatch("full")} disabled={!!busy}>{busy === "sync:full" ? "Dispatching..." : "Run full sync"}</button>
+          <button style={btn()} onClick={() => void load()} disabled={loading || !!busy}>{loading ? "Refreshing..." : "Refresh"}</button>
+          <button style={btn()} onClick={() => void dispatch("delta")} disabled={!!busy}>{busy === "sync:delta" ? "Dispatching..." : "Run delta sync"}</button>
+          <button style={btn(true)} onClick={() => void dispatch("full")} disabled={!!busy}>{busy === "sync:full" ? "Dispatching..." : "Run full sync"}</button>
         </div>
       </div>
 
@@ -175,7 +197,7 @@ export function ReviewsAdminPage() {
           <KV k="GitHub token" v={status?.hasGithubToken ? "configured" : "missing (set GITHUB_ACTIONS_TOKEN)"} />
           <KV k="Last run" v={gh?.lastRun ? `${gh.lastRun.status}/${gh.lastRun.conclusion || "—"}` : (status?.hasGithubToken ? "none" : "—")} />
           {gh?.lastRun?.htmlUrl ? <a href={gh.lastRun.htmlUrl} target="_blank" rel="noreferrer">Open last run</a> : null}
-          {gh?.lastRun?.createdAt ? <div style={{ color: "#666", fontSize: 12 }}>At: {gh.lastRun.createdAt}</div> : null}
+          {gh?.lastRun?.createdAt ? <div style={{ color: muted, fontSize: 12 }}>At: {gh.lastRun.createdAt}</div> : null}
         </Card>
         <Card title="Apify allowance / cost">
           <KV k="Apify token" v={status?.hasApifyToken ? "configured" : "missing (set APIFY_TOKEN)"} />
@@ -185,14 +207,14 @@ export function ReviewsAdminPage() {
           <KV k="Remaining (USD)" v={fmtUsd(limits?.remainingUsd)} />
           <KV k="Avg recent run cost" v={fmtUsd(apify?.avgRunCostUsd)} />
           <KV k="Est. delta/full run" v={typeof apify?.avgRunCostUsd === "number" ? `${fmtUsd(apify.avgRunCostUsd)} / ${fmtUsd(apify.avgRunCostUsd)} (run-level avg)` : "—"} />
-          <div style={{ color: "#666", fontSize: 12 }}>Allowance from Apify monthly usage/limits (not prepaid credits). Actual cost shown after run in Apify.</div>
+          <div style={{ color: muted, fontSize: 12 }}>Allowance from Apify monthly usage/limits (not prepaid credits). Actual cost shown after run in Apify.</div>
         </Card>
         <Card title="Reconciliation">
           <KV k="Google reported" v={status?.reconciliation?.googleReportedCount ?? 521} />
           <KV k="EmDash total" v={status?.reconciliation?.emdashTotal ?? "—"} />
           <KV k="Unique source IDs" v={status?.reconciliation?.emdashUniqueSourceIds ?? "—"} />
           <KV k="Gap vs Google" v={status?.reconciliation?.gapVsGoogle ?? "—"} />
-          <div style={{ color: "#666", fontSize: 12, marginTop: 6 }}>{(status?.reconciliation?.likelyCauses || []).join(" ")}</div>
+          <div style={{ color: muted, fontSize: 12, marginTop: 6 }}>{(status?.reconciliation?.likelyCauses || []).join(" ")}</div>
         </Card>
       </div>
 
@@ -213,7 +235,7 @@ export function ReviewsAdminPage() {
           <option value="rating_desc">Rating high→low</option>
           <option value="rating_asc">Rating low→high</option>
         </select>
-        <div style={{ color: "#666" }}>{filtered.length} shown</div>
+        <div style={{ color: muted }}>{filtered.length} / {items.length} reviews</div>
       </div>
 
       <div style={{ overflowX: "auto" }}>
@@ -221,7 +243,7 @@ export function ReviewsAdminPage() {
           <thead>
             <tr>
               {["Rating", "Reviewer / Text", "Photos", "Date", "Status", "Actions"].map((h) => (
-                <th key={h} style={{ textAlign: "left", borderBottom: "1px solid #ddd", padding: "8px 6px", whiteSpace: "nowrap" }}>{h}</th>
+                <th key={h} style={{ textAlign: "left", borderBottom: border, padding: "8px 6px", whiteSpace: "nowrap" }}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -232,30 +254,30 @@ export function ReviewsAdminPage() {
               const avatar = str(d.reviewer_photo_url);
               return (
                 <tr key={item.id}>
-                  <td style={{ borderBottom: "1px solid #eee", padding: 6, whiteSpace: "nowrap" }} title={String(num(d.rating))}>
+                  <td style={{ borderBottom: border, padding: 6, whiteSpace: "nowrap" }} title={String(num(d.rating))}>
                     <div style={{ color: "#f59e0b", fontSize: 16 }}>{stars(num(d.rating))}</div>
-                    <div style={{ color: "#666" }}>{num(d.rating)}/5</div>
+                    <div style={{ color: muted }}>{num(d.rating)}/5</div>
                   </td>
-                  <td style={{ borderBottom: "1px solid #eee", padding: 6, minWidth: 320 }}>
+                  <td style={{ borderBottom: border, padding: 6, minWidth: 320 }}>
                     <div style={{ fontWeight: 600 }}>{str(d.reviewer_name) || "(no name)"}</div>
-                    <div style={{ color: "#666", margin: "4px 0", whiteSpace: "pre-wrap" }}>{str(d.review_text).slice(0, 220)}{str(d.review_text).length > 220 ? "…" : ""}</div>
+                    <div style={{ color: muted, margin: "4px 0", whiteSpace: "pre-wrap" }}>{str(d.review_text).slice(0, 220)}{str(d.review_text).length > 220 ? "…" : ""}</div>
                     <div style={{ color: "#888", fontSize: 12 }}>{str(d.source_review_id)}</div>
                   </td>
-                  <td style={{ borderBottom: "1px solid #eee", padding: 6, minWidth: 180 }}>
+                  <td style={{ borderBottom: border, padding: 6, minWidth: 180 }}>
                     <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
                       {avatar ? <img src={avatar} alt="" width={40} height={40} style={{ width: 40, height: 40, objectFit: "cover", borderRadius: 20, background: "#eee" }} loading="lazy" /> : null}
                       {p.slice(0, 3).map((url) => (
                         <img key={url} src={url} alt="" width={40} height={40} style={{ width: 40, height: 40, objectFit: "cover", borderRadius: 6, background: "#eee" }} loading="lazy" />
                       ))}
-                      {p.length > 3 ? <span style={{ color: "#666", alignSelf: "center" }}>+{p.length - 3}</span> : null}
-                      {!avatar && p.length === 0 ? <span style={{ color: "#999" }}>No photos</span> : null}
+                      {p.length > 3 ? <span style={{ color: muted, alignSelf: "center" }}>+{p.length - 3}</span> : null}
+                      {!avatar && p.length === 0 ? <span style={{ color: muted }}>No photos</span> : null}
                     </div>
                   </td>
-                  <td style={{ borderBottom: "1px solid #eee", padding: 6, whiteSpace: "nowrap" }}>{str(d.published_at_source).slice(0, 19).replace("T", " ") || "—"}</td>
-                  <td style={{ borderBottom: "1px solid #eee", padding: 6 }}>
+                  <td style={{ borderBottom: border, padding: 6, whiteSpace: "nowrap" }}>{str(d.published_at_source).slice(0, 19).replace("T", " ") || "—"}</td>
+                  <td style={{ borderBottom: border, padding: 6 }}>
                     <span style={{ padding: "2px 8px", borderRadius: 999, background: item.status === "published" ? "#dcfce7" : "#f3f4f6", color: item.status === "published" ? "#166534" : "#374151" }}>{item.status}</span>
                   </td>
-                  <td style={{ borderBottom: "1px solid #eee", padding: 6, whiteSpace: "nowrap" }}>
+                  <td style={{ borderBottom: border, padding: 6, whiteSpace: "nowrap" }}>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       <button onClick={() => void togglePublish(item)} disabled={busy === item.id}>{busy === item.id ? "..." : item.status === "published" ? "Unpublish" : "Publish"}</button>
                       <a href={`/_emdash/admin/content/reviews/${encodeURIComponent(item.id)}`} target="_blank" rel="noreferrer">Edit</a>
@@ -268,17 +290,24 @@ export function ReviewsAdminPage() {
           </tbody>
         </table>
       </div>
-      {loading ? <div style={{ color: "#666" }}>Loading...</div> : null}
+      {loading ? <div style={{ color: muted }}>Loading...</div> : null}
     </div>
   );
 }
 
 function Card(props: { title: string; children: React.ReactNode }) {
-  return <div style={{ border: "1px solid #e5e7eb", borderRadius: 10, padding: 14, background: "#fff" }}><div style={{ fontWeight: 700, marginBottom: 8 }}>{props.title}</div><div style={{ display: "grid", gap: 6 }}>{props.children}</div></div>;
+  return <div style={{ border: "1px solid #e5e7eb", borderRadius: 10, padding: 14, background: cardBg }}><div style={{ fontWeight: 700, marginBottom: 8 }}>{props.title}</div><div style={{ display: "grid", gap: 6 }}>{props.children}</div></div>;
 }
 function KV(props: { k: string; v: React.ReactNode }) {
-  return <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span style={{ color: "#666" }}>{props.k}</span><strong style={{ textAlign: "right" }}>{props.v as any}</strong></div>;
+  return <div style={{ display: "flex", justifyContent: "space-between", gap: 12 }}><span style={{ color: muted }}>{props.k}</span><strong style={{ textAlign: "right" }}>{props.v as any}</strong></div>;
 }
+function fmtDate(v: string) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (Number.isNaN(d.getTime())) return v.slice(0, 10);
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+
 function fmtUsd(v: unknown) {
   return typeof v === "number" && Number.isFinite(v) ? `$${v.toFixed(2)}` : "—";
 }
