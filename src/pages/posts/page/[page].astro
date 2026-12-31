@@ -22,11 +22,7 @@ const pages = Array.from({length: totalPages}, (_,i)=>i+1).slice(0, 6);
 			<section class="col-lg-10 col-md-10 mx-auto" aria-label="Artikel Optikal Bahari">
 				<section id={`posts-category-section-${pageNum}`}><div class="row">
 					{posts.map((post, idx) => (
-						<PostCard
-							post={post}
-							variant="posts"
-							colClass={idx === 0 ? "col-12 col-md-12 col-lg-4 mb-5" : undefined}
-						/>
+						<PostCard post={post} variant="posts" />
 					))}
 				</div></section>
 				{totalPages > 1 && (
