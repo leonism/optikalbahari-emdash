@@ -2,7 +2,7 @@ import * as React from "react";
 import { CLOUDINARY_CLOUD_NAME } from "../config.js";
 
 const MEDIA_LIBRARY_SCRIPT = "https://media-library.cloudinary.com/global/all.js";
-const STUDIO_WIDGET_SCRIPT = "https://studio-widget.cloudinary.com/latest/all.js";
+const MEDIA_EDITOR_SCRIPT = "https://media-editor.cloudinary.com/latest/all.js";
 
 interface CloudinaryAsset {
   asset_id?: string;
@@ -28,12 +28,12 @@ interface MediaLibraryInstance {
   on?(event: string, callback: (payload?: unknown) => void): void;
 }
 
-interface StudioWidgetInstance {
-  update(options: { publicIds: string[]; transformation?: string }): void;
-  show(options?: { resetState?: boolean }): void;
+interface MediaEditorInstance {
+  update(options: Record<string, unknown>): void;
+  show(): void;
   hide(): void;
   destroy?(): void;
-  on(event: "insert" | "close", callback: (payload?: string) => void): void;
+  on(event: "export", callback: (payload?: { assets?: Array<{ url?: string; secureUrl?: string; downloadUrl?: string }> }) => void): void;
 }
 
 interface CloudinaryGlobal {
@@ -46,7 +46,7 @@ interface CloudinaryGlobal {
     },
   ) => MediaLibraryInstance;
   openMediaLibrary?: (config: Record<string, unknown>, callbacks?: Record<string, unknown>) => unknown;
-  studioWidget?: (config: Record<string, unknown>) => StudioWidgetInstance;
+  mediaEditor?: (options?: { appendTo?: HTMLElement }) => MediaEditorInstance;
 }
 
 declare global {
@@ -111,8 +111,8 @@ function loadMediaLibrary(): Promise<void> {
   return loadScript(MEDIA_LIBRARY_SCRIPT, () => Boolean(window.cloudinary?.createMediaLibrary));
 }
 
-function loadStudioWidget(): Promise<void> {
-  return loadScript(STUDIO_WIDGET_SCRIPT, () => Boolean(window.cloudinary?.studioWidget));
+function loadMediaEditor(): Promise<void> {
+  return loadScript(MEDIA_EDITOR_SCRIPT, () => Boolean(window.cloudinary?.mediaEditor));
 }
 
 export function CloudinaryWorkspacePage() {
@@ -122,11 +122,11 @@ export function CloudinaryWorkspacePage() {
   const [activeAssetKey, setActiveAssetKey] = React.useState<string>();
   const [copiedVariant, setCopiedVariant] = React.useState<string>();
   const [copyError, setCopyError] = React.useState<string>();
-  const [studioError, setStudioError] = React.useState<string>();
-  const [studioUrl, setStudioUrl] = React.useState<string>();
-  const [studioReady, setStudioReady] = React.useState(false);
+  const [editorError, setEditorError] = React.useState<string>();
+  const [editorUrl, setEditorUrl] = React.useState<string>();
+  const [editorReady, setEditorReady] = React.useState(false);
   const mediaLibrary = React.useRef<MediaLibraryInstance>();
-  const studioWidget = React.useRef<StudioWidgetInstance>();
+  const mediaEditor = React.useRef<MediaEditorInstance>();
   const studioContainer = React.useRef<HTMLDivElement>(null);
 
   React.useEffect(() => {
@@ -158,7 +158,7 @@ export function CloudinaryWorkspacePage() {
                 setActiveAssetKey(assetKey(assets[0]));
                 setCopiedVariant(undefined);
                 setCopyError(undefined);
-                setStudioUrl(undefined);
+                setEditorUrl(undefined);
               }
             },
           },
@@ -172,7 +172,7 @@ export function CloudinaryWorkspacePage() {
     return () => {
       active = false;
       mediaLibrary.current?.hide();
-      studioWidget.current?.destroy?.();
+      mediaEditor.current?.destroy?.();
     };
   }, []);
 
@@ -195,56 +195,69 @@ export function CloudinaryWorkspacePage() {
     if (view === "collections") library.show({ collection: {} });
   }, []);
 
-  const openStudio = React.useCallback(async (asset: CloudinaryAsset) => {
-    setStudioError(undefined);
-    setStudioUrl(undefined);
+  const openMediaEditor = React.useCallback(async (asset: CloudinaryAsset) => {
+    setEditorError(undefined);
+    setEditorUrl(undefined);
     try {
-      await loadStudioWidget();
-      const response = await fetch("/api/cloudinary/client-config.json", { credentials: "same-origin" });
-      if (!response.ok) throw new Error("Cloudinary Studio is not configured. Check the server-side CLOUDINARY_API_KEY setting.");
-      const config = await response.json() as { apiKey?: string; cloudName?: string };
-      if (!config.apiKey || config.cloudName !== CLOUDINARY_CLOUD_NAME) {
-        throw new Error("Cloudinary Studio credentials are missing or do not match this media library.");
+      await loadMediaEditor();
+      if (!window.cloudinary?.mediaEditor || !studioContainer.current) {
+        throw new Error("Cloudinary Media Editor could not be initialized in this browser.");
       }
-      if (!window.cloudinary?.studioWidget || !studioContainer.current) {
-        throw new Error("Cloudinary Studio could not be initialized in this browser.");
-      }
-      if (!studioWidget.current) {
-        const instance = window.cloudinary.studioWidget({
-          cloudName: CLOUDINARY_CLOUD_NAME,
-          apiKey: config.apiKey,
-          appendTo: studioContainer.current,
-          iframeAttr: { title: "Cloudinary Studio image editor" },
-          featureConfig: {
-            hideDownloadAssetButton: false,
-            hideSaveAssetButton: false,
-            hideSaveTemplateButton: false,
-            hideDeliveryTab: false,
-            hideTemplatesTab: false,
-            hideAiChatTab: false,
-            hideWelcomeModal: true,
-            showInsertButton: true,
-            canUseRefiners: true,
-            canChangePreviewImage: true,
-            advancedCodeSnippet: true,
-            startWithManualCrop: false,
-            f_auto: true,
-            q_auto: true,
-            ignoreUnsavedChanges: false,
-          },
+      if (!mediaEditor.current) {
+        const instance = window.cloudinary.mediaEditor({ appendTo: studioContainer.current });
+        instance.on("export", (payload) => {
+          const exported = payload?.assets?.[0];
+          const url = exported?.secureUrl ?? exported?.url ?? exported?.downloadUrl;
+          if (url) setEditorUrl(url);
         });
-        instance.on("insert", (url) => {
-          if (url) setStudioUrl(url);
-          instance.hide();
-        });
-        instance.on("close", () => instance.hide());
-        studioWidget.current = instance;
+        mediaEditor.current = instance;
       }
-      studioWidget.current.update({ publicIds: [asset.public_id] });
-      studioWidget.current.show({ resetState: true });
-      setStudioReady(true);
+
+      const options = asset.resource_type === "video"
+        ? {
+            cloudName: CLOUDINARY_CLOUD_NAME,
+            publicIds: [{ publicId: asset.public_id, resourceType: "video" }],
+            video: { steps: ["trim"] },
+          }
+        : {
+            cloudName: CLOUDINARY_CLOUD_NAME,
+            publicIds: [asset.public_id],
+            image: {
+              steps: ["resizeAndCrop", "textOverlays", "export"],
+              resizeAndCrop: {
+                presets: [
+                  "original",
+                  "square",
+                  "landscape_16_9",
+                  { label: "Portrait 4:5", width: 1080, height: 1350 },
+                  "portrait_9_16",
+                ],
+                interactiveCrop: true,
+                aspectRatioLock: true,
+                toggleAspectRatio: true,
+                flip: true,
+                rotate: true,
+              },
+              textOverlays: {
+                fonts: ["Arial", "Open Sans", "Roboto", "Montserrat"],
+                presets: ["heading", "body", "subtitle", "caption"],
+                initialColors: ["#ffffff", "#000000"],
+                showColorPicker: true,
+              },
+              export: {
+                formats: ["auto", "png", "webp", "jpg"],
+                quality: ["auto", "best", "good", "eco"],
+                download: true,
+                share: true,
+              },
+            },
+          };
+
+      mediaEditor.current.update(options);
+      mediaEditor.current.show();
+      setEditorReady(true);
     } catch (error) {
-      setStudioError(error instanceof Error ? error.message : "Cloudinary Studio could not be opened.");
+      setEditorError(error instanceof Error ? error.message : "Cloudinary Media Editor could not be opened.");
     }
   }, []);
 
@@ -269,7 +282,7 @@ export function CloudinaryWorkspacePage() {
     <main className="space-y-6">
       <header className="space-y-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-kumo-secondary">Media tools</p>
-        <h1 className="text-2xl font-semibold">Cloudinary Media Studio</h1>
+        <h1 className="text-2xl font-semibold">Cloudinary Media Media Editor</h1>
         <p className="max-w-4xl text-sm text-kumo-secondary">
           A full, embedded Cloudinary asset browser with folders, search, collections, uploads,
           sorting, asset management and bulk actions, plus visual editing and social-ready delivery variants.
@@ -309,7 +322,7 @@ export function CloudinaryWorkspacePage() {
       <section className="space-y-4 rounded-lg border border-kumo-line p-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h2 className="text-lg font-semibold">Cloudinary Studio editor</h2>
+            <h2 className="text-lg font-semibold">Cloudinary Media Editor</h2>
             <p className="text-sm text-kumo-secondary">
               Open the selected image in the embedded Studio editor for crop, resize, transformations,
               AI-assisted edits, templates, delivery code and saving.
@@ -319,9 +332,9 @@ export function CloudinaryWorkspacePage() {
             type="button"
             className="rounded-md bg-kumo-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
             disabled={!activeAsset || activeAsset.resource_type !== "image"}
-            onClick={() => activeAsset && void openStudio(activeAsset)}
+            onClick={() => activeAsset && void openMediaEditor(activeAsset)}
           >
-            Edit selected image in Studio
+            Edit selected media
           </button>
         </div>
         {activeAsset ? (
@@ -341,16 +354,16 @@ export function CloudinaryWorkspacePage() {
           </div>
         ) : (
           <p className="rounded-md bg-kumo-subtle p-4 text-sm text-kumo-secondary">
-            Select an image in the library and use its Insert button to make it the active asset here.
+            Select an image or video in the library and use its Insert button to make it the active asset here.
           </p>
         )}
-        {studioError ? <p role="alert" className="text-sm text-kumo-danger">{studioError}</p> : null}
-        <div ref={studioContainer} className={studioReady ? "min-h-[720px] w-full overflow-hidden rounded-md border border-kumo-line" : "h-0 w-full overflow-hidden"} aria-label="Cloudinary Studio editor" />
-        {studioUrl ? (
+        {editorError ? <p role="alert" className="text-sm text-kumo-danger">{editorError}</p> : null}
+        <div ref={studioContainer} className={editorReady ? "min-h-[720px] w-full overflow-hidden rounded-md border border-kumo-line" : "h-0 w-full overflow-hidden"} aria-label="Cloudinary Studio editor" />
+        {editorUrl ? (
           <div className="space-y-2 rounded-md border border-kumo-line p-3">
             <p className="text-sm font-semibold">Edited delivery URL</p>
-            <input readOnly value={studioUrl} className="w-full rounded-md border border-kumo-line bg-transparent px-2 py-2 text-xs" />
-            <button type="button" className="rounded-md border border-kumo-line px-3 py-1.5 text-xs" onClick={() => void copyUrl("studio", studioUrl)}>
+            <input readOnly value={editorUrl} className="w-full rounded-md border border-kumo-line bg-transparent px-2 py-2 text-xs" />
+            <button type="button" className="rounded-md border border-kumo-line px-3 py-1.5 text-xs" onClick={() => void copyUrl("studio", editorUrl)}>
               {copiedVariant === "studio" ? "Copied" : "Copy edited URL"}
             </button>
           </div>
@@ -405,7 +418,7 @@ export function CloudinaryWorkspacePage() {
                   onClick={() => {
                     setActiveAssetKey(assetKey(asset));
                     setCopiedVariant(undefined);
-                    setStudioUrl(undefined);
+                    setEditorUrl(undefined);
                   }}
                   className={"max-w-full truncate rounded-md border px-3 py-1.5 text-xs " + (activeAssetKey === assetKey(asset) ? "border-kumo-accent bg-kumo-subtle" : "border-kumo-line")}
                   title={asset.public_id}
