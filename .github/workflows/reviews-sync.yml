@@ -48,14 +48,28 @@ jobs:
           CLOUDINARY_REVIEWS_FOLDER: ${{ vars.CLOUDINARY_REVIEWS_FOLDER || 'google-reviews' }}
         run: node scripts/sync-google-reviews.mjs --mode "$REVIEWS_SYNC_MODE"
 
+      - name: Import reviews into EmDash
+        env:
+          EMDASH_URL: ${{ secrets.EMDASH_URL }}
+          EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
+          REVIEWS_SYNC_MODE: ${{ github.event.inputs.mode || 'delta' }}
+        run: |
+          if [ -z "$EMDASH_URL" ] || [ -z "$EMDASH_TOKEN" ]; then
+            echo "EMDASH_URL/EMDASH_TOKEN not set; skipping live import."
+            exit 0
+          fi
+          RECONCILE=""
+          if [ "$REVIEWS_SYNC_MODE" = "full" ]; then RECONCILE="--reconcile-missing"; fi
+          node scripts/import-reviews-to-emdash.mjs --apply --confirm-staging --url "$EMDASH_URL" $RECONCILE
+
       - name: Commit and push if changed
         run: |
-          if git diff --quiet -- public/api/reviews.json migration/stage5-output/reviews-import.json; then
-            echo "No review changes."
+          if git diff --quiet -- migration/stage5-output/reviews-import.json; then
+            echo "No review artifact changes."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/api/reviews.json migration/stage5-output/reviews-import.json
+          git add migration/stage5-output/reviews-import.json
           git commit -m "chore(reviews): sync Google reviews (${REVIEWS_SYNC_MODE:-delta})"
           git push
