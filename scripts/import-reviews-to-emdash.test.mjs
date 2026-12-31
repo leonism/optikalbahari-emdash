@@ -65,10 +65,11 @@ async function writeReviews(dir, count = 2) {
   }, null, 2));
 }
 
-test("does not retry Cloudflare 1102 publish and reports review context", async () => {
+test("does not retry Cloudflare 1102 publish, continues, and reports review context", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "reviews-import-"));
   await writeReviews(dir, 2);
-  let publishHits = 0;
+  const publishHits = new Map();
+  const store = new Map();
   const { server, url } = await startServer((req, res) => {
     const u = new URL(req.url, "http://x");
     if (req.method === "GET" && u.pathname === "/_emdash/api/schema/collections/reviews") {
@@ -78,7 +79,7 @@ test("does not retry Cloudflare 1102 publish and reports review context", async 
     }
     if (req.method === "GET" && u.pathname === "/_emdash/api/content/reviews") {
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ success: true, data: { items: [], total: 0 } }));
+      res.end(JSON.stringify({ success: true, data: { items: [...store.values()], total: store.size } }));
       return;
     }
     if (req.method === "POST" && u.pathname === "/_emdash/api/content/reviews") {
@@ -87,21 +88,35 @@ test("does not retry Cloudflare 1102 publish and reports review context", async 
       req.on("end", () => {
         const j = JSON.parse(body || "{}");
         const id = j?.data?.source_review_id === "R1" ? "E1" : "E2";
+        const item = { id, slug: j.slug, status: "draft", data: j.data, _rev: "1" };
+        store.set(id, item);
         res.writeHead(200, { "content-type": "application/json" });
-        res.end(JSON.stringify({ success: true, data: { id, slug: j.slug, status: "draft", data: j.data, _rev: "1" } }));
+        res.end(JSON.stringify({ success: true, data: item }));
       });
       return;
     }
     if (req.method === "GET" && /^\/_emdash\/api\/content\/reviews\/E\d+$/.test(u.pathname)) {
       const id = u.pathname.split("/").pop();
+      const item = store.get(id) || { id, slug: id === "E1" ? "google-review-r1" : "google-review-r2", status: "draft", data: { source_review_id: id === "E1" ? "R1" : "R2", legacy_path: id === "E1" ? "/_reviews/R1" : "/_reviews/R2" }, _rev: "1" };
       res.writeHead(200, { "content-type": "application/json" });
-      res.end(JSON.stringify({ success: true, data: { id, slug: id === "E1" ? "google-review-r1" : "google-review-r2", status: "draft", data: { source_review_id: id === "E1" ? "R1" : "R2", legacy_path: id === "E1" ? "/_reviews/R1" : "/_reviews/R2" }, _rev: "1" } }));
+      res.end(JSON.stringify({ success: true, data: item }));
       return;
     }
     if (req.method === "POST" && /^\/_emdash\/api\/content\/reviews\/E\d+\/publish$/.test(u.pathname)) {
-      publishHits++;
+      const id = u.pathname.split("/").slice(-2)[0];
+      publishHits.set(id, (publishHits.get(id) || 0) + 1);
       res.writeHead(503, { "content-type": "application/json" });
       res.end(JSON.stringify({ error_code: 1102, error_name: "worker_exceeded_resources", title: "Error 1102: Worker exceeded resource limits", detail: "Worker exceeded resource limits" }));
+      return;
+    }
+    if (req.method === "GET" && u.pathname === "/_emdash/api/admin/bylines") {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ success: true, data: { items: [{ id: "B1", slug: "optikal-bahari" }], nextCursor: null } }));
+      return;
+    }
+    if (req.method === "GET" && (u.pathname === "/_emdash/api/content/pages" || u.pathname === "/_emdash/api/content/posts")) {
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end(JSON.stringify({ success: true, data: { items: [], total: 0 } }));
       return;
     }
     res.writeHead(404, { "content-type": "application/json" });
@@ -116,11 +131,14 @@ test("does not retry Cloudflare 1102 publish and reports review context", async 
   ], { EMDASH_TOKEN: "test-token", EMDASH_URL: url });
 
   server.close();
+  const outText = out.stderr + out.stdout;
   assert.equal(out.code, 1);
-  assert.equal(publishHits, 1, "1102 publish must not be retried");
-  assert.match(out.stderr + out.stdout, /Cloudflare 1102/);
-  assert.match(out.stderr + out.stdout, /not retryable/);
-  assert.match(out.stderr + out.stdout, /sourceId=R1/);
+  assert.deepEqual(Object.fromEntries(publishHits), { E1: 1, E2: 1 }, "1102 publish must not be retried per record");
+  assert.match(outText, /Cloudflare 1102/);
+  assert.match(outText, /not retryable/);
+  assert.match(outText, /sourceId=R1/);
+  assert.match(outText, /continuing/i);
+  assert.match(outText, /Cloudflare 1102 failure\(s\)/);
 });
 
 test("retries transient 503 (non-1102) then succeeds", async () => {
