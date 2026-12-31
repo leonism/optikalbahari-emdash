@@ -253,13 +253,25 @@ async function listAllReviews(baseUrl) {
 }
 
 async function getReview(baseUrl, id) {
-  const envelope = await api(
-    baseUrl,
-    "GET",
-    "/_emdash/api/content/reviews/" + encodeURIComponent(id),
-  );
-  const item = unwrap(envelope);
-  return envelope?._rev ? { ...item, _rev: envelope._rev } : item;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const envelope = await api(
+        baseUrl,
+        "GET",
+        "/_emdash/api/content/reviews/" + encodeURIComponent(id),
+      );
+      const item = unwrap(envelope);
+      return envelope?._rev ? { ...item, _rev: envelope._rev } : item;
+    } catch (error) {
+      const retryable =
+        error instanceof Error &&
+        (error.name === "TimeoutError" ||
+          error.name === "AbortError" ||
+          /fetch failed|ECONNRESET|ETIMEDOUT/i.test(error.message));
+      if (!retryable || attempt >= 3) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000 * attempt));
+    }
+  }
 }
 
 async function writeReview(baseUrl, record, existing, counts) {

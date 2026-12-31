@@ -58,7 +58,8 @@ export default defineConfig({
             // Keep schema changes under an explicitly reviewed, manual migration process.
             migrations: { runtime: "manual" },
             mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k", allowDelete: true })],
-            plugins: [cloudinaryMediaTools(), reviewsAdmin()],          }
+            plugins: [cloudinaryMediaTools(), reviewsAdmin()],
+          }
         : {
             database: sqlite({ url: "file:./data.db" }),
             storage: local({
@@ -66,7 +67,8 @@ export default defineConfig({
               baseUrl: "/_emdash/api/media/file",
             }),
             mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k", allowDelete: true })],
-            plugins: [cloudinaryMediaTools(), reviewsAdmin()],          },
+            plugins: [cloudinaryMediaTools(), reviewsAdmin()],
+          },
     ),
   ],
   fonts: [
