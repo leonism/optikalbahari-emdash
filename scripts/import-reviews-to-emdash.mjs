@@ -56,9 +56,17 @@ function unwrap(value) {
 }
 
 function normalizeTarget(value) {
-  if (!value) throw new Error("EMDASH_URL or PREVIEW_URL is required for --apply.");
-  const url = new URL(value);
-  if (url.protocol !== "https:") throw new Error("Only HTTPS staging targets are allowed.");
+  const raw = String(value || "").trim();
+  if (!raw) throw new Error("EMDASH_URL or PREVIEW_URL is required for --apply.");
+  const withScheme = /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(raw) ? raw : `https://${raw}`;
+  let url;
+  try {
+    url = new URL(withScheme);
+  } catch {
+    throw new Error("Invalid EMDASH_URL. Expected https://v2.optikalbahari.com");
+  }
+  if (url.protocol === "http:") url.protocol = "https:";
+  if (url.protocol !== "https:") throw new Error("Only HTTPS staging targets are allowed. Expected https://v2.optikalbahari.com");
   if (url.username || url.password || url.search || url.hash) {
     throw new Error("Target URL must not contain credentials, query strings, or fragments.");
   }
