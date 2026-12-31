@@ -9,6 +9,8 @@ interface CloudinaryAsset {
   id?: string;
   public_id: string;
   resource_type: string;
+  type?: string;
+  display_name?: string;
   secure_url: string;
   format?: string;
   width?: number;
@@ -61,6 +63,10 @@ const SOCIAL_VARIANTS = [
   { id: "story", ratio: "9:16", width: 1080, height: 1920, label: "Story", use: "Stories, Reels and TikTok" },
   { id: "landscape", ratio: "16:9", width: 1920, height: 1080, label: "Landscape", use: "YouTube, Facebook and X" },
 ] as const;
+
+function isPublicAsset(asset: CloudinaryAsset): boolean {
+  return !asset.type || asset.type === "upload" || asset.type === "public";
+}
 
 function assetKey(asset: CloudinaryAsset): string {
   return asset.asset_id || asset.id || asset.public_id;
@@ -201,6 +207,9 @@ export function CloudinaryWorkspacePage() {
       if (!window.cloudinary?.mediaEditor) {
         throw new Error("Cloudinary Media Editor could not be initialized in this browser.");
       }
+      if (!isPublicAsset(asset)) {
+        throw new Error("This asset uses private or authenticated delivery. Secure signing must be configured before it can be edited.");
+      }
       mediaEditor.current?.hide();
       mediaEditor.current?.destroy?.();
       const instance = window.cloudinary.mediaEditor();
@@ -211,17 +220,28 @@ export function CloudinaryWorkspacePage() {
       });
       mediaEditor.current = instance;
 
+      const overlayAssets = selectedAssets.filter(
+        (candidate) =>
+          candidate.resource_type === "image" &&
+          assetKey(candidate) !== assetKey(asset) &&
+          isPublicAsset(candidate),
+      );
       const options = asset.resource_type === "video"
         ? {
             cloudName: CLOUDINARY_CLOUD_NAME,
-            publicIds: [{ publicId: asset.public_id, resourceType: "video" }],
+            publicIds: [{ publicId: asset.public_id, resourceType: "video", type: "public" }],
             video: { steps: ["trim"] },
           }
         : {
             cloudName: CLOUDINARY_CLOUD_NAME,
             publicIds: [asset.public_id],
             image: {
-              steps: ["resizeAndCrop", "textOverlays", "export"],
+              steps: [
+                "resizeAndCrop",
+                ...(overlayAssets.length ? ["imageOverlay"] : []),
+                "textOverlays",
+                "export",
+              ],
               resizeAndCrop: {
                 presets: [
                   "original",
@@ -230,6 +250,35 @@ export function CloudinaryWorkspacePage() {
                   { label: "Portrait 4:5", width: 1080, height: 1350 },
                   { label: "Story 9:16", width: 1080, height: 1920 },
                 ],
+                interactiveCrop: true,
+                aspectRatioLock: true,
+                toggleAspectRatio: true,
+                flip: true,
+                rotate: true,
+              },
+              ...(overlayAssets.length
+                ? {
+                    imageOverlay: {
+                      overlays: overlayAssets.map((overlay) => ({
+                        publicId: overlay.public_id,
+                        label: overlay.display_name || overlay.public_id.split("/").pop() || overlay.public_id,
+                        transformations: [{ width: 240, height: 240, crop: "fit" }],
+                        placementOptions: ["top_right", "bottom_right", "top_left", "bottom_left"],
+                      })),
+                    },
+                  }
+                : {}),
+              textOverlays: {
+                fonts: ["Arial", "Open Sans", "Roboto", "Montserrat"],
+                presets: ["heading", "body", "subtitle", "caption"],
+                initialColors: ["#ffffff", "#000000"],
+                showColorPicker: true,
+              },
+              export: {
+                formats: ["auto", "png", "webp", "jpg"],
+                quality: ["auto", "best", "good", "eco"],
+                download: true,
+                share: true,
               },
             },
           };
@@ -239,7 +288,7 @@ export function CloudinaryWorkspacePage() {
     } catch (error) {
       setEditorError(error instanceof Error ? error.message : "Cloudinary Media Editor could not be opened.");
     }
-  }, []);
+  }, [selectedAssets]);
 
   const copyUrl = React.useCallback(async (variantId: string, url: string) => {
     setCopyError(undefined);
@@ -334,7 +383,7 @@ export function CloudinaryWorkspacePage() {
           </div>
         ) : (
           <p className="rounded-md bg-kumo-subtle p-4 text-sm text-kumo-secondary">
-            Select an image or video in the library and use its Insert button to make it the active asset here.
+            Select one base image and optional logo/overlay images in the library, then use Insert. Choose the base image below; the other selected images become overlay options in Media Editor.
           </p>
         )}
         {editorError ? <p role="alert" className="text-sm text-kumo-danger">{editorError}</p> : null}
