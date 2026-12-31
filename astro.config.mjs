@@ -65,7 +65,7 @@ export default defineConfig({
               directory: "./uploads",
               baseUrl: "/_emdash/api/media/file",
             }),
-            mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k" })],
+            mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k", allowDelete: true })],
             plugins: [cloudinaryMediaTools()],
           },
     ),
