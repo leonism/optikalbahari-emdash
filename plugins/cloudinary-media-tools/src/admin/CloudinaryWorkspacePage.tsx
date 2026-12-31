@@ -282,7 +282,7 @@ export function CloudinaryWorkspacePage() {
     <main className="space-y-6">
       <header className="space-y-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-kumo-secondary">Media tools</p>
-        <h1 className="text-2xl font-semibold">Cloudinary Media Media Editor</h1>
+        <h1 className="text-2xl font-semibold">Cloudinary Media Studio</h1>
         <p className="max-w-4xl text-sm text-kumo-secondary">
           A full, embedded Cloudinary asset browser with folders, search, collections, uploads,
           sorting, asset management and bulk actions, plus visual editing and social-ready delivery variants.
@@ -324,14 +324,14 @@ export function CloudinaryWorkspacePage() {
           <div>
             <h2 className="text-lg font-semibold">Cloudinary Media Editor</h2>
             <p className="text-sm text-kumo-secondary">
-              Open the selected image in the embedded Studio editor for crop, resize, transformations,
-              AI-assisted edits, templates, delivery code and saving.
+              Open the selected image in Cloudinary Media Editor for crop, resize, flip, rotate, text overlays,
+              optimized export and copyable delivery URLs. Video trimming is available in beta.
             </p>
           </div>
           <button
             type="button"
             className="rounded-md bg-kumo-primary px-4 py-2 text-sm font-medium text-white disabled:opacity-50"
-            disabled={!activeAsset || activeAsset.resource_type !== "image"}
+            disabled={!activeAsset || !["image", "video"].includes(activeAsset.resource_type)}
             onClick={() => activeAsset && void openMediaEditor(activeAsset)}
           >
             Edit selected media
@@ -339,7 +339,7 @@ export function CloudinaryWorkspacePage() {
         </div>
         {activeAsset ? (
           <div className="flex flex-wrap items-start gap-4 rounded-md bg-kumo-subtle p-3">
-            <img src={activeAsset.secure_url} alt={activeAsset.public_id} className="h-24 w-24 rounded-md object-cover" loading="lazy" />
+            {activeAsset.resource_type === "video" ? <video src={activeAsset.secure_url} className="h-24 w-24 rounded-md object-cover" controls /> : <img src={activeAsset.secure_url} alt={activeAsset.public_id} className="h-24 w-24 rounded-md object-cover" loading="lazy" />}
             <div className="min-w-0 flex-1 space-y-1">
               <p className="break-all font-medium">{activeAsset.public_id}</p>
               <p className="text-xs text-kumo-secondary">
@@ -348,7 +348,7 @@ export function CloudinaryWorkspacePage() {
                 {activeAsset.bytes ? " · " + formatBytes(activeAsset.bytes) : ""}
               </p>
               <p className="text-xs text-kumo-secondary">
-                Select an asset in the library, then open it in Studio. Saving or overwriting depends on your Cloudinary role.
+                Select an asset in the library, then open it in Media Editor. Exported edits are delivered as new transformation URLs.
               </p>
             </div>
           </div>
@@ -358,13 +358,13 @@ export function CloudinaryWorkspacePage() {
           </p>
         )}
         {editorError ? <p role="alert" className="text-sm text-kumo-danger">{editorError}</p> : null}
-        <div ref={studioContainer} className={editorReady ? "min-h-[720px] w-full overflow-hidden rounded-md border border-kumo-line" : "h-0 w-full overflow-hidden"} aria-label="Cloudinary Studio editor" />
+        <div ref={studioContainer} className={editorReady ? "min-h-[720px] w-full overflow-hidden rounded-md border border-kumo-line" : "h-0 w-full overflow-hidden"} aria-label="Cloudinary Media Editor" />
         {editorUrl ? (
           <div className="space-y-2 rounded-md border border-kumo-line p-3">
-            <p className="text-sm font-semibold">Edited delivery URL</p>
+            <p className="text-sm font-semibold">Exported delivery URL</p>
             <input readOnly value={editorUrl} className="w-full rounded-md border border-kumo-line bg-transparent px-2 py-2 text-xs" />
-            <button type="button" className="rounded-md border border-kumo-line px-3 py-1.5 text-xs" onClick={() => void copyUrl("studio", editorUrl)}>
-              {copiedVariant === "studio" ? "Copied" : "Copy edited URL"}
+            <button type="button" className="rounded-md border border-kumo-line px-3 py-1.5 text-xs" onClick={() => void copyUrl("editor", editorUrl)}>
+              {copiedVariant === "editor" ? "Copied" : "Copy edited URL"}
             </button>
           </div>
         ) : null}
