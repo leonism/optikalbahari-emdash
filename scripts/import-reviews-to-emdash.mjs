@@ -491,13 +491,20 @@ async function main() {
   const schemaResult = await ensureReviewsCollection(baseUrl, schema);
   const existingItems = await listAllReviews(baseUrl);
   const byLegacyPath = new Map();
+  const bySourceId = new Map();
+  const bySlug = new Map();
   const duplicatePaths = new Set();
 
   for (const item of existingItems) {
     const legacyPath = item.data?.legacy_path || item.legacy_path;
-    if (!legacyPath) continue;
-    if (byLegacyPath.has(legacyPath)) duplicatePaths.add(legacyPath);
-    else byLegacyPath.set(legacyPath, item);
+    const sourceId = String(item.data?.source_review_id || "");
+    const slug = String(item.slug || "");
+    if (legacyPath) {
+      if (byLegacyPath.has(legacyPath)) duplicatePaths.add(legacyPath);
+      else byLegacyPath.set(legacyPath, item);
+    }
+    if (sourceId && !bySourceId.has(sourceId)) bySourceId.set(sourceId, item);
+    if (slug && !bySlug.has(slug)) bySlug.set(slug, item);
   }
   if (duplicatePaths.size) {
     throw new Error("Duplicate existing review legacy_path values: " + [...duplicatePaths].slice(0, 5).join(", "));
@@ -506,7 +513,10 @@ async function main() {
   const counts = { created: 0, updated: 0, skipped: 0, published: 0, unpublished: 0, excluded: 0 };
   const contentMap = {};
   for (const record of records) {
-    const existing = byLegacyPath.get(record.legacyPath);
+    const existing =
+      byLegacyPath.get(record.legacyPath) ||
+      bySourceId.get(record.sourceId) ||
+      bySlug.get(record.slug);
     contentMap["reviews:" + record.slug] = await writeReview(baseUrl, record, existing, counts);
   }
 
