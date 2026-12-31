@@ -34,6 +34,7 @@ interface StudioWidgetInstance {
   update(options: { publicIds: string[]; transformation?: string }): void;
   show(options?: { resetState?: boolean }): void;
   hide(): void;
+  destroy?(): void;
   on(event: "insert" | "close", callback: (payload?: string) => void): void;
 }
 
@@ -345,7 +346,7 @@ export function CloudinaryWorkspacePage() {
           </p>
         )}
         {studioError ? <p role="alert" className="text-sm text-kumo-danger">{studioError}</p> : null}
-        {studioReady ? <div ref={studioContainer} className="sr-only" aria-hidden="true" /> : null}
+        <div ref={studioContainer} className={studioReady ? "min-h-[720px] w-full overflow-hidden rounded-md border border-kumo-line" : "h-0 w-full overflow-hidden"} aria-label="Cloudinary Studio editor" />
         {studioUrl ? (
           <div className="space-y-2 rounded-md border border-kumo-line p-3">
             <p className="text-sm font-semibold">Edited delivery URL</p>
