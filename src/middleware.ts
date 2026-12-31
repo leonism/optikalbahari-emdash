@@ -239,8 +239,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
     headers.delete("X-Powered-By");
 
-    // Keep the public-site CSP away from the EmDash admin application.
-    if (!url.pathname.startsWith("/_emdash/")) {
+    // EmDash applies a restrictive default CSP to admin pages. The dedicated
+    // Cloudinary workspace needs its vendor scripts, frames, assets and API
+    // connections, so apply the existing allowlist only to this one admin route.
+    if (url.pathname === "/_emdash/admin/media") {
+      headers.set("Content-Security-Policy", contentSecurityPolicy);
+    } else if (!url.pathname.startsWith("/_emdash/")) {
       headers.set("Content-Security-Policy", contentSecurityPolicy);
     }
 
