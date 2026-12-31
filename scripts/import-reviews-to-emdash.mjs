@@ -93,8 +93,8 @@ function makeRecords(importFile) {
     if (ids.has(id)) throw new Error("Duplicate source review ID: " + id);
     ids.add(id);
 
-    const suffix = slugify(id).slice(0, 20) || String(index + 1);
-    const slug = "google-review-" + String(index + 1).padStart(3, "0") + "-" + suffix;
+    const suffix = slugify(id).slice(0, 48) || String(index + 1);
+    const slug = "google-review-" + suffix;
     if (slugs.has(slug)) throw new Error("Duplicate generated review slug: " + slug);
     slugs.add(slug);
 
@@ -494,7 +494,9 @@ async function main() {
   const bySourceId = new Map();
   const bySlug = new Map();
   const duplicatePaths = new Set();
+  const duplicateSourceIdItems = [];
 
+  const bySourceIdAll = new Map();
   for (const item of existingItems) {
     const legacyPath = item.data?.legacy_path || item.legacy_path;
     const sourceId = String(item.data?.source_review_id || "");
@@ -503,14 +505,29 @@ async function main() {
       if (byLegacyPath.has(legacyPath)) duplicatePaths.add(legacyPath);
       else byLegacyPath.set(legacyPath, item);
     }
-    if (sourceId && !bySourceId.has(sourceId)) bySourceId.set(sourceId, item);
+    if (sourceId) {
+      if (!bySourceIdAll.has(sourceId)) bySourceIdAll.set(sourceId, []);
+      bySourceIdAll.get(sourceId).push(item);
+    }
     if (slug && !bySlug.has(slug)) bySlug.set(slug, item);
   }
   if (duplicatePaths.size) {
     throw new Error("Duplicate existing review legacy_path values: " + [...duplicatePaths].slice(0, 5).join(", "));
   }
+  for (const [sourceId, items] of bySourceIdAll) {
+    const canonical = items.find((i) => (i.data?.legacy_path || i.legacy_path)) || items.find((i) => String(i.status) === "published") || items[0];
+    bySourceId.set(sourceId, canonical);
+    for (const item of items) if (item.id !== canonical.id) duplicateSourceIdItems.push(item);
+  }
 
-  const counts = { created: 0, updated: 0, skipped: 0, published: 0, unpublished: 0, excluded: 0 };
+  const counts = { created: 0, updated: 0, skipped: 0, published: 0, unpublished: 0, excluded: 0, dedupedUnpublished: 0 };
+  for (const item of duplicateSourceIdItems) {
+    const status = String(item.status || "");
+    if (status === "published" || status === "published-with-changes") {
+      await api(baseUrl, "POST", "/_emdash/api/content/reviews/" + encodeURIComponent(item.id) + "/unpublish", {});
+      counts.dedupedUnpublished++;
+    }
+  }
   const contentMap = {};
   for (const record of records) {
     const existing =
