@@ -41,7 +41,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
       pages: [
         {
           path: "/workspace",
-          label: "Cloudinary Workspace",
+          label: "Cloudinary Media Studio",
           icon: "image",
           group: "Media Tools",
         },
