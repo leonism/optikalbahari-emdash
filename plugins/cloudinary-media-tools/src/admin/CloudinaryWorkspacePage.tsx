@@ -118,6 +118,8 @@ export function CloudinaryWorkspacePage() {
   const [folderCursor, setFolderCursor] = React.useState<string>();
   const [assetCursor, setAssetCursor] = React.useState<string>();
   const [query, setQuery] = React.useState("");
+  const [tagFilter, setTagFilter] = React.useState("");
+  const [moveFolderTo, setMoveFolderTo] = React.useState("");
   const [debouncedQuery, setDebouncedQuery] = React.useState("");
   const [resourceType, setResourceType] = React.useState("all");
   const [sort, setSort] = React.useState("created_at");
@@ -162,6 +164,7 @@ export function CloudinaryWorkspacePage() {
     try {
       const result = await request<AssetPage>("assets", {
         query: debouncedQuery,
+        tag: tagFilter.trim(),
         folder: folderPath,
         resourceType,
         sort,
@@ -178,7 +181,7 @@ export function CloudinaryWorkspacePage() {
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [debouncedQuery, folderPath, resourceType, sort, direction]);
+  }, [debouncedQuery, tagFilter, folderPath, resourceType, sort, direction]);
 
   React.useEffect(() => {
     void loadMediaLibrary().then(() => setWidgetReady(true)).catch((cause) => {
@@ -188,7 +191,7 @@ export function CloudinaryWorkspacePage() {
     void request<Record<string, unknown>>("usage").then(setUsage).catch(() => undefined);
   }, []);
 
-  React.useEffect(() => { void loadAssets(true); }, [debouncedQuery, folderPath, resourceType, sort, direction]);
+  React.useEffect(() => { void loadAssets(true); }, [debouncedQuery, tagFilter, folderPath, resourceType, sort, direction]);
 
   React.useEffect(() => {
     if (!activeAsset) return;
@@ -292,6 +295,20 @@ export function CloudinaryWorkspacePage() {
     }
   };
 
+  const moveCurrentFolder = async () => {
+    if (!folderPath || !moveFolderTo.trim()) return;
+    if (!window.confirm("Move folder " + folderPath + " to " + moveFolderTo.trim() + "? This changes the folder location for all assets inside it.")) return;
+    try {
+      await request("folderMove", { folder: folderPath, toFolder: moveFolderTo.trim() });
+      setFolderPath(moveFolderTo.trim());
+      setMoveFolderTo("");
+      await loadFolders(moveFolderTo.trim());
+      setNotice("Folder moved.");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Could not move folder.");
+    }
+  };
+
   const createFolder = async () => {
     if (!newFolder.trim()) return;
     try {
@@ -365,6 +382,13 @@ export function CloudinaryWorkspacePage() {
             ))}
             {folders.length === 0 ? <p className="px-2 py-2 text-xs text-kumo-secondary">No subfolders here.</p> : null}
           </div>
+          {folderPath ? (
+            <div className="space-y-2 border-t border-kumo-line pt-3">
+              <label className="block text-xs font-medium" htmlFor="move-cloudinary-folder">Move current folder</label>
+              <input id="move-cloudinary-folder" value={moveFolderTo} onChange={(event) => setMoveFolderTo(event.target.value)} placeholder="destination/path" className="w-full rounded-md border border-kumo-line bg-transparent px-2 py-1.5 text-xs" />
+              <button type="button" onClick={() => void moveCurrentFolder()} className="rounded-md border border-kumo-line px-3 py-1.5 text-xs">Move folder</button>
+            </div>
+          ) : null}
           <div className="space-y-2 border-t border-kumo-line pt-3">
             <label className="block text-xs font-medium" htmlFor="new-cloudinary-folder">Create folder</label>
             <div className="flex gap-1">
@@ -379,6 +403,7 @@ export function CloudinaryWorkspacePage() {
             <div className="min-w-[220px] flex-1">
               <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search public ID, filename or display name…" className="w-full rounded-md border border-kumo-line bg-transparent px-3 py-2 text-sm" />
             </div>
+            <input value={tagFilter} onChange={(event) => setTagFilter(event.target.value)} placeholder="Filter by tag…" aria-label="Filter by tag" className="w-36 rounded-md border border-kumo-line bg-transparent px-2 py-2 text-sm" />
             <select aria-label="Resource type" value={resourceType} onChange={(event) => setResourceType(event.target.value)} className="rounded-md border border-kumo-line bg-transparent px-2 py-2 text-sm">
               <option value="all">All media</option><option value="image">Images</option><option value="video">Videos</option><option value="raw">Files</option>
             </select>
