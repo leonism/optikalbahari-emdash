@@ -1,6 +1,5 @@
 import * as React from "react";
-import { fetchContentList, publishContent, unpublishContent } from "@emdash-cms/admin";
-import { apiFetch } from "emdash/plugin-utils";
+import { fetchContentList, publishContent, unpublishContent, apiFetch } from "@emdash-cms/admin";
 
 type ReviewItem = {
   id: string;
