@@ -172,8 +172,12 @@ export function EditorialPage() {
         <ul>{seoAnalysis.checks?.map((check:any)=><li key={check.key} style={{marginBottom:6}}><strong>{check.passed?"✓":"○"} {check.label}:</strong> {check.detail}</li>)}</ul>
         <h3>Internal link recommendations</h3>
         {seoAnalysis.internalLinks?.length?<ul>{seoAnalysis.internalLinks.map((item:any)=><li key={item.slug}><a href={item.url}>{item.title}</a> · {item.score}% topic similarity · suggested anchor: “{item.anchorText}”</li>)}</ul>:<p style={muted}>No strong related articles found in the analysed library.</p>}
+        <h3>Internal links needing verification</h3>
+        {seoAnalysis.brokenInternalLinks?.length?<ul>{seoAnalysis.brokenInternalLinks.map((item:any)=><li key={item.href}><code>{item.path}</code> {item.anchorText?("(“"+item.anchorText+"”)"):""} · {item.reason}</li>)}</ul>:<p style={muted}>No unresolved internal links detected in the available content sample.</p>}
         <h3>Potential orphaned content</h3>
         {seoAnalysis.orphanedContent?.length?<ul>{seoAnalysis.orphanedContent.slice(0,8).map((item:any)=><li key={item.slug}><a href={item.url}>{item.title}</a></li>)}</ul>:<p style={muted}>No orphaned articles detected in the available content sample.</p>}
+        <h3>Keyword clusters</h3>
+        {seoAnalysis.keywordClusters?.length?<ul>{seoAnalysis.keywordClusters.slice(0,8).map((item:any)=><li key={item.cluster}><strong>{item.cluster}</strong> · {item.keywords.join(", ")} · {item.supportingArticles} supporting articles</li>)}</ul>:<p style={muted}>Not enough recurring phrases to form keyword clusters.</p>}
         <h3>Topic opportunities</h3>
         {seoAnalysis.topicSuggestions?.length?<ul>{seoAnalysis.topicSuggestions.slice(0,8).map((item:any)=><li key={item.topic}><strong>{item.topic}</strong> · appears across {item.supportingArticles} published articles</li>)}</ul>:<p style={muted}>No recurring topic gaps detected yet.</p>}
         <h3>Possible keyword overlap</h3>
