@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: read
+  issues: read
+  pull-requests: read
 
 jobs:
   validate:
@@ -41,15 +43,46 @@ jobs:
       - name: Verify Stage 5 and 6 migration tooling
         run: npm run migration:verify
 
-      - name: Smoke test deployed Cloudflare Preview
+      - name: Resolve current Cloudflare preview or dev staging URL
+        id: target
         env:
-          PREVIEW_URL: https://fix-rebuild-search-index-optikalbahari-emdashcms.gerryleonugroho.workers.dev
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number || '' }}
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          DEV_STAGING_URL: https://v2.optikalbahari.com
         shell: bash
         run: |
           set -euo pipefail
 
-          # Cloudflare Preview builds run independently from GitHub Actions.
-          # Retry while the current commit's Preview is being deployed.
+          if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            for attempt in $(seq 1 60); do
+              comments="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments")"
+              payload="$(printf '%s' "$comments" | jq -r '.[] | .body | strings | split("\n")[] | select(startswith("[cloudflare-bot-data]: #")) | ltrimstr("[cloudflare-bot-data]: #")' | tail -n 1)"
+              if [[ -n "$payload" ]]; then
+                decoded="$(printf '%s' "$payload" | base64 --decode 2>/dev/null || true)"
+                url="$(printf '%s' "$decoded" | jq -r --arg sha "$PR_HEAD_SHA" '.rows[]? | select(.commit_hash == $sha) | select(.status == "Deployed") | .deployment_urls[0] // empty' | head -n 1)"
+                if [[ -n "$url" ]]; then
+                  echo "Resolved preview for $PR_HEAD_SHA: $url"
+                  echo "url=$url" >> "$GITHUB_OUTPUT"
+                  exit 0
+                fi
+              fi
+              sleep 10
+            done
+            echo "Cloudflare did not report a deployed preview for commit $PR_HEAD_SHA." >&2
+            exit 1
+          fi
+
+          echo "url=$DEV_STAGING_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Smoke test current Cloudflare preview or dev staging
+        env:
+          PREVIEW_URL: ${{ steps.target.outputs.url }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
           curl --fail --silent --show-error --location \
             --retry 30 --retry-delay 5 --retry-all-errors \
             "$PREVIEW_URL/" --output /tmp/preview-home.html
@@ -69,4 +102,4 @@ jobs:
             --output /tmp/preview-search.json
           jq -e '.success == true and (.data.items | type == "array")' /tmp/preview-search.json >/dev/null
 
-          echo "Cloudflare Preview homepage, non-indexing robots policy, and EmDash search API are responding."
+          echo "Cloudflare preview/staging homepage, non-indexing robots policy, and EmDash search API are responding."
