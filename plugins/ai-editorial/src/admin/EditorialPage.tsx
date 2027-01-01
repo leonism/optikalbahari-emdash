@@ -22,6 +22,8 @@ export function EditorialPage() {
   const [error,setError]=React.useState("");
   const [result,setResult]=React.useState<any>(null);
   const [notice,setNotice]=React.useState("");
+  const [scheduleTime,setScheduleTime]=React.useState("08:00");
+  const [savingSchedule,setSavingSchedule]=React.useState(false);
 
   async function loadStatus(){
     setRefreshing(true);
@@ -29,11 +31,26 @@ export function EditorialPage() {
       const response=await apiFetch("/_emdash/api/plugins/ai-editorial/status");
       const payload=await response.json() as any;
       if(!response.ok||payload?.success===false)throw new Error(payload?.error?.message||"Status tidak dapat dimuat.");
-      setStatus(payload?.data??payload);
+      const data=payload?.data??payload;
+      setStatus(data);
+      if(typeof data?.dailyAutomation?.time==="string")setScheduleTime(data.dailyAutomation.time);
     }catch(e){setError(e instanceof Error?e.message:String(e));}
     finally{setRefreshing(false);}
   }
   React.useEffect(()=>{void loadStatus();},[]);
+
+  async function saveSchedule(){
+    setError("");setNotice("");setSavingSchedule(true);
+    try{
+      const response=await apiFetch("/_emdash/api/plugins/ai-editorial/schedule",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({time:scheduleTime})});
+      const payload=await response.json() as any;
+      const data=payload?.data??payload;
+      if(!response.ok||payload?.success===false||data?.ok===false)throw new Error(data?.error||payload?.error?.message||"Jadwal tidak dapat disimpan.");
+      setStatus((current:any)=>({...current,dailyAutomation:data.dailyAutomation}));
+      setNotice("Jadwal harian berhasil disimpan.");
+    }catch(e){setError(e instanceof Error?e.message:String(e));}
+    finally{setSavingSchedule(false);}
+  }
 
   async function submit(event:React.FormEvent){
     event.preventDefault();setError("");setNotice("");setResult(null);
@@ -67,7 +84,14 @@ export function EditorialPage() {
     <div style={panel}>
       <strong>Status integrasi</strong>
       <p style={muted}>Workers AI menggunakan model yang tersedia pada Workers Free. Anggaran internal workflow dibatasi 1.000 neuron per hari, di bawah alokasi gratis 10.000 neuron per hari.</p>
-      <p>Jadwal otomatis: {status?.dailyAutomation?.enabled?"Aktif, setiap hari pukul 08.00 WIB":"Belum aktif"}</p>
+      <p>Jadwal otomatis: {status?.dailyAutomation?.enabled?"Aktif setiap hari pukul "+status.dailyAutomation.time+" WIB":"Belum aktif"}</p>
+      <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap",margin:"12px 0"}}>
+        <label htmlFor="ai-editorial-schedule-time" style={{display:"grid",gap:5,fontWeight:600}}>Waktu pembuatan draft (WIB)
+          <input id="ai-editorial-schedule-time" type="time" value={scheduleTime} onChange={(event)=>setScheduleTime(event.target.value)} style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:"9px 10px",background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
+        </label>
+        <button type="button" onClick={()=>void saveSchedule()} disabled={savingSchedule||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(scheduleTime)} style={{...button,cursor:savingSchedule?"wait":"pointer"}}>{savingSchedule?"Menyimpan...":"Simpan jadwal"}</button>
+      </div>
+      <p style={muted}>Zona waktu: Asia/Jakarta (WIB). Perubahan berlaku pada jadwal berikutnya.</p>
       {status?.dailyAutomation?.nextRunAt?<p style={muted}>Jadwal berikutnya: {new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(status.dailyAutomation.nextRunAt))} WIB</p>:null}
       {status?.dailyAutomation?.lastRunAt?<p style={muted}>Terakhir berjalan: {new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(status.dailyAutomation.lastRunAt))} WIB</p>:null}
       <p>Cloudflare API: {status?.cloudflareTokenReady?"Siap":"Belum dikonfigurasi"}</p>
@@ -81,7 +105,7 @@ export function EditorialPage() {
       <p style={muted}>Estimasi pemakaian Workers AI seluruh akun hari ini: {status?.freeTier?.accountNeuronsToday===null||status?.freeTier?.accountNeuronsToday===undefined?"Belum terverifikasi":status.freeTier.accountNeuronsToday+" neuron"}; sisa alokasi gratis: {status?.freeTier?.remainingNeurons===null||status?.freeTier?.remainingNeurons===undefined?"-":status.freeTier.remainingNeurons+" neuron"}.</p>
       {!status?.freeTier?.usageVerified?<p role="alert" style={{color:"#b91c1c"}}>Pembuatan draft dikunci sampai penggunaan akun dapat diverifikasi. {status?.freeTier?.usageError??"Periksa izin Account Analytics Read pada token Cloudflare yang sudah ada."}</p>:null}
       {status?.freeTier?.accountNeuronsToday!==null&&status?.freeTier?.accountNeuronsToday!==undefined&&status.freeTier.accountNeuronsToday>(status.freeTier.maxAccountUsageBeforeRunNeurons??7000)?<p role="alert" style={{color:"#92400e"}}>Batas aman penggunaan akun tercapai. Inferensi dinonaktifkan untuk menjaga alokasi gratis.</p>:null}
-      <p style={muted}>Sistem memilih topik dari antrean editorial evergreen, memeriksa potensi duplikasi judul/slug, lalu menyiapkan maksimal satu draft per hari pada pukul 08.00 WIB. Artikel tetap berstatus draft, perlu pemeriksaan fakta, dan tidak pernah dipublikasikan otomatis.</p>
+      <p style={muted}>Sistem memilih topik dari antrean editorial evergreen, memeriksa potensi duplikasi judul/slug, lalu menyiapkan maksimal satu draft per hari pada waktu yang Anda tentukan. Artikel tetap berstatus draft, perlu pemeriksaan fakta, dan tidak pernah dipublikasikan otomatis.</p>
     </div>
     <form onSubmit={submit} style={panel}>
       <label htmlFor="ai-editorial-brief" style={{display:"block",fontWeight:650,marginBottom:8}}>SEO brief (JSON)</label>
