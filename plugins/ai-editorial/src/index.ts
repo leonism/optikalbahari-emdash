@@ -137,6 +137,7 @@ export function createPlugin(options: AiEditorialOptions) {
               time: "08:00",
               timezone: "Asia/Jakarta",
               nextRunAt: dailyTask?.nextRunAt ?? null,
+              lastRunAt: dailyTask?.lastRunAt ?? null,
               scheduleUtc: DAILY_CRON_UTC,
             },
             cloudinary: cloudinaryUsage ? {
