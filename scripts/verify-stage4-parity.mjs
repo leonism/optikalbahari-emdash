@@ -66,7 +66,11 @@ assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdashcms"/);
 assert.match(cloudflareConfig, /id:\s*"f113a341-19e1-4548-9661-8f06141d6199"/);
 assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdashcms-media"/);
 assert.match(cloudflareConfig, /id:\s*"99cfd0f15dbc4dcfb078178633219e2f"/);
-assert.doesNotMatch(cloudflareConfig, /staging|preview/i);
+// Preview-only configuration is expected for Worker Preview deployments. Assert that
+// it is scoped to omitting cron triggers, without allowing a preview/staging Worker name.
+assert.match(cloudflareConfig, /isPreview/);
+assert.match(cloudflareConfig, /\.\.\.\(isPreview\s*\?\s*\{\}\s*:\s*\{/s);
+assert.doesNotMatch(cloudflareConfig, /name:\s*["'][^"']*(?:staging|preview)/i);
 assert.match(
   cloudflareConfig,
   /EmDashRoom:\s*exports\.durableObject\(\{\s*state:\s*"deleted",?\s*\}\)/,
