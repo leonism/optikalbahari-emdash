@@ -136,7 +136,11 @@ assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdashcms"/);
 assert.match(cloudflareConfig, /id:\s*"f113a341-19e1-4548-9661-8f06141d6199"/);
 assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdashcms-media"/);
 assert.match(cloudflareConfig, /id:\s*"99cfd0f15dbc4dcfb078178633219e2f"/);
-assert.doesNotMatch(cloudflareConfig, /staging|preview/i, "Cloudflare config must not define staging or preview targets");
+// Preview-only config is required for Cloudflare Worker Preview builds. Keep the
+// production Worker identity fixed and ensure the Preview branch only omits cron triggers.
+assert.match(cloudflareConfig, /isPreview/);
+assert.match(cloudflareConfig, /\.\.\.\(isPreview\s*\?\s*\{\}\s*:\s*\{/s);
+assert.doesNotMatch(cloudflareConfig, /name:\s*["'][^"']*(?:staging|preview)/i, "Cloudflare config must not define a separate staging or preview Worker target");
 assert.doesNotMatch(cloudflareConfig, /EMDASH_ROOMS|bindings\.durableObject/, "Optional EmDashRoom binding must not be configured");
 assert.match(cloudflareConfig, /EmDashRoom:\s*exports\.durableObject\(\{\s*state:\s*"deleted",?\s*\}\)/, "Provisioned EmDashRoom namespace must be retired with a deleted tombstone");
 assert.match(cloudflareConfig, /SESSION/);
