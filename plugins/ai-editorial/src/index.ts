@@ -64,8 +64,14 @@ export function createPlugin(options: AiEditorialOptions) {
           const budget = await ctx.kv.get(BUDGET_KEY).catch(() => null) as Budget | null;
           const today = new Date().toISOString().slice(0,10);
           const current = budget && budget.utcDate === today ? budget : null;
+          let accountNeurons: number | null = null;
+          let usageError: string | null = null;
+          if (token) {
+            try { accountNeurons = await getAccountNeuronUsage(options.accountId, token); }
+            catch (error) { usageError = safeError(error); }
+          }
           return {
-            ready: Boolean(options.accountId && token && key && secret),
+            ready: Boolean(options.accountId && token && key && secret && accountNeurons !== null && accountNeurons <= 8000),
             cloudflareTokenReady: Boolean(token),
             cloudinaryReady: Boolean(key && secret),
             textModel: TEXT_MODEL,
@@ -75,6 +81,11 @@ export function createPlugin(options: AiEditorialOptions) {
               appSafetyBudgetNeurons: DAILY_BUDGET,
               usedNeurons: current?.usedNeurons ?? 0,
               reservedNeurons: current?.reservedNeurons ?? 0,
+              accountNeuronsToday: accountNeurons,
+              remainingNeurons: accountNeurons === null ? null : Math.max(0, 10000 - accountNeurons),
+              usageVerified: accountNeurons !== null,
+              maxAccountUsageBeforeRunNeurons: 8000,
+              usageError,
             },
           };
         },
@@ -492,6 +503,26 @@ async function findTopicCollision(ctx:any,keyword:string){
     const slug=normalizeText(String(row.slug??""));
     return title.includes(normalized)||slug.includes(normalized);
   }).slice(0,8).map((row:any)=>({title:String(row.data?.title??row.slug??"Untitled"),slug:String(row.slug??""),status:String(row.status??"unknown")}));
+}
+
+
+async function getAccountNeuronUsage(accountId:string,token:string):Promise<number>{
+  const now=new Date().toISOString();
+  const start=now.slice(0,10)+"T00:00:00Z";
+  const query="query($account: String!, $start: Time!, $end: Time!) { viewer { accounts(filter: { accountTag: $account }) { aiInferenceAdaptiveGroups(limit: 1000, filter: { datetime_geq: $start, datetime_lt: $end }) { sum { totalNeurons } } } } }";
+  const response=await fetch("https://api.cloudflare.com/client/v4/graphql",{
+    method:"POST",
+    headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify({query,variables:{account:accountId,start,end:now}}),
+    signal:AbortSignal.timeout(10000),
+  });
+  if(!response.ok)throw new Error("Tidak dapat memverifikasi penggunaan Workers AI akun (HTTP "+response.status+").");
+  const payload=await response.json() as any;
+  if(Array.isArray(payload?.errors)&&payload.errors.length)throw new Error("Token Cloudflare yang sudah ada memerlukan Account Analytics Read untuk memverifikasi alokasi gratis.");
+  const accounts=payload?.data?.viewer?.accounts;
+  const rows=Array.isArray(accounts)&&accounts.length?accounts[0]?.aiInferenceAdaptiveGroups:null;
+  if(!Array.isArray(rows))throw new Error("Data penggunaan Workers AI akun tidak tersedia; inferensi dihentikan demi keamanan biaya.");
+  return rows.reduce((total:number,row:any)=>total+Number(row?.sum?.totalNeurons??0),0);
 }
 
 async function reserveBudget(ctx:any,utcDate:string,localDate:string):Promise<{id:string;localDate:string}>{
