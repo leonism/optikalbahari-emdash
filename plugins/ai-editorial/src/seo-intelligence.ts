@@ -64,7 +64,7 @@ function overlapScore(left: string[], right: string[]): number {
 
 export function analyzeEditorialContent(input: EditorialAnalysisInput, records: ContentRecord[]) {
   const title = String(input.title ?? "").trim();
-  const metaTitle = String(input.metaTitle ?? title).trim();
+  const metaTitle = String(input.metaTitle ?? "").trim() || title;
   const metaDescription = String(input.metaDescription ?? "").trim();
   const primaryKeyword = String(input.primaryKeyword ?? "").trim();
   const body = plainText(input.content);
