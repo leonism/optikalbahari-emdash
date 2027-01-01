@@ -10,6 +10,7 @@ import tailwindcss from "@tailwindcss/vite";
 import { cloudinaryMedia } from "./src/media/cloudinary.ts";
 import { cloudinaryMediaTools } from "@optikalbahari/cloudinary-media-tools";
 import { reviewsAdmin } from "@optikalbahari/reviews-admin";
+// AI Editorial is an in-process EmDash plugin; it reuses the existing CMS Worker and bindings.
 import { aiEditorial } from "@optikalbahari/ai-editorial";
 
 const isCF = process.env.DEPLOY_TARGET === "cloudflare";
