@@ -27,6 +27,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Run AI Editorial unit and integration tests
+        run: npm test
+
       - name: Verify TypeScript and Astro
         run: npm run typecheck
       - name: Report production dependency advisories
