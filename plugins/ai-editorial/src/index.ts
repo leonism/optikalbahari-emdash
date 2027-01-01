@@ -171,7 +171,7 @@ export function createPlugin(options: AiEditorialOptions) {
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           const time = typeof body.time === "string" ? body.time.trim() : "";
-          if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) return { ok: false, error: "Waktu harus menggunakan format 24 jam HH:MM." };
+          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "Waktu harus menggunakan format 24 jam HH:MM." };
           await saveDailyTime(ctx, time);
           const task = await ensureDailySchedule(ctx);
           if (!task) return { ok: false, error: "Penjadwal EmDash tidak tersedia." };
@@ -194,7 +194,7 @@ export function createPlugin(options: AiEditorialOptions) {
 async function getDailyTime(ctx:any):Promise<string>{
   const value=await ctx.kv.get(SCHEDULE_KEY).catch(()=>null);
   const time=typeof value==="string"?value:(value as any)?.time;
-  return typeof time==="string"&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)?time:DEFAULT_DAILY_TIME;
+  return typeof time==="string"&&/^([01]\d|2[0-3]):[0-5]\d$/.test(time)?time:DEFAULT_DAILY_TIME;
 }
 
 async function saveDailyTime(ctx:any,time:string):Promise<void>{
