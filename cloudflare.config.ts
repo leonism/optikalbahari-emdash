@@ -1,6 +1,6 @@
 import { bindings, defineConfig, exports, triggers } from "cf/config";
 
-export default defineConfig(() => ({
+export default defineConfig(({ isPreview }) => ({
   accountId: "281c94c282b3dbbc3feaaf8705972800",
   worker: {
     name: "optikalbahari-emdashcms",
@@ -12,11 +12,17 @@ export default defineConfig(() => ({
       logs: { enabled: true },
       traces: { enabled: true },
     },
-    triggers: [
-      triggers.scheduled({
-        schedule: "* * * * *",
-      }),
-    ],
+    // Cron triggers target production and are not supported by Worker Previews.
+    // Keep the scheduled trigger in production config, but omit the field entirely for previews.
+    ...(isPreview
+      ? {}
+      : {
+          triggers: [
+            triggers.scheduled({
+              schedule: "* * * * *",
+            }),
+          ],
+        }),
     env: {
       CLOUDINARY_CLOUD_NAME: bindings.text("divkqrf7k"),
       DB: bindings.d1({
