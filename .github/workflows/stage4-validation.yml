@@ -2,7 +2,7 @@ name: Stage 4 Cloudflare build validation
 
 on:
   pull_request:
-    branches: [dev]
+    branches: [dev, main]
   push:
     branches: [dev]
 
@@ -40,3 +40,33 @@ jobs:
 
       - name: Verify Stage 5 and 6 migration tooling
         run: npm run migration:verify
+
+      - name: Smoke test deployed Cloudflare Preview
+        env:
+          PREVIEW_URL: https://fix-rebuild-search-index-optikalbahari-emdashcms.gerryleonugroho.workers.dev
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Cloudflare Preview builds run independently from GitHub Actions.
+          # Retry while the current commit's Preview is being deployed.
+          curl --fail --silent --show-error --location \
+            --retry 30 --retry-delay 5 --retry-all-errors \
+            "$PREVIEW_URL/" --output /tmp/preview-home.html
+          test -s /tmp/preview-home.html
+
+          curl --fail --silent --show-error --location \
+            --retry 10 --retry-delay 3 --retry-all-errors \
+            "$PREVIEW_URL/robots.txt" --output /tmp/preview-robots.txt
+          grep -Fq "Disallow: /" /tmp/preview-robots.txt
+
+          curl --fail --silent --show-error --location \
+            --retry 10 --retry-delay 3 --retry-all-errors \
+            --get "$PREVIEW_URL/_emdash/api/search" \
+            --data-urlencode "q=kemayoran" \
+            --data-urlencode "collections=pages" \
+            --data-urlencode "limit=1" \
+            --output /tmp/preview-search.json
+          jq -e '.success == true and (.data.items | type == "array")' /tmp/preview-search.json >/dev/null
+
+          echo "Cloudflare Preview homepage, non-indexing robots policy, and EmDash search API are responding."

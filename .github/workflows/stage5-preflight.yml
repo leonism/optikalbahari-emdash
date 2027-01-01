@@ -2,7 +2,7 @@ name: Stage 5 migration preflight
 
 on:
   pull_request:
-    branches: [dev]
+    branches: [dev, main]
     paths:
       - "migration/**"
       - "docs/PLAN.md"
