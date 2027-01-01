@@ -1,0 +1,418 @@
+import { definePlugin } from "emdash";
+import type { PluginDescriptor } from "emdash";
+import { createMediaProvider } from "../../../src/media/cloudinary-runtime.js";
+
+export interface AiEditorialOptions { accountId: string; }
+
+const ID = "ai-editorial";
+const VERSION = "1.0.0";
+const ADMIN = "@optikalbahari/ai-editorial/admin";
+const TEXT_MODEL = "@cf/zai-org/glm-4.7-flash";
+const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
+const RESERVE = 350;
+const DAILY_BUDGET = 1000;
+const BUDGET_KEY = "editorial:budget";
+
+type Brief = {
+  topic: string;
+  primaryKeyword: string;
+  secondaryKeywords?: string[];
+  sourceUrls?: string[];
+  [key: string]: unknown;
+};
+type Article = {
+  title: string;
+  subtitle?: string;
+  excerpt: string;
+  seoTitle: string;
+  seoDescription: string;
+  keywords: string[];
+  imagePrompt: string;
+  sections: Array<{heading:string; paragraphs:string[]}>;
+  faqs?: Array<{question:string;answer:string}>;
+  sources?: Array<{title?:string;url:string}>;
+  needsFactCheck?: boolean;
+};
+type Budget = {
+  utcDate: string;
+  usedNeurons: number;
+  reservedNeurons: number;
+  lastDraftDate: string | null;
+  inProgress: {id:string;startedAt:number} | null;
+};
+
+export function aiEditorial(options: AiEditorialOptions): PluginDescriptor<AiEditorialOptions> {
+  return { id: ID, version: VERSION, format: "native", entrypoint: "@optikalbahari/ai-editorial", adminEntry: ADMIN, options };
+}
+
+export function createPlugin(options: AiEditorialOptions) {
+  return definePlugin({
+    id: ID,
+    version: VERSION,
+    capabilities: ["content:read", "content:write"],
+    admin: {
+      entry: ADMIN,
+      pages: [{ path: "/editorial", label: "AI Editorial", icon: "sparkle", group: "Content Ops" }],
+    },
+    routes: {
+      status: {
+        methods: ["GET"],
+        permission: "content:read",
+        handler: async (ctx) => {
+          const token = await getEnv("CLOUDFLARE_API_TOKEN");
+          const key = await getEnv("CLOUDINARY_API_KEY");
+          const secret = await getEnv("CLOUDINARY_API_SECRET");
+          const budget = await ctx.kv.get(BUDGET_KEY).catch(() => null) as Budget | null;
+          const today = new Date().toISOString().slice(0,10);
+          const current = budget && budget.utcDate === today ? budget : null;
+          return {
+            ready: Boolean(options.accountId && token && key && secret),
+            cloudflareTokenReady: Boolean(token),
+            cloudinaryReady: Boolean(key && secret),
+            textModel: TEXT_MODEL,
+            imageModel: IMAGE_MODEL,
+            freeTier: {
+              dailyAllowanceNeurons: 10000,
+              appSafetyBudgetNeurons: DAILY_BUDGET,
+              usedNeurons: current?.usedNeurons ?? 0,
+              reservedNeurons: current?.reservedNeurons ?? 0,
+            },
+          };
+        },
+      },
+      generate: {
+        methods: ["POST"],
+        request: { body: "json" },
+        permission: "content:create",
+        handler: async (ctx) => {
+          let reservation: {id:string;localDate:string} | null = null;
+          let actualNeurons = 0;
+          let createdDraft = false;
+          try {
+            const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
+            const brief = parseBrief(body.brief);
+            const token = await getEnv("CLOUDFLARE_API_TOKEN");
+            if (!token) throw new Error("CLOUDFLARE_API_TOKEN belum dikonfigurasi pada CMS Worker.");
+            if (!/^[a-f0-9]{32}$/i.test(options.accountId)) throw new Error("Konfigurasi Cloudflare account ID tidak valid.");
+            if (!(await getEnv("CLOUDINARY_API_KEY")) || !(await getEnv("CLOUDINARY_API_SECRET"))) {
+              throw new Error("Kredensial Cloudinary yang sudah ada belum lengkap.");
+            }
+
+            const collisions = await findTopicCollision(ctx, brief.primaryKeyword);
+            if (collisions.length) {
+              return {
+                ok: false,
+                code: "POSSIBLE_CANNIBALIZATION",
+                error: "Ada konten dengan kata kunci serupa. Evaluasi pembaruan konten yang sudah ada sebelum membuat URL baru.",
+                candidates: collisions,
+              };
+            }
+
+            const localDate = jakartaDate();
+            const utcDate = new Date().toISOString().slice(0,10);
+            reservation = await reserveBudget(ctx, utcDate, localDate);
+
+            const prompt = buildPrompt(brief);
+            const generated = await generateArticle(options.accountId, token, prompt);
+            const article = validateArticle(generated.article, brief);
+            actualNeurons += generated.neurons;
+
+            actualNeurons += 20;
+            const imageBytes = await generateImage(options.accountId, token, buildImagePrompt(article));
+            const filename = slugify(article.title) + "-featured.jpg";
+            const provider = createMediaProvider({ cloudName: "divkqrf7k" });
+            if (!provider.upload) throw new Error("Cloudinary media upload tidak tersedia.");
+            const uploaded = await provider.upload({
+              file: new File([imageBytes], filename, { type: "image/jpeg" }),
+              filename,
+              alt: article.title,
+            });
+            const mediaValue = {
+              provider: "cloudinary",
+              id: uploaded.id,
+              src: String(uploaded.meta?.secureUrl ?? uploaded.previewUrl ?? ""),
+              previewUrl: uploaded.previewUrl,
+              filename: uploaded.filename,
+              mimeType: uploaded.mimeType,
+              width: uploaded.width,
+              height: uploaded.height,
+              alt: article.title,
+              meta: uploaded.meta,
+            };
+
+            const content = buildPortableText(article, brief.sourceUrls ?? []);
+            const keywords = [...new Set([brief.primaryKeyword, ...(brief.secondaryKeywords ?? []), ...article.keywords])]
+              .map((v) => v.trim()).filter(Boolean).slice(0,20).join(", ");
+            const post = await ctx.content.create("posts", {
+              title: article.title,
+              subtitle: article.subtitle ?? "",
+              excerpt: article.excerpt,
+              featured_image: mediaValue,
+              content,
+              seo_title: article.seoTitle,
+              seo_description: article.seoDescription,
+              seo_keywords: keywords,
+              og_title: article.seoTitle,
+              og_description: article.seoDescription,
+              og_image: mediaValue,
+              twitter_title: article.seoTitle,
+              twitter_description: article.seoDescription,
+              lang: "id",
+              author_name: "Optikal Bahari",
+              comments_enabled: true,
+            });
+            createdDraft = true;
+            const id = String((post as any)?.id ?? (post as any)?.data?.id ?? "");
+            const slug = String((post as any)?.slug ?? (post as any)?.data?.slug ?? "");
+            const status = String((post as any)?.status ?? (post as any)?.data?.status ?? "draft");
+            await settleBudget(ctx, reservation, actualNeurons, localDate, true);
+            reservation = null;
+            return {
+              ok: true,
+              draft: {
+                id, slug, title: article.title, status,
+                adminPath: id ? "/_emdash/admin/content/posts/" + encodeURIComponent(id) : "/_emdash/admin/content/posts",
+                imageUrl: mediaValue.src,
+                estimatedNeurons: actualNeurons,
+                needsFactCheck: article.needsFactCheck === true || (brief.sourceUrls ?? []).length === 0,
+                sourceCount: (brief.sourceUrls ?? []).length,
+              },
+            };
+          } catch (error) {
+            ctx.log?.error?.({err:error}, "AI editorial generation failed");
+            if (reservation) await settleBudget(ctx, reservation, actualNeurons, reservation.localDate, createdDraft).catch(() => undefined);
+            return { ok:false, error:safeError(error) };
+          }
+        },
+      },
+    },
+  });
+}
+
+function parseBrief(value: unknown): Brief {
+  let raw = value;
+  if (typeof raw === "string") {
+    if (raw.length > 20000) throw new Error("SEO brief maksimum 20.000 karakter.");
+    try { raw = JSON.parse(raw); } catch { throw new Error("SEO brief harus berupa JSON valid."); }
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("SEO brief harus berupa objek JSON.");
+  const item = raw as Record<string,unknown>;
+  const topic = typeof item.topic === "string" ? item.topic.trim() : "";
+  const primaryKeyword = typeof item.primaryKeyword === "string" ? item.primaryKeyword.trim() : "";
+  if (!topic || !primaryKeyword) throw new Error("SEO brief wajib berisi topic dan primaryKeyword.");
+  const sourceUrls = Array.isArray(item.sourceUrls) ? item.sourceUrls.filter((v):v is string=>typeof v==="string").map(validateSourceUrl).filter((v):v is string=>Boolean(v)).slice(0,6) : [];
+  return {
+    ...item,
+    topic: topic.slice(0,300),
+    primaryKeyword: primaryKeyword.slice(0,120),
+    secondaryKeywords: Array.isArray(item.secondaryKeywords) ? item.secondaryKeywords.filter((v):v is string=>typeof v==="string").slice(0,20) : [],
+    sourceUrls,
+  } as Brief;
+}
+
+function validateSourceUrl(value: string): string | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" || url.username || url.password || url.hostname==="localhost" || url.hostname.endsWith(".local")) return null;
+    return url.toString();
+  } catch { return null; }
+}
+
+function buildPrompt(brief: Brief): string {
+  return [
+    "Tulis satu artikel SEO berkualitas tinggi untuk Optikal Bahari, bisnis optik di Indonesia.",
+    "Bahasa Indonesia saja, natural, conversational, jelas, dan ramah konsumen.",
+    "Gunakan data GSC/GA4 sebagai sinyal peluang, bukan sebagai klaim. Jangan mengarang statistik, harga, kutipan, fakta medis, atau sumber.",
+    "Gunakan hanya URL sumber yang disediakan. Jika bukti kurang, tandai needsFactCheck=true dan gunakan bahasa konservatif.",
+    "Topik kesehatan mata: edukasi umum saja, jangan mendiagnosis atau meresepkan. Sarankan pemeriksaan dokter mata untuk gejala menetap.",
+    "Jangan klaim produk atau lensa menyembuhkan penyakit. Hindari keyword stuffing dan promosi berlebihan.",
+    "Target 1.000-1.400 kata, 5-8 bagian yang bermanfaat, FAQ relevan, judul dan meta yang akurat.",
+    "Jangan membuat URL baru yang menargetkan existingUrls.",
+    "Kembalikan JSON valid saja: title, subtitle, excerpt, seoTitle, seoDescription, keywords (array), imagePrompt (bahasa Inggris, photorealistic, tanpa teks/logo/watermark), sections (array heading + paragraphs array), faqs (array question/answer), sources (title/url hanya dari sourceUrls), needsFactCheck (boolean).",
+    "SEO brief:",
+    JSON.stringify(brief),
+  ].join("\n\n");
+}
+
+async function generateArticle(accountId: string, token: string, prompt: string): Promise<{article:unknown;neurons:number}> {
+  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/v1/chat/completions", {
+    method:"POST",
+    headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify({
+      model:TEXT_MODEL,
+      messages:[
+        {role:"system",content:"Anda editor SEO senior dan penulis kesehatan konsumen. Ikuti instruksi dengan ketat dan hasilkan JSON valid."},
+        {role:"user",content:prompt},
+      ],
+      temperature:0.35,
+      max_tokens:4096,
+    }),
+  });
+  if (!response.ok) throw new Error("Workers AI text generation gagal (HTTP "+response.status+").");
+  const payload = await response.json() as any;
+  const result = payload?.result ?? payload;
+  const text = result?.choices?.[0]?.message?.content;
+  if (typeof text !== "string" || !text.trim()) throw new Error("Workers AI tidak mengembalikan artikel.");
+  const usage = result?.usage ?? payload?.usage ?? {};
+  const inputTokens = Number(usage.prompt_tokens ?? usage.input_tokens ?? Math.ceil(prompt.length/4));
+  const outputTokens = Number(usage.completion_tokens ?? usage.output_tokens ?? Math.ceil(text.length/4));
+  const neurons = Math.ceil(inputTokens*0.0055 + outputTokens*0.036364);
+  return {article:parseJsonObject(text),neurons};
+}
+
+function parseJsonObject(text: string): unknown {
+  const cleaned = text.trim();
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start<0 || end<=start) throw new Error("Output model bukan JSON artikel yang valid.");
+  try { return JSON.parse(cleaned.slice(start,end+1)); }
+  catch { throw new Error("Output model tidak dapat dibaca sebagai JSON."); }
+}
+
+function validateArticle(value: unknown, brief: Brief): Article {
+  if (!value || typeof value!=="object" || Array.isArray(value)) throw new Error("Struktur artikel dari model tidak valid.");
+  const item = value as Record<string,unknown>;
+  const title = typeof item.title==="string" ? item.title.trim() : "";
+  const excerpt = typeof item.excerpt==="string" ? item.excerpt.trim() : "";
+  const seoTitle = typeof item.seoTitle==="string" ? item.seoTitle.trim() : title;
+  const seoDescription = typeof item.seoDescription==="string" ? item.seoDescription.trim() : excerpt;
+  const imagePrompt = typeof item.imagePrompt==="string" ? item.imagePrompt.trim() : "";
+  const sections = Array.isArray(item.sections) ? item.sections.map((section:any)=>({
+    heading:typeof section?.heading==="string"?section.heading.trim():"",
+    paragraphs:Array.isArray(section?.paragraphs)?section.paragraphs.filter((p:unknown):p is string=>typeof p==="string").map((p:string)=>p.trim()).filter(Boolean):[],
+  })).filter((section)=>section.heading && section.paragraphs.length) : [];
+  if (!title || !excerpt || !imagePrompt || sections.length<4) throw new Error("Artikel tidak memenuhi struktur minimum.");
+  const sourceSet = new Set(brief.sourceUrls ?? []);
+  const sources = Array.isArray(item.sources) ? item.sources.filter((source:any)=>source && typeof source.url==="string" && sourceSet.has(source.url))
+    .map((source:any)=>({title:typeof source.title==="string"?source.title.slice(0,180):source.url,url:source.url})) : [];
+  const faqs = Array.isArray(item.faqs) ? item.faqs.filter((faq:any)=>faq && typeof faq.question==="string" && typeof faq.answer==="string")
+    .slice(0,8).map((faq:any)=>({question:faq.question.slice(0,250),answer:faq.answer.slice(0,1200)})) : [];
+  const keywords = Array.isArray(item.keywords) ? item.keywords.filter((v):v is string=>typeof v==="string").map((v)=>v.slice(0,80)).slice(0,20) : [];
+  return {
+    title:title.slice(0,160),
+    subtitle:typeof item.subtitle==="string"?item.subtitle.slice(0,220):"",
+    excerpt:excerpt.slice(0,300),
+    seoTitle:seoTitle.slice(0,70),
+    seoDescription:seoDescription.slice(0,180),
+    keywords,
+    imagePrompt:imagePrompt.slice(0,1800),
+    sections:sections.slice(0,10),
+    faqs,
+    sources,
+    needsFactCheck:item.needsFactCheck===true || sources.length===0,
+  };
+}
+
+async function generateImage(accountId:string,token:string,prompt:string):Promise<Uint8Array> {
+  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+encodeURIComponent(IMAGE_MODEL),{
+    method:"POST",
+    headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
+    body:JSON.stringify({prompt,seed:Math.floor(Math.random()*2147483647)}),
+  });
+  if (!response.ok) throw new Error("Workers AI image generation gagal (HTTP "+response.status+").");
+  const type=response.headers.get("content-type") ?? "";
+  if (type.includes("json")) {
+    const payload=await response.json() as any;
+    const base64=payload?.result?.image ?? payload?.image;
+    if(typeof base64!=="string" || !base64) throw new Error("Workers AI tidak mengembalikan data gambar.");
+    const binary=atob(base64.replace(/^data:image\/[^;]+;base64,/,""));
+    return Uint8Array.from(binary,(char)=>char.charCodeAt(0));
+  }
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+function buildImagePrompt(article:Article):string {
+  return "Photorealistic editorial hero photograph for an Indonesian optical-care article. "+article.imagePrompt+
+    ". Natural human subjects, realistic eyewear and optical setting, tasteful commercial photography, balanced composition, no text, no logos, no brand marks, no watermark.";
+}
+
+function buildPortableText(article:Article,sourceUrls:string[]) {
+  const blocks:any[]=[];
+  for(const section of article.sections){
+    blocks.push(textBlock("h2",section.heading));
+    for(const paragraph of section.paragraphs) blocks.push(textBlock("normal",paragraph));
+  }
+  if(article.faqs?.length){
+    blocks.push(textBlock("h2","Pertanyaan yang Sering Diajukan"));
+    for(const faq of article.faqs){blocks.push(textBlock("h3",faq.question));blocks.push(textBlock("normal",faq.answer));}
+  }
+  const allowed=new Set(sourceUrls);
+  const sources=(article.sources??[]).filter((source)=>allowed.has(source.url));
+  if(sources.length){
+    blocks.push(textBlock("h2","Referensi"));
+    for(const source of sources){
+      const key=randomKey();
+      blocks.push({_type:"block",_key:randomKey(),style:"normal",markDefs:[{_type:"link",_key:key,href:source.url}],
+        children:[{_type:"span",_key:randomKey(),text:source.title||source.url,marks:[key]}]});
+    }
+  }
+  return blocks;
+}
+
+function textBlock(style:string,text:string){
+  return {_type:"block",_key:randomKey(),style,markDefs:[],children:[{_type:"span",_key:randomKey(),text,marks:[]}]};
+}
+function randomKey(){return crypto.randomUUID().replace(/-/g,"").slice(0,12);}
+function normalizeText(value:string){return value.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g," ").trim();}
+function slugify(value:string){return normalizeText(value).replace(/\s+/g,"-").slice(0,90)||"artikel-optikal-bahari";}
+function jakartaDate(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Jakarta",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}
+
+async function findTopicCollision(ctx:any,keyword:string){
+  const normalized=normalizeText(keyword);
+  if(normalized.length<4)return [];
+  const [posts,pages]=await Promise.all([ctx.content.list("posts",{limit:100}),ctx.content.list("pages",{limit:100})]);
+  return [...(posts.items??[]),...(pages.items??[])].filter((row:any)=>{
+    const title=normalizeText(String(row.data?.title??""));
+    const slug=normalizeText(String(row.slug??""));
+    return title.includes(normalized)||slug.includes(normalized);
+  }).slice(0,8).map((row:any)=>({title:String(row.data?.title??row.slug??"Untitled"),slug:String(row.slug??""),status:String(row.status??"unknown")}));
+}
+
+async function reserveBudget(ctx:any,utcDate:string,localDate:string):Promise<{id:string;localDate:string}>{
+  for(let attempt=0;attempt<5;attempt++){
+    const current=await ctx.kv.getVersioned(BUDGET_KEY);
+    const previous=(current?.value??{}) as Partial<Budget>;
+    let state:Budget={
+      utcDate:previous.utcDate??utcDate,
+      usedNeurons:Number(previous.usedNeurons??0),
+      reservedNeurons:Number(previous.reservedNeurons??0),
+      lastDraftDate:previous.lastDraftDate??null,
+      inProgress:previous.inProgress??null,
+    };
+    if(state.utcDate!==utcDate)state={...state,utcDate,usedNeurons:0,reservedNeurons:0,inProgress:null};
+    if(state.lastDraftDate===localDate)throw new Error("Satu draft editorial sudah dibuat hari ini (Waktu Jakarta).");
+    if(state.inProgress && Date.now()-state.inProgress.startedAt<20*60*1000)throw new Error("Proses editorial lain masih berjalan.");
+    if(state.inProgress){state.reservedNeurons=Math.max(0,state.reservedNeurons-RESERVE);state.inProgress=null;}
+    if(state.usedNeurons+state.reservedNeurons+RESERVE>DAILY_BUDGET)throw new Error("Batas aman Workers AI harian eksperimen sudah tercapai.");
+    const id=crypto.randomUUID();
+    const next:Budget={...state,reservedNeurons:state.reservedNeurons+RESERVE,inProgress:{id,startedAt:Date.now()}};
+    const result=await ctx.kv.compareAndSet(BUDGET_KEY,current?.revision??null,next);
+    if(result.applied)return {id,localDate};
+  }
+  throw new Error("Tidak dapat mengunci anggaran AI. Coba lagi.");
+}
+
+async function settleBudget(ctx:any,reservation:{id:string;localDate:string},actual:number,localDate:string,success:boolean){
+  for(let attempt=0;attempt<5;attempt++){
+    const current=await ctx.kv.getVersioned(BUDGET_KEY);
+    if(!current||(current.value as Budget).inProgress?.id!==reservation.id)return;
+    const state=current.value as Budget;
+    const next:Budget={...state,reservedNeurons:Math.max(0,state.reservedNeurons-RESERVE),
+      usedNeurons:state.usedNeurons+Math.max(0,Math.ceil(actual)),inProgress:null,
+      lastDraftDate:success?localDate:state.lastDraftDate};
+    const result=await ctx.kv.compareAndSet(BUDGET_KEY,current.revision,next);
+    if(result.applied)return;
+  }
+}
+
+async function getEnv(name:string):Promise<string|undefined>{
+  const nodeValue=typeof process!=="undefined"?(process.env as Record<string,string|undefined>)?.[name]:undefined;
+  if(nodeValue)return nodeValue;
+  try{
+    const mod=await import("cloudflare:workers");
+    const bindings=(mod as any).env as Record<string,unknown>|undefined;
+    const value=bindings?.[name];
+    return typeof value==="string"&&value?value:undefined;
+  }catch{return undefined;}
+}
+function safeError(error:unknown){return (error instanceof Error?error.message:String(error)).slice(0,500);}
