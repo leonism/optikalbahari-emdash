@@ -13,14 +13,14 @@ assert.equal(publicRedirects, expectedRedirects, "public/_redirects must preserv
 const headers = await read("public/_headers");
 assert.match(headers, /Cache-Control: public, max-age=0, must-revalidate/);
 assert.match(headers, /Cache-Control: public, max-age=31536000, immutable/);
-assert.match(headers, /Content-Type: application\\/json/);
-assert.match(headers, /Content-Type: application\\/linkset\\+json/);
+assert.match(headers, /Content-Type: application\/json/);
+assert.match(headers, /Content-Type: application\/linkset\+json/);
 
 const rules = publicRedirects
-  .split(/\\r?\\n/)
+  .split(/\r?\n/)
   .map((line) => line.trim())
   .filter((line) => line && !line.startsWith("#"))
-  .map((line) => line.split(/\\s+/));
+  .map((line) => line.split(/\s+/));
 
 function destinationFor(pathname) {
   for (const [source, destination] of rules) {
@@ -57,23 +57,23 @@ assert.equal(destinationFor("/posts/posts/anything"), "/posts/");
 assert.equal(destinationFor("/8-merk-frame-kacamata-terkenal-dunia/"), "/8-merk-kacamata-terkenal-dunia/");
 
 const astroConfig = await read("astro.config.mjs");
-assert.doesNotMatch(astroConfig, /session:\\s*false/, "Astro sessions must remain enabled for EmDash admin sign-in and PAT creation");
+assert.doesNotMatch(astroConfig, /session:\s*false/, "Astro sessions must remain enabled for EmDash admin sign-in and PAT creation");
 
 const cloudflareConfig = await read("cloudflare.config.ts");
-assert.match(cloudflareConfig, /defineConfig\\(/);
-assert.match(cloudflareConfig, /accountId:\\s*"281c94c282b3dbbc3feaaf8705972800"/);
-assert.match(cloudflareConfig, /name:\\s*"optikalbahari-emdashcms"/);
-assert.match(cloudflareConfig, /id:\\s*"f113a341-19e1-4548-9661-8f06141d6199"/);
-assert.match(cloudflareConfig, /name:\\s*"optikalbahari-emdashcms-media"/);
-assert.match(cloudflareConfig, /id:\\s*"99cfd0f15dbc4dcfb078178633219e2f"/);
+assert.match(cloudflareConfig, /defineConfig\(/);
+assert.match(cloudflareConfig, /accountId:\s*"281c94c282b3dbbc3feaaf8705972800"/);
+assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdashcms"/);
+assert.match(cloudflareConfig, /id:\s*"f113a341-19e1-4548-9661-8f06141d6199"/);
+assert.match(cloudflareConfig, /name:\s*"optikalbahari-emdashcms-media"/);
+assert.match(cloudflareConfig, /id:\s*"99cfd0f15dbc4dcfb078178633219e2f"/);
 // Preview-only configuration is expected for Worker Preview deployments. Assert that
 // it is scoped to omitting cron triggers, without allowing a preview/staging Worker name.
 assert.match(cloudflareConfig, /isPreview/);
-assert.match(cloudflareConfig, /\\.\\.\\.\\(isPreview\\s*\\?\\s*\\{\\}\\s*:\\s*\\{/s);
-assert.doesNotMatch(cloudflareConfig, /name:\\s*["'][^"']*(?:staging|preview)/i);
+assert.match(cloudflareConfig, /\.\.\.\(isPreview\s*\?\s*\{\}\s*:\s*\{/s);
+assert.doesNotMatch(cloudflareConfig, /name:\s*["'][^"']*(?:staging|preview)/i);
 assert.match(
   cloudflareConfig,
-  /EmDashRoom:\\s*exports\\.durableObject\\(\\{\\s*state:\\s*"deleted",?\\s*\\}\\)/,
+  /EmDashRoom:\s*exports\.durableObject\(\{\s*state:\s*"deleted",?\s*\}\)/,
 );
 assert.match(cloudflareConfig, /SESSION/);
 
@@ -87,8 +87,8 @@ assert.match(middleware, /EMDASH_SITE_URL/);
 assert.match(middleware, /cloudflare:workers/);
 
 const productionRobots = await read("migration/robots-production.txt");
-assert.doesNotMatch(productionRobots, /\\{\\{\\s*site\\.url\\s*\\}\\}/);
-assert.match(productionRobots, /Sitemap: https:\\/\\/www\\.optikalbahari\\.com\\/sitemap\\.xml/);
+assert.doesNotMatch(productionRobots, /\{\{\s*site\.url\s*\}\}/);
+assert.match(productionRobots, /Sitemap: https:\/\/www\.optikalbahari\.com\/sitemap\.xml/);
 assert.match(productionRobots, /Content-Signal: search=yes,ai-train=no/);
 const robotsRoute = await read("src/pages/robots.txt.ts");
 assert.match(robotsRoute, /EMDASH_SITE_URL/);
