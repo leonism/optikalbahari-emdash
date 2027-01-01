@@ -12,6 +12,40 @@ const RESERVE = 350;
 const DAILY_BUDGET = 1000;
 const MAX_ACCOUNT_USAGE_BEFORE_RUN = 7000;
 const BUDGET_KEY = "editorial:budget";
+const DAILY_TASK = "daily-editorial";
+const DAILY_CRON_UTC = "0 1 * * *"; // 08:00 Asia/Jakarta (UTC+7).
+const DAILY_TOPICS: Brief[] = [
+  { topic: "Cara membaca resep kacamata: memahami SPH, CYL, AXIS, dan ADD", primaryKeyword: "cara membaca resep kacamata", secondaryKeywords: ["arti SPH CYL AXIS", "cara memahami ukuran kacamata"] },
+  { topic: "Apa itu pupil distance (PD) dan mengapa penting saat membuat kacamata?", primaryKeyword: "pupil distance kacamata", secondaryKeywords: ["cara mengukur PD", "jarak pupil untuk kacamata"] },
+  { topic: "Perbedaan bahan lensa polycarbonate dan plastik standar untuk kacamata", primaryKeyword: "lensa polycarbonate vs plastik", secondaryKeywords: ["bahan lensa kacamata", "lensa kacamata ringan"] },
+  { topic: "Cara merawat lapisan anti-reflective pada lensa kacamata", primaryKeyword: "cara merawat coating anti reflektif", secondaryKeywords: ["perawatan coating lensa", "membersihkan lensa anti reflektif"] },
+  { topic: "Memahami indeks lensa 1.56, 1.60, dan 1.67 sebelum memilih kacamata", primaryKeyword: "indeks lensa kacamata 1.56 1.60 1.67", secondaryKeywords: ["lensa high index", "ketebalan lensa kacamata"] },
+  { topic: "Cara memilih ukuran frame kacamata agar tidak menekan pelipis", primaryKeyword: "ukuran frame kacamata yang pas", secondaryKeywords: ["frame kacamata terlalu sempit", "fit frame kacamata"] },
+  { topic: "Perbedaan frame acetate dan metal: kenyamanan, bobot, dan perawatan", primaryKeyword: "frame acetate vs metal", secondaryKeywords: ["bahan frame kacamata", "kelebihan frame acetate"] },
+  { topic: "Mengapa posisi optical center penting saat memasang lensa pada frame?", primaryKeyword: "optical center lensa kacamata", secondaryKeywords: ["titik fokus lensa kacamata", "pemasangan lensa pada frame"] },
+  { topic: "Tips menjaga engsel dan sekrup frame kacamata tetap awet", primaryKeyword: "cara merawat engsel kacamata", secondaryKeywords: ["sekrup frame kacamata longgar", "perawatan frame kacamata"] },
+  { topic: "Kacamata sering melorot? Memahami nose pad dan bridge fit", primaryKeyword: "kacamata sering melorot", secondaryKeywords: ["nose pad kacamata", "bridge frame kacamata"] },
+  { topic: "Cara membersihkan kacamata tanpa menggores lensa dan merusak coating", primaryKeyword: "cara membersihkan kacamata yang benar", secondaryKeywords: ["kain microfiber kacamata", "cairan pembersih lensa"] },
+  { topic: "Apa arti label UV400 pada kacamata hitam?", primaryKeyword: "arti UV400 pada kacamata", secondaryKeywords: ["perlindungan UV kacamata hitam", "label sunglasses UV400"] },
+  { topic: "Perbedaan lensa polarized dan lensa dengan perlindungan UV", primaryKeyword: "polarized vs UV protection", secondaryKeywords: ["fungsi lensa polarized", "kacamata hitam polarized"] },
+  { topic: "Panduan memilih kacamata resep untuk aktivitas luar ruangan", primaryKeyword: "kacamata resep untuk aktivitas outdoor", secondaryKeywords: ["kacamata outdoor resep", "lensa untuk kegiatan luar ruangan"] },
+  { topic: "Cara menyimpan kacamata agar frame tidak mudah berubah bentuk", primaryKeyword: "cara menyimpan kacamata", secondaryKeywords: ["kotak penyimpanan kacamata", "merawat frame kacamata"] },
+  { topic: "Hal yang perlu diperiksa saat mengambil kacamata baru dari optik", primaryKeyword: "tips mengambil kacamata baru", secondaryKeywords: ["cek kacamata baru", "adaptasi kacamata baru"] },
+  { topic: "Mengenal ukuran bridge, lens width, dan temple pada frame kacamata", primaryKeyword: "ukuran frame kacamata bridge temple", secondaryKeywords: ["angka ukuran frame kacamata", "cara membaca ukuran frame"] },
+  { topic: "Tips memilih frame kacamata yang nyaman untuk anak sekolah", primaryKeyword: "frame kacamata nyaman untuk anak sekolah", secondaryKeywords: ["kacamata anak sekolah", "memilih frame anak"] },
+  { topic: "Kapan sebaiknya memeriksa kembali ukuran resep kacamata?", primaryKeyword: "kapan cek ulang resep kacamata", secondaryKeywords: ["pemeriksaan mata berkala", "perubahan ukuran kacamata"] },
+  { topic: "Kebiasaan sederhana menjaga kenyamanan mata saat bekerja di depan layar", primaryKeyword: "menjaga kenyamanan mata di depan layar", secondaryKeywords: ["istirahat mata saat kerja", "kebiasaan kerja digital"] },
+  { topic: "Mengenal perbedaan lensa single vision dan progressive untuk kebutuhan harian", primaryKeyword: "single vision vs progressive", secondaryKeywords: ["jenis lensa kacamata", "lensa untuk berbagai jarak pandang"] },
+  { topic: "Mengapa lensa kacamata bisa tampak tebal dan apa pilihan yang tersedia?", primaryKeyword: "penyebab lensa kacamata tebal", secondaryKeywords: ["lensa tipis kacamata", "pilihan indeks lensa"] },
+  { topic: "Tips memilih frame ringan untuk pemakaian kacamata sepanjang hari", primaryKeyword: "frame kacamata ringan untuk harian", secondaryKeywords: ["material frame ringan", "kenyamanan frame kacamata"] },
+  { topic: "Cara mengenali frame kacamata yang terlalu besar atau terlalu kecil", primaryKeyword: "ukuran frame kacamata terlalu besar", secondaryKeywords: ["fit frame di wajah", "tanda frame tidak pas"] },
+  { topic: "Apa yang perlu diketahui sebelum mengganti lensa pada frame lama?", primaryKeyword: "mengganti lensa pada frame lama", secondaryKeywords: ["ganti lensa kacamata", "cek kondisi frame lama"] },
+  { topic: "Tips mengurangi pantulan cahaya saat menggunakan kacamata sehari-hari", primaryKeyword: "mengurangi pantulan cahaya pada kacamata", secondaryKeywords: ["coating anti reflektif", "pantulan pada lensa"] },
+  { topic: "Mengenal nose pad silikon dan pilihan bantalan hidung pada frame", primaryKeyword: "nose pad silikon kacamata", secondaryKeywords: ["jenis nose pad", "bantalan hidung frame"] },
+  { topic: "Panduan memilih kacamata pertama setelah mendapatkan resep mata", primaryKeyword: "panduan membeli kacamata pertama", secondaryKeywords: ["memilih kacamata resep", "hal yang ditanyakan ke optik"] },
+  { topic: "Cara merawat kacamata saat bepergian dan beraktivitas di luar rumah", primaryKeyword: "merawat kacamata saat bepergian", secondaryKeywords: ["membawa kacamata saat traveling", "aksesoris perawatan kacamata"] },
+  { topic: "Apa saja yang perlu ditanyakan saat konsultasi lensa dan frame di optik?", primaryKeyword: "pertanyaan saat konsultasi kacamata", secondaryKeywords: ["konsultasi lensa kacamata", "memilih lensa di optik"] },
+];
 // AI inference is gated by account-wide usage, model eligibility, and Cloudinary Free-plan checks.
 
 type Brief = {
@@ -51,6 +85,17 @@ export function createPlugin(options: AiEditorialOptions) {
     id: ID,
     version: VERSION,
     capabilities: ["content:read", "content:write"],
+    hooks: {
+      "plugin:install": async (_event, ctx) => { await ensureDailySchedule(ctx); },
+      "plugin:activate": async (_event, ctx) => { await ensureDailySchedule(ctx); },
+      cron: {
+        timeout: 120_000,
+        handler: async (event, ctx) => {
+          if (event.name !== DAILY_TASK) return;
+          await runDailyEditorial(ctx, options);
+        },
+      },
+    },
     admin: {
       entry: ADMIN,
       pages: [{ path: "/editorial", label: "AI Editorial", icon: "sparkle", group: "Content Ops" }],
@@ -60,6 +105,10 @@ export function createPlugin(options: AiEditorialOptions) {
         methods: ["GET"],
         permission: "content:read",
         handler: async (ctx) => {
+          const dailyTask = await ensureDailySchedule(ctx).catch((error) => {
+            ctx.log?.error?.("AI editorial daily schedule could not be verified", {err:error});
+            return null;
+          });
           const token = await getEnv("CLOUDFLARE_API_TOKEN");
           const key = await getEnv("CLOUDINARY_API_KEY");
           const secret = await getEnv("CLOUDINARY_API_SECRET");
@@ -83,6 +132,14 @@ export function createPlugin(options: AiEditorialOptions) {
             aiModelsReady: modelCheck.ready,
             modelCheckError: modelCheck.error,
             cloudinaryReady: cloudinarySafe,
+            dailyAutomation: {
+              enabled: Boolean(dailyTask),
+              time: "08:00",
+              timezone: "Asia/Jakarta",
+              nextRunAt: dailyTask?.nextRunAt ?? null,
+              lastRunAt: dailyTask?.lastRunAt ?? null,
+              scheduleUtc: DAILY_CRON_UTC,
+            },
             cloudinary: cloudinaryUsage ? {
               plan: cloudinaryUsage.plan,
               usedCredits: cloudinaryUsage.used,
@@ -110,106 +167,141 @@ export function createPlugin(options: AiEditorialOptions) {
         request: { body: "json" },
         permission: "content:create",
         handler: async (ctx) => {
-          let reservation: {id:string;localDate:string} | null = null;
-          let actualNeurons = 0;
-          let createdDraft = false;
-          try {
-            const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
-            const brief = parseBrief(body.brief);
-            const token = await getEnv("CLOUDFLARE_API_TOKEN");
-            if (!token) throw new Error("CLOUDFLARE_API_TOKEN belum dikonfigurasi pada CMS Worker.");
-            if (!/^[a-f0-9]{32}$/i.test(options.accountId)) throw new Error("Konfigurasi Cloudflare account ID tidak valid.");
-            const modelCheck = await checkWorkersAiModels(options.accountId, token);
-            if (!modelCheck.ready) throw new Error(modelCheck.error || "Model Workers AI tidak tersedia pada token atau paket saat ini.");
-            const cloudinaryKey = await getEnv("CLOUDINARY_API_KEY");
-            const cloudinarySecret = await getEnv("CLOUDINARY_API_SECRET");
-            if (!cloudinaryKey || !cloudinarySecret) throw new Error("Kredensial Cloudinary yang sudah ada belum lengkap.");
-            const cloudinaryUsage = await getCloudinaryUsage(cloudinaryKey, cloudinarySecret);
-            if (cloudinaryUsage.plan.toLowerCase() !== "free" || cloudinaryUsage.used >= cloudinaryUsage.limit - 5) {
-              throw new Error("Cloudinary tidak berada dalam batas aman paket Free. Pembuatan artikel dihentikan sebelum inferensi.");
-            }
-
-            const collisions = await findTopicCollision(ctx, brief.primaryKeyword);
-            if (collisions.length) {
-              return {
-                ok: false,
-                code: "POSSIBLE_CANNIBALIZATION",
-                error: "Ada konten dengan kata kunci serupa. Evaluasi pembaruan konten yang sudah ada sebelum membuat URL baru.",
-                candidates: collisions,
-              };
-            }
-
-            const localDate = jakartaDate();
-            const utcDate = new Date().toISOString().slice(0,10);
-            reservation = await reserveBudget(ctx, utcDate, localDate);
-
-            const research = await fetchResearchSources(brief.sourceUrls ?? []);
-            const researchedUrls = research.map((source) => source.url);
-            const prompt = buildPrompt(brief, research);
-            const generated = await generateArticle(options.accountId, token, prompt);
-            const article = validateArticle(generated.article, researchedUrls);
-            actualNeurons += generated.neurons;
-            const accountNeuronsAfterText = await getAccountNeuronUsage(options.accountId, token);
-            if (accountNeuronsAfterText > 9000) {
-              throw new Error("Penggunaan Workers AI mendekati batas gratis. Pembuatan gambar dihentikan untuk menjaga buffer biaya.");
-            }
-
-            actualNeurons += 20;
-            const imageBytes = await generateImage(options.accountId, token, buildImagePrompt(article));
-            const latestCloudinaryUsage = await getCloudinaryUsage(cloudinaryKey, cloudinarySecret);
-            if (latestCloudinaryUsage.plan.toLowerCase() !== "free" || latestCloudinaryUsage.used >= latestCloudinaryUsage.limit - 5) {
-              throw new Error("Kuota Cloudinary Free berubah selama proses. Upload gambar dihentikan.");
-            }
-            const filename = slugify(article.title) + "-featured.jpg";
-            const mediaValue = await uploadCloudinaryImage(imageBytes, filename, article.title);
-
-            const content = buildPortableText(article, researchedUrls);
-            const keywords = [...new Set([brief.primaryKeyword, ...(brief.secondaryKeywords ?? []), ...article.keywords])]
-              .map((v) => v.trim()).filter(Boolean).slice(0,20).join(", ");
-            const post = await ctx.content.create("posts", {
-              title: article.title,
-              subtitle: article.subtitle ?? "",
-              excerpt: article.excerpt,
-              featured_image: mediaValue,
-              content,
-              seo_title: article.seoTitle,
-              seo_description: article.seoDescription,
-              seo_keywords: keywords,
-              og_title: article.seoTitle,
-              og_description: article.seoDescription,
-              og_image: mediaValue,
-              twitter_title: article.seoTitle,
-              twitter_description: article.seoDescription,
-              lang: "id",
-              author_name: "Optikal Bahari",
-              comments_enabled: true,
-            });
-            createdDraft = true;
-            const id = String((post as any)?.id ?? (post as any)?.data?.id ?? "");
-            const slug = String((post as any)?.slug ?? (post as any)?.data?.slug ?? "");
-            const status = String((post as any)?.status ?? (post as any)?.data?.status ?? "draft");
-            await settleBudget(ctx, reservation, actualNeurons, localDate, true);
-            reservation = null;
-            return {
-              ok: true,
-              draft: {
-                id, slug, title: article.title, status,
-                adminPath: id ? "/_emdash/admin/content/posts/" + encodeURIComponent(id) : "/_emdash/admin/content/posts",
-                imageUrl: mediaValue.src,
-                estimatedNeurons: actualNeurons,
-                needsFactCheck: article.needsFactCheck === true || research.length === 0,
-                sourceCount: research.length,
-              },
-            };
-          } catch (error) {
-            ctx.log?.error?.({err:error}, "AI editorial generation failed");
-            if (reservation) await settleBudget(ctx, reservation, actualNeurons, reservation.localDate, createdDraft).catch(() => undefined);
-            return { ok:false, error:safeError(error) };
-          }
+          const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
+          return generateDraft(ctx, options, body.brief);
         },
       },
     },
   });
+}
+
+async function ensureDailySchedule(ctx:any):Promise<{name:string;schedule:string;nextRunAt:string;lastRunAt:string|null}|null>{
+  if(!ctx.cron) return null;
+  const tasks=await ctx.cron.list();
+  let task=tasks.find((item:any)=>item.name===DAILY_TASK);
+  if(!task || task.schedule!==DAILY_CRON_UTC){
+    await ctx.cron.schedule(DAILY_TASK,{schedule:DAILY_CRON_UTC,data:{timezone:"Asia/Jakarta",purpose:"create-one-unpublished-editorial-draft"}});
+    task=(await ctx.cron.list()).find((item:any)=>item.name===DAILY_TASK);
+  }
+  return task??null;
+}
+
+async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<void>{
+  const today=jakartaDate();
+  const existing=await ctx.kv.get(BUDGET_KEY).catch(()=>null) as Budget|null;
+  if(existing?.lastDraftDate===today){
+    ctx.log?.info?.("AI editorial daily run skipped: today's draft already exists", {date:today});
+    return;
+  }
+  const parts=today.split("-").map(Number);
+  const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86_400_000);
+  const start=((dayNumber%DAILY_TOPICS.length)+DAILY_TOPICS.length)%DAILY_TOPICS.length;
+  for(let offset=0;offset<DAILY_TOPICS.length;offset++){
+    const topic=DAILY_TOPICS[(start+offset)%DAILY_TOPICS.length];
+    const collisions=await findTopicCollision(ctx,topic.primaryKeyword);
+    if(collisions.length) continue;
+    const brief:Brief={
+      ...topic,
+      searchIntent:"Informational",
+      audience:"Pembaca Indonesia yang ingin memahami pilihan, penggunaan, dan perawatan kacamata.",
+      gsc:{impressions:0,clicks:0,ctr:0,averagePosition:0,topQueries:[]},
+      ga4:{organicSessions:0,engagementRate:0,keyEvents:0},
+      existingUrls:[],
+      sourceUrls:[],
+      editorialNotes:"Artikel edukasi evergreen untuk Optikal Bahari. Jangan mengarang data, spesifikasi produk, harga, atau klaim medis. Tandai needsFactCheck=true jika klaim memerlukan verifikasi. Draft wajib ditinjau editor sebelum publikasi.",
+    };
+    const result=await generateDraft(ctx,options,brief);
+    if(result?.ok){
+      ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug});
+      return;
+    }
+    if(result?.code==="POSSIBLE_CANNIBALIZATION") continue;
+    ctx.log?.error?.("AI editorial daily draft failed", {date:today,error:result?.error??"Unknown generation error"});
+    return;
+  }
+  ctx.log?.error?.("AI editorial daily run skipped: all queued topics overlap existing content", {date:today});
+}
+
+async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown):Promise<any>{
+  let reservation:{id:string;localDate:string}|null=null;
+  let actualNeurons=0;
+  let createdDraft=false;
+  try{
+    const brief=parseBrief(rawBrief);
+    const token=await getEnv("CLOUDFLARE_API_TOKEN");
+    if(!token) throw new Error("CLOUDFLARE_API_TOKEN belum dikonfigurasi pada CMS Worker.");
+    if(!/^[a-f0-9]{32}$/i.test(options.accountId)) throw new Error("Konfigurasi Cloudflare account ID tidak valid.");
+    const modelCheck=await checkWorkersAiModels(options.accountId,token);
+    if(!modelCheck.ready) throw new Error(modelCheck.error||"Model Workers AI tidak tersedia pada token atau paket saat ini.");
+    const cloudinaryKey=await getEnv("CLOUDINARY_API_KEY");
+    const cloudinarySecret=await getEnv("CLOUDINARY_API_SECRET");
+    if(!cloudinaryKey||!cloudinarySecret) throw new Error("Kredensial Cloudinary yang sudah ada belum lengkap.");
+    const cloudinaryUsage=await getCloudinaryUsage(cloudinaryKey,cloudinarySecret);
+    if(cloudinaryUsage.plan.toLowerCase()!=="free"||cloudinaryUsage.used>=cloudinaryUsage.limit-5){
+      throw new Error("Cloudinary tidak berada dalam batas aman paket Free. Pembuatan artikel dihentikan sebelum inferensi.");
+    }
+    const collisions=await findTopicCollision(ctx,brief.primaryKeyword);
+    if(collisions.length){
+      return {ok:false,code:"POSSIBLE_CANNIBALIZATION",error:"Ada konten dengan kata kunci serupa. Evaluasi pembaruan konten yang sudah ada sebelum membuat URL baru.",candidates:collisions};
+    }
+    const localDate=jakartaDate();
+    const utcDate=new Date().toISOString().slice(0,10);
+    reservation=await reserveBudget(ctx,utcDate,localDate);
+    const research=await fetchResearchSources(brief.sourceUrls??[]);
+    const researchedUrls=research.map((source)=>source.url);
+    const generated=await generateArticle(options.accountId,token,buildPrompt(brief,research));
+    const article=validateArticle(generated.article,researchedUrls);
+    actualNeurons+=generated.neurons;
+    const accountNeuronsAfterText=await getAccountNeuronUsage(options.accountId,token);
+    if(accountNeuronsAfterText>9000) throw new Error("Penggunaan Workers AI mendekati batas gratis. Pembuatan gambar dihentikan untuk menjaga buffer biaya.");
+    actualNeurons+=20;
+    const imageBytes=await generateImage(options.accountId,token,buildImagePrompt(article));
+    const latestCloudinaryUsage=await getCloudinaryUsage(cloudinaryKey,cloudinarySecret);
+    if(latestCloudinaryUsage.plan.toLowerCase()!=="free"||latestCloudinaryUsage.used>=latestCloudinaryUsage.limit-5){
+      throw new Error("Kuota Cloudinary Free berubah selama proses. Upload gambar dihentikan.");
+    }
+    const filename=slugify(article.title)+"-featured.jpg";
+    const mediaValue=await uploadCloudinaryImage(imageBytes,filename,article.title);
+    const content=buildPortableText(article,researchedUrls);
+    const keywords=[...new Set([brief.primaryKeyword,...(brief.secondaryKeywords??[]),...article.keywords])]
+      .map((value)=>value.trim()).filter(Boolean).slice(0,20).join(", ");
+    const post=await ctx.content.create("posts",{
+      title:article.title,
+      subtitle:article.subtitle??"",
+      excerpt:article.excerpt,
+      featured_image:mediaValue,
+      content,
+      seo_title:article.seoTitle,
+      seo_description:article.seoDescription,
+      seo_keywords:keywords,
+      og_title:article.seoTitle,
+      og_description:article.seoDescription,
+      og_image:mediaValue,
+      twitter_title:article.seoTitle,
+      twitter_description:article.seoDescription,
+      lang:"id",
+      author_name:"Optikal Bahari",
+      comments_enabled:true,
+    });
+    createdDraft=true;
+    const id=String((post as any)?.id??(post as any)?.data?.id??"");
+    const slug=String((post as any)?.slug??(post as any)?.data?.slug??"");
+    const status=String((post as any)?.status??(post as any)?.data?.status??"draft");
+    await settleBudget(ctx,reservation,actualNeurons,localDate,true);
+    reservation=null;
+    return {ok:true,draft:{
+      id,slug,title:article.title,status,
+      adminPath:id?"/_emdash/admin/content/posts/"+encodeURIComponent(id):"/_emdash/admin/content/posts",
+      imageUrl:mediaValue.src,
+      estimatedNeurons:actualNeurons,
+      needsFactCheck:article.needsFactCheck===true||research.length===0,
+      sourceCount:research.length,
+    }};
+  }catch(error){
+    ctx.log?.error?.("AI editorial generation failed", {err:error});
+    if(reservation) await settleBudget(ctx,reservation,actualNeurons,reservation.localDate,createdDraft).catch(()=>undefined);
+    return {ok:false,error:safeError(error)};
+  }
 }
 
 function parseBrief(value: unknown): Brief {
