@@ -25,7 +25,9 @@
     "db:pull": "mkdir -p .emdash && npx wrangler d1 export optikalbahari-emdashcms --remote --output=.emdash/remote-d1.sql && rm -f data.db && sqlite3 data.db < .emdash/remote-d1.sql",
     "reviews:sync": "node scripts/sync-google-reviews.mjs --mode delta",
     "reviews:sync:full": "node scripts/sync-google-reviews.mjs --mode full",
-    "reviews:export": "node scripts/export-reviews-from-emdash.mjs"
+    "reviews:export": "node scripts/export-reviews-from-emdash.mjs",
+    "test": "node --test plugins/ai-editorial/test/*.test.mjs",
+    "test:ai-editorial": "node --test plugins/ai-editorial/test/*.test.mjs"
   },
   "dependencies": {
     "@astrojs/node": "^11.2.0",
