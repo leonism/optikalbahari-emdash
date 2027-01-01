@@ -1,5 +1,6 @@
 import * as React from "react";
 import { apiFetch } from "@emdash-cms/admin";
+import { parsePerformanceCsv } from "../editorial-operations";
 
 const field:React.CSSProperties={display:"grid",gap:5,fontWeight:600};
 const control:React.CSSProperties={width:"100%",boxSizing:"border-box",border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"};
@@ -150,8 +151,8 @@ export function EditorialOperationsPanel(){
           <label style={field}>Period start<input type="date" required value={periodStart} onChange={e=>setPeriodStart(e.target.value)} style={control}/></label>
           <label style={field}>Period end<input type="date" required value={periodEnd} onChange={e=>setPeriodEnd(e.target.value)} style={control}/></label>
         </div>
-        <label style={field}>Page metrics as JSON<textarea value={rowsJson} onChange={e=>setRowsJson(e.target.value)} rows={7} spellCheck={false} style={{...control,fontFamily:"ui-monospace,monospace",fontSize:12}}/></label>
-        <p style={muted}>{provider==="gsc"?'Fields: url or path, clicks, impressions, ctrPercent (0–100), averagePosition.':'Fields: path or url, sessions, engagementRate, keyEvents.'} Maximum 500 rows per import. Use aggregate page-level metrics only.</p>
+        <label style={field}>Page metrics as JSON or CSV<textarea value={rowsJson} onChange={e=>setRowsJson(e.target.value)} rows={7} spellCheck={false} style={{...control,fontFamily:"ui-monospace,monospace",fontSize:12}}/></label>
+        <p style={muted}>{provider==="gsc"?'Fields: url or path, clicks, impressions, ctrPercent (0–100), averagePosition.':'Fields: path or url, sessions, engagementRate, keyEvents.'} Paste a JSON array or a Google-exported CSV with its header row. Maximum 500 rows per import. Use aggregate page-level metrics only.</p>
         <button type="submit" disabled={importing||!periodStart||!periodEnd} style={{...button,opacity:importing?0.6:1}}>{importing?"Importing...":"Import performance snapshot"}</button>
       </form>
       {performance?<div style={{marginTop:16}}>
