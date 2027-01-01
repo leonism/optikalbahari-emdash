@@ -1,5 +1,6 @@
 import { definePlugin } from "emdash";
 import type { PluginDescriptor } from "emdash";
+import { analyzeEditorialContent } from "./seo-intelligence";
 
 export interface AiEditorialOptions { accountId: string; }
 
@@ -185,6 +186,33 @@ export function createPlugin(options: AiEditorialOptions) {
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           return generateDraft(ctx, options, body.brief);
+        },
+      },
+      analyze: {
+        methods: ["POST"],
+        request: { body: "json" },
+        permission: "content:read",
+        handler: async (ctx) => {
+          const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
+          const title = typeof body.title === "string" ? body.title.slice(0,180) : "";
+          const primaryKeyword = typeof body.primaryKeyword === "string" ? body.primaryKeyword.slice(0,120) : "";
+          const content = typeof body.content === "string" ? body.content.slice(0,30000) : Array.isArray(body.content) ? body.content.slice(0,200) : "";
+          if (!title || !primaryKeyword || !content) return { ok:false, error:"Article title, primary keyword, and content are required." };
+          const [posts,pages] = await Promise.all([
+            ctx.content.list("posts",{limit:100}),
+            ctx.content.list("pages",{limit:100}),
+          ]);
+          const records = [...(posts.items??[]),...(pages.items??[])];
+          const analysis = analyzeEditorialContent({
+            title,
+            metaTitle:typeof body.metaTitle==="string"?body.metaTitle.slice(0,100):title,
+            metaDescription:typeof body.metaDescription==="string"?body.metaDescription.slice(0,240):"",
+            primaryKeyword,
+            secondaryKeywords:Array.isArray(body.secondaryKeywords)?body.secondaryKeywords.filter((v):v is string=>typeof v==="string").slice(0,10):[],
+            content,
+            imageAlt:typeof body.imageAlt==="string"?body.imageAlt.slice(0,300):"",
+          },records);
+          return { ok:true, analysis };
         },
       },
     },
