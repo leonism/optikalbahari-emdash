@@ -39,7 +39,7 @@ export function parseCalendarItem(value: unknown, now = new Date().toISOString()
   const scheduledDate = typeof item.scheduledDate === "string" ? item.scheduledDate : "";
   const status = typeof item.status === "string" && STATUSES.has(item.status as CalendarStatus) ? item.status as CalendarStatus : "planned";
   if (!title || !primaryKeyword) throw new Error("A title and primary keyword are required.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(scheduledDate) || Number.isNaN(Date.parse(scheduledDate + "T00:00:00Z"))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(scheduledDate) || Number.isNaN(Date.parse(scheduledDate + "T00:00:00Z")) || new Date(scheduledDate + "T00:00:00Z").toISOString().slice(0,10) !== scheduledDate) {
     throw new Error("Scheduled date must use YYYY-MM-DD.");
   }
   return {
