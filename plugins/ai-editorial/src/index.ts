@@ -299,7 +299,8 @@ async function generateImage(accountId:string,token:string,prompt:string):Promis
     const payload=await response.json() as any;
     const base64=payload?.result?.image ?? payload?.image;
     if(typeof base64!=="string" || !base64) throw new Error("Workers AI tidak mengembalikan data gambar.");
-    return base64.replace(/^data:image\\/[^;]+;base64,/,"");
+    const comma = base64.indexOf(",");
+    return comma >= 0 ? base64.slice(comma + 1) : base64;
   }
   return new Uint8Array(await response.arrayBuffer());
 }
