@@ -53,7 +53,7 @@ function contentText(record: ContentRecord): string {
 function recordTitle(record: ContentRecord): string { return String(record.data?.title ?? record.slug ?? "Untitled"); }
 function recordUrl(record: ContentRecord): string {
   const slug = String(record.slug ?? "");
-  return slug ? "/blog/" + slug.replace(/^\/+/, "") + "/" : "";
+  return slug ? "/" + slug.replace(/^\/+/, "") + "/" : "";
 }
 function overlapScore(left: string[], right: string[]): number {
   const a = new Set(left); const b = new Set(right);
