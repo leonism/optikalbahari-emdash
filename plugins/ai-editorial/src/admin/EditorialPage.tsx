@@ -71,7 +71,11 @@ export function EditorialPage() {
       <p>Cloudinary: {status?.cloudinaryReady?"Siap":"Belum dikonfigurasi"}</p>
       <p>Model teks: <code>{status?.textModel??"Memeriksa..."}</code></p>
       <p>Model gambar: <code>{status?.imageModel??"Memeriksa..."}</code></p>
-      <p style={muted}>Pemakaian workflow hari ini: {status?.freeTier?.usedNeurons??0} / {status?.freeTier?.appSafetyBudgetNeurons??1000} neuron. Maksimal satu draft per hari menurut waktu Jakarta.</p>
+      <p style={muted}>Pemakaian workflow hari ini: {status?.freeTier?.usedNeurons??0} / {status?.freeTier?.appSafetyBudgetNeurons??1000} neuron.</p>
+      <p style={muted}>Pemakaian Workers AI seluruh akun hari ini: {status?.freeTier?.accountNeuronsToday===null||status?.freeTier?.accountNeuronsToday===undefined?"Belum terverifikasi":status.freeTier.accountNeuronsToday+" neuron"}; sisa alokasi gratis: {status?.freeTier?.remainingNeurons===null||status?.freeTier?.remainingNeurons===undefined?"-":status.freeTier.remainingNeurons+" neuron"}.</p>
+      {!status?.freeTier?.usageVerified?<p role="alert" style={{color:"#b91c1c"}}>Pembuatan draft dikunci sampai penggunaan akun dapat diverifikasi. {status?.freeTier?.usageError??"Periksa izin Account Analytics Read pada token Cloudflare yang sudah ada."}</p>:null}
+      {status?.freeTier?.accountNeuronsToday!==null&&status?.freeTier?.accountNeuronsToday!==undefined&&status.freeTier.accountNeuronsToday>8000?<p role="alert" style={{color:"#92400e"}}>Batas aman penggunaan akun tercapai. Inferensi dinonaktifkan untuk menjaga alokasi gratis.</p>:null}
+      <p style={muted}>Maksimal satu draft per hari menurut waktu Jakarta.</p>
     </div>
     <form onSubmit={submit} style={panel}>
       <label htmlFor="ai-editorial-brief" style={{display:"block",fontWeight:650,marginBottom:8}}>SEO brief (JSON)</label>
