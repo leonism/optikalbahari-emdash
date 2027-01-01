@@ -138,6 +138,13 @@ function textOf(value: unknown): string {
   if (value && typeof value === "object") return Object.values(value as Record<string, unknown>).map(textOf).join(" ");
   return "";
 }
+function countStructuredHeadings(value: unknown): number {
+  if (Array.isArray(value)) return value.reduce((total, item) => total + countStructuredHeadings(item), 0);
+  if (!value || typeof value !== "object") return 0;
+  const record = value as Record<string, unknown>;
+  const own = typeof record.style === "string" && /^h[1-6]$/.test(record.style) ? 1 : 0;
+  return own + Object.entries(record).filter(([key]) => key !== "style").reduce((total, [, child]) => total + countStructuredHeadings(child), 0);
+}
 
 export function buildGeoReadiness(records: any[]) {
   const published = records.filter((record) => String(record?.status ?? "").toLowerCase() === "published");
