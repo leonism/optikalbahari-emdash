@@ -158,6 +158,16 @@ export function EditorialPage() {
         </div>
         <div style={{height:8,background:"var(--kumo-panel, #e5e7eb)",borderRadius:99,overflow:"hidden",margin:"8px 0 14px"}}><div style={{height:"100%",width:seoAnalysis.score+"%",background:seoAnalysis.score>=80?"#16a34a":seoAnalysis.score>=60?"#d97706":"#dc2626"}}/></div>
         <p style={muted}>{seoAnalysis.wordCount} words · {seoAnalysis.headingCount} headings · {seoAnalysis.corpus?.publishedArticles??0} published articles analysed</p>
+        <h3>Suggested SEO metadata</h3>
+        <div style={{border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:8,padding:12,marginBottom:12}}>
+          <strong>Suggested SEO title</strong>
+          <p>{seoAnalysis.suggestedMetaTitle||"No suggestion available."}</p>
+          <button type="button" onClick={()=>setSeoInput((v)=>({...v,metaTitle:seoAnalysis.suggestedMetaTitle||v.metaTitle}))} style={{...button,cursor:"pointer"}}>Use suggested title</button>
+          <strong style={{display:"block",marginTop:12}}>Suggested meta description</strong>
+          <p>{seoAnalysis.suggestedMetaDescription||"Add article content to generate a suggestion."}</p>
+          <button type="button" onClick={()=>setSeoInput((v)=>({...v,metaDescription:seoAnalysis.suggestedMetaDescription||v.metaDescription}))} style={{...button,cursor:"pointer"}}>Use suggested description</button>
+        </div>
+        {seoAnalysis.secondaryKeywordCoverage?.length?<><h3>Secondary keyword coverage</h3><ul>{seoAnalysis.secondaryKeywordCoverage.map((item:any)=><li key={item.keyword}>{item.found?"✓":"○"} {item.keyword}: {item.found?"Found in article":"Not found in article"}</li>)}</ul></>:null}
         <h3>SEO checks</h3>
         <ul>{seoAnalysis.checks?.map((check:any)=><li key={check.key} style={{marginBottom:6}}><strong>{check.passed?"✓":"○"} {check.label}:</strong> {check.detail}</li>)}</ul>
         <h3>Internal link recommendations</h3>
