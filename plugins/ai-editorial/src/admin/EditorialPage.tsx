@@ -61,14 +61,15 @@ export function EditorialPage() {
 
   return <section style={{maxWidth:980,margin:"0 auto",padding:24}}>
     <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap"}}>
-      <div><h1 style={{fontSize:24,fontWeight:700,margin:0}}>AI Editorial</h1><p style={muted}>Ubah brief SEO berbasis GSC/GA4 menjadi draft artikel Bahasa Indonesia.</p></div>
+      <div><h1 style={{fontSize:24,fontWeight:700,margin:0}}>AI Editorial</h1><p style={muted}>Buat draft SEO Bahasa Indonesia dari brief manual atau jadwal editorial harian.</p></div>
       <button type="button" onClick={()=>void loadStatus()} disabled={refreshing} style={button}>{refreshing?"Memuat...":"Perbarui status"}</button>
     </header>
     <div style={panel}>
       <strong>Status integrasi</strong>
       <p style={muted}>Workers AI menggunakan model yang tersedia pada Workers Free. Anggaran internal workflow dibatasi 1.000 neuron per hari, di bawah alokasi gratis 10.000 neuron per hari.</p>
       <p>Jadwal otomatis: {status?.dailyAutomation?.enabled?"Aktif, setiap hari pukul 08.00 WIB":"Belum aktif"}</p>
-      {status?.dailyAutomation?.nextRunAt?<p style={muted}>Jadwal berikutnya: {status.dailyAutomation.nextRunAt}</p>:null}
+      {status?.dailyAutomation?.nextRunAt?<p style={muted}>Jadwal berikutnya: {new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(status.dailyAutomation.nextRunAt))} WIB</p>:null}
+      {status?.dailyAutomation?.lastRunAt?<p style={muted}>Terakhir berjalan: {new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(status.dailyAutomation.lastRunAt))} WIB</p>:null}
       <p>Cloudflare API: {status?.cloudflareTokenReady?"Siap":"Belum dikonfigurasi"}</p>
       <p>Workers AI model access: {status?.aiModelsReady?"Terverifikasi":"Belum terverifikasi"}</p>
       {!status?.aiModelsReady&&status?.modelCheckError?<p role="alert" style={{color:"#b91c1c"}}>{status.modelCheckError}</p>:null}
@@ -80,7 +81,7 @@ export function EditorialPage() {
       <p style={muted}>Estimasi pemakaian Workers AI seluruh akun hari ini: {status?.freeTier?.accountNeuronsToday===null||status?.freeTier?.accountNeuronsToday===undefined?"Belum terverifikasi":status.freeTier.accountNeuronsToday+" neuron"}; sisa alokasi gratis: {status?.freeTier?.remainingNeurons===null||status?.freeTier?.remainingNeurons===undefined?"-":status.freeTier.remainingNeurons+" neuron"}.</p>
       {!status?.freeTier?.usageVerified?<p role="alert" style={{color:"#b91c1c"}}>Pembuatan draft dikunci sampai penggunaan akun dapat diverifikasi. {status?.freeTier?.usageError??"Periksa izin Account Analytics Read pada token Cloudflare yang sudah ada."}</p>:null}
       {status?.freeTier?.accountNeuronsToday!==null&&status?.freeTier?.accountNeuronsToday!==undefined&&status.freeTier.accountNeuronsToday>(status.freeTier.maxAccountUsageBeforeRunNeurons??7000)?<p role="alert" style={{color:"#92400e"}}>Batas aman penggunaan akun tercapai. Inferensi dinonaktifkan untuk menjaga alokasi gratis.</p>:null}
-      <p style={muted}>Sistem menyiapkan maksimal satu draft per hari pada pukul 08.00 WIB. Artikel tetap berstatus draft dan tidak pernah dipublikasikan otomatis.</p>
+      <p style={muted}>Sistem memilih topik dari antrean editorial evergreen, memeriksa potensi duplikasi judul/slug, lalu menyiapkan maksimal satu draft per hari pada pukul 08.00 WIB. Artikel tetap berstatus draft, perlu pemeriksaan fakta, dan tidak pernah dipublikasikan otomatis.</p>
     </div>
     <form onSubmit={submit} style={panel}>
       <label htmlFor="ai-editorial-brief" style={{display:"block",fontWeight:650,marginBottom:8}}>SEO brief (JSON)</label>
