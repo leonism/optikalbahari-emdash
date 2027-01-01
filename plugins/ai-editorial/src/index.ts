@@ -1,6 +1,5 @@
 import { definePlugin } from "emdash";
 import type { PluginDescriptor } from "emdash";
-import { createMediaProvider } from "../../../src/media/cloudinary-runtime.js";
 
 export interface AiEditorialOptions { accountId: string; }
 
@@ -120,25 +119,7 @@ export function createPlugin(options: AiEditorialOptions) {
             actualNeurons += 20;
             const imageBytes = await generateImage(options.accountId, token, buildImagePrompt(article));
             const filename = slugify(article.title) + "-featured.jpg";
-            const provider = createMediaProvider({ cloudName: "divkqrf7k" });
-            if (!provider.upload) throw new Error("Cloudinary media upload tidak tersedia.");
-            const uploaded = await provider.upload({
-              file: new File([imageBytes], filename, { type: "image/jpeg" }),
-              filename,
-              alt: article.title,
-            });
-            const mediaValue = {
-              provider: "cloudinary",
-              id: uploaded.id,
-              src: String(uploaded.meta?.secureUrl ?? uploaded.previewUrl ?? ""),
-              previewUrl: uploaded.previewUrl,
-              filename: uploaded.filename,
-              mimeType: uploaded.mimeType,
-              width: uploaded.width,
-              height: uploaded.height,
-              alt: article.title,
-              meta: uploaded.meta,
-            };
+            const mediaValue = await uploadCloudinaryImage(imageBytes, filename, article.title);
 
             const content = buildPortableText(article, brief.sourceUrls ?? []);
             const keywords = [...new Set([brief.primaryKeyword, ...(brief.secondaryKeywords ?? []), ...article.keywords])]
@@ -304,7 +285,7 @@ function validateArticle(value: unknown, brief: Brief): Article {
 }
 
 async function generateImage(accountId:string,token:string,prompt:string):Promise<Uint8Array> {
-  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+encodeURIComponent(IMAGE_MODEL),{
+  const response = await fetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+IMAGE_MODEL,{
     method:"POST",
     headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
     body:JSON.stringify({prompt,seed:Math.floor(Math.random()*2147483647)}),
@@ -324,6 +305,64 @@ async function generateImage(accountId:string,token:string,prompt:string):Promis
 function buildImagePrompt(article:Article):string {
   return "Photorealistic editorial hero photograph for an Indonesian optical-care article. "+article.imagePrompt+
     ". Natural human subjects, realistic eyewear and optical setting, tasteful commercial photography, balanced composition, no text, no logos, no brand marks, no watermark.";
+}
+
+
+async function uploadCloudinaryImage(bytes: Uint8Array, filename: string, alt: string) {
+  const cloudName = "divkqrf7k";
+  const apiKey = await getEnv("CLOUDINARY_API_KEY");
+  const apiSecret = await getEnv("CLOUDINARY_API_SECRET");
+  if (!apiKey || !apiSecret) throw new Error("Kredensial Cloudinary tidak tersedia.");
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signed: Record<string,string> = {
+    timestamp,
+    use_filename: "true",
+    unique_filename: "true",
+    overwrite: "false",
+    context: "alt=" + alt.replace(/[|=]/g, " "),
+  };
+  const canonical = Object.keys(signed).sort().map((key) => key + "=" + signed[key]).join("&") + apiSecret;
+  const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(canonical));
+  const signature = Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2,"0")).join("");
+  const form = new FormData();
+  form.append("file", new File([bytes], filename, {type:"image/jpeg"}));
+  for (const [key,value] of Object.entries(signed)) form.append(key,value);
+  form.append("api_key",apiKey);
+  form.append("signature",signature);
+  const response = await fetch("https://api.cloudinary.com/v1_1/"+cloudName+"/auto/upload",{method:"POST",body:form});
+  const asset = await response.json() as any;
+  if (!response.ok || asset?.error) throw new Error("Cloudinary upload gagal (HTTP "+response.status+").");
+  if (asset.resource_type !== "image" || !asset.asset_id || !asset.public_id || !asset.secure_url) {
+    throw new Error("Cloudinary mengembalikan metadata gambar yang tidak lengkap.");
+  }
+  const publicId = String(asset.public_id);
+  const secureUrl = String(asset.secure_url);
+  const previewUrl = secureUrl.replace("/upload/","/upload/f_auto,q_auto,c_limit,w_480/");
+  return {
+    provider:"cloudinary",
+    id:String(asset.asset_id)+":image:"+encodeURIComponent(publicId),
+    src:secureUrl,
+    previewUrl,
+    filename:String(asset.display_name || asset.original_filename || filename),
+    mimeType:"image/"+String(asset.format || "jpeg"),
+    width:Number(asset.width || 0) || undefined,
+    height:Number(asset.height || 0) || undefined,
+    alt,
+    meta:{
+      assetId:String(asset.asset_id),
+      publicId,
+      resourceType:"image",
+      deliveryType:String(asset.type || "upload"),
+      format:String(asset.format || "jpg"),
+      version:asset.version,
+      secureUrl,
+      assetFolder:String(asset.asset_folder || ""),
+      createdAt:asset.created_at,
+      tags:Array.isArray(asset.tags)?asset.tags:[],
+      context:{alt},
+      metadata:asset.metadata || {},
+    },
+  };
 }
 
 function buildPortableText(article:Article,sourceUrls:string[]) {
