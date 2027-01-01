@@ -12,6 +12,7 @@ const RESERVE = 350;
 const DAILY_BUDGET = 1000;
 const MAX_ACCOUNT_USAGE_BEFORE_RUN = 7000;
 const BUDGET_KEY = "editorial:budget";
+// AI inference is gated by account-wide usage, model eligibility, and Cloudinary Free-plan checks.
 
 type Brief = {
   topic: string;
@@ -218,6 +219,7 @@ function parseBrief(value: unknown): Brief {
     try { raw = JSON.parse(raw); } catch { throw new Error("SEO brief harus berupa JSON valid."); }
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("SEO brief harus berupa objek JSON.");
+  if (JSON.stringify(raw).length > 20000) throw new Error("SEO brief maksimum 20.000 karakter.");
   const item = raw as Record<string,unknown>;
   const topic = typeof item.topic === "string" ? item.topic.trim() : "";
   const primaryKeyword = typeof item.primaryKeyword === "string" ? item.primaryKeyword.trim() : "";
