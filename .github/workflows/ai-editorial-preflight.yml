@@ -1,4 +1,4 @@
-name: AI Editorial runtime preflight
+name: AI Editorial runtime readiness
 
 on:
   workflow_dispatch:
@@ -23,14 +23,14 @@ permissions:
 
 jobs:
   preflight:
-    name: Read-only AI Editorial readiness
+    name: Verify AI Editorial readiness and daily schedule
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
       BASE_URL: ${{ inputs.base_url || 'https://v2.optikalbahari.com' }}
       EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
     steps:
-      - name: Verify existing Worker credentials and free-tier readiness
+      - name: Verify existing Worker credentials, free-tier readiness, and daily schedule
         shell: bash
         run: |
           set -euo pipefail
