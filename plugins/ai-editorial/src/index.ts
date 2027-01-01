@@ -111,9 +111,11 @@ export function createPlugin(options: AiEditorialOptions) {
             const utcDate = new Date().toISOString().slice(0,10);
             reservation = await reserveBudget(ctx, utcDate, localDate);
 
-            const prompt = buildPrompt(brief);
+            const research = await fetchResearchSources(brief.sourceUrls ?? []);
+            const researchedUrls = research.map((source) => source.url);
+            const prompt = buildPrompt(brief, research);
             const generated = await generateArticle(options.accountId, token, prompt);
-            const article = validateArticle(generated.article, brief);
+            const article = validateArticle(generated.article, researchedUrls);
             actualNeurons += generated.neurons;
 
             actualNeurons += 20;
@@ -121,7 +123,7 @@ export function createPlugin(options: AiEditorialOptions) {
             const filename = slugify(article.title) + "-featured.jpg";
             const mediaValue = await uploadCloudinaryImage(imageBytes, filename, article.title);
 
-            const content = buildPortableText(article, brief.sourceUrls ?? []);
+            const content = buildPortableText(article, researchedUrls);
             const keywords = [...new Set([brief.primaryKeyword, ...(brief.secondaryKeywords ?? []), ...article.keywords])]
               .map((v) => v.trim()).filter(Boolean).slice(0,20).join(", ");
             const post = await ctx.content.create("posts", {
@@ -155,8 +157,8 @@ export function createPlugin(options: AiEditorialOptions) {
                 adminPath: id ? "/_emdash/admin/content/posts/" + encodeURIComponent(id) : "/_emdash/admin/content/posts",
                 imageUrl: mediaValue.src,
                 estimatedNeurons: actualNeurons,
-                needsFactCheck: article.needsFactCheck === true || (brief.sourceUrls ?? []).length === 0,
-                sourceCount: (brief.sourceUrls ?? []).length,
+                needsFactCheck: article.needsFactCheck === true || research.length === 0,
+                sourceCount: research.length,
               },
             };
           } catch (error) {
@@ -199,7 +201,7 @@ function validateSourceUrl(value: string): string | null {
   } catch { return null; }
 }
 
-function buildPrompt(brief: Brief): string {
+function buildPrompt(brief: Brief, research: Array<{url:string;title:string;text:string}>): string {
   return [
     "Tulis satu artikel SEO berkualitas tinggi untuk Optikal Bahari, bisnis optik di Indonesia.",
     "Bahasa Indonesia saja, natural, conversational, jelas, dan ramah konsumen.",
@@ -210,8 +212,9 @@ function buildPrompt(brief: Brief): string {
     "Target 1.000-1.400 kata, 5-8 bagian yang bermanfaat, FAQ relevan, judul dan meta yang akurat.",
     "Jangan membuat URL baru yang menargetkan existingUrls.",
     "Kembalikan JSON valid saja: title, subtitle, excerpt, seoTitle, seoDescription, keywords (array), imagePrompt (bahasa Inggris, photorealistic, tanpa teks/logo/watermark), sections (array heading + paragraphs array), faqs (array question/answer), sources (title/url hanya dari sourceUrls), needsFactCheck (boolean).",
-    "SEO brief:",
-    JSON.stringify(brief),
+    "Gunakan ekstrak riset di bawah ini sebagai bahan faktual. Jangan mengklaim bahwa sumber mengatakan sesuatu yang tidak ada dalam ekstrak.",
+    "SEO brief dan hasil riset sumber:",
+    JSON.stringify({ brief, research }),
   ].join("\n\n");
 }
 
@@ -250,7 +253,7 @@ function parseJsonObject(text: string): unknown {
   catch { throw new Error("Output model tidak dapat dibaca sebagai JSON."); }
 }
 
-function validateArticle(value: unknown, brief: Brief): Article {
+function validateArticle(value: unknown, sourceUrls: string[]): Article {
   if (!value || typeof value!=="object" || Array.isArray(value)) throw new Error("Struktur artikel dari model tidak valid.");
   const item = value as Record<string,unknown>;
   const title = typeof item.title==="string" ? item.title.trim() : "";
@@ -263,7 +266,7 @@ function validateArticle(value: unknown, brief: Brief): Article {
     paragraphs:Array.isArray(section?.paragraphs)?section.paragraphs.filter((p:unknown):p is string=>typeof p==="string").map((p:string)=>p.trim()).filter(Boolean):[],
   })).filter((section)=>section.heading && section.paragraphs.length) : [];
   if (!title || !excerpt || !imagePrompt || sections.length<4) throw new Error("Artikel tidak memenuhi struktur minimum.");
-  const sourceSet = new Set(brief.sourceUrls ?? []);
+  const sourceSet = new Set(sourceUrls);
   const sources = Array.isArray(item.sources) ? item.sources.filter((source:any)=>source && typeof source.url==="string" && sourceSet.has(source.url))
     .map((source:any)=>({title:typeof source.title==="string"?source.title.slice(0,180):source.url,url:source.url})) : [];
   const faqs = Array.isArray(item.faqs) ? item.faqs.filter((faq:any)=>faq && typeof faq.question==="string" && typeof faq.answer==="string")
@@ -284,7 +287,7 @@ function validateArticle(value: unknown, brief: Brief): Article {
   };
 }
 
-async function generateImage(accountId:string,token:string,prompt:string):Promise<Uint8Array> {
+async function generateImage(accountId:string,token:string,prompt:string):Promise<string|Uint8Array> {
   const response = await fetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+IMAGE_MODEL,{
     method:"POST",
     headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
@@ -308,7 +311,90 @@ function buildImagePrompt(article:Article):string {
 }
 
 
-async function uploadCloudinaryImage(bytes: Uint8Array, filename: string, alt: string) {
+
+async function fetchResearchSources(urls: string[]): Promise<Array<{url:string;title:string;text:string}>> {
+  const selected = urls.slice(0,4);
+  const results = await Promise.all(selected.map((url) => fetchPublicSource(url)));
+  return results.filter((item): item is {url:string;title:string;text:string} => Boolean(item && item.text));
+}
+
+async function fetchPublicSource(rawUrl: string): Promise<{url:string;title:string;text:string}|null> {
+  let current: URL;
+  try { current = new URL(rawUrl); } catch { return null; }
+  for (let redirects=0; redirects<=3; redirects++) {
+    if (!isSafeResearchUrl(current)) return null;
+    let response: Response;
+    try {
+      response = await fetch(current.toString(), {
+        redirect: "manual",
+        headers: { Accept: "text/html,text/plain;q=0.9", "User-Agent": "OptikalBahariEditorial/1.0" },
+        signal: AbortSignal.timeout(12000),
+      });
+    } catch { return null; }
+    if ([301,302,303,307,308].includes(response.status)) {
+      const location = response.headers.get("location");
+      if (!location || redirects===3) return null;
+      try { current = new URL(location,current); } catch { return null; }
+      continue;
+    }
+    if (!response.ok) return null;
+    const type = (response.headers.get("content-type") ?? "").toLowerCase();
+    if (type && !type.includes("text/html") && !type.includes("text/plain")) return null;
+    const raw = await readLimitedText(response, 65536);
+    const titleMatch = raw.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
+    const title = titleMatch ? stripHtml(titleMatch[1]).slice(0,180) : current.hostname;
+    const text = stripHtml(raw).slice(0,5000);
+    return text ? {url:current.toString(),title,text} : null;
+  }
+  return null;
+}
+
+function isSafeResearchUrl(url: URL): boolean {
+  const host = url.hostname.toLowerCase();
+  if (url.protocol !== "https:" || url.username || url.password) return false;
+  if (host==="localhost" || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".localhost")) return false;
+  if (host==="metadata.google.internal" || host==="169.254.169.254") return false;
+  if (/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host) || host.includes(":")) return false;
+  return true;
+}
+
+async function readLimitedText(response: Response, maxBytes: number): Promise<string> {
+  const reader = response.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (total < maxBytes) {
+    const part = await reader.read();
+    if (part.done) break;
+    const remaining = maxBytes - total;
+    const chunk = part.value.length > remaining ? part.value.slice(0,remaining) : part.value;
+    chunks.push(chunk);
+    total += chunk.length;
+    if (chunk.length < part.value.length) { await reader.cancel(); break; }
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) { bytes.set(chunk,offset); offset += chunk.length; }
+  return new TextDecoder().decode(bytes);
+}
+
+function stripHtml(value: string): string {
+  return value
+    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi," ")
+    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi," ")
+    .replace(/<noscript\\b[^>]*>[\\s\\S]*?<\\/noscript>/gi," ")
+    .replace(/<[^>]+>/g," ")
+    .replace(/&nbsp;|&#160;/gi," ")
+    .replace(/&amp;/gi,"&")
+    .replace(/&quot;/gi,'"')
+    .replace(/&#39;|&apos;/gi,"'")
+    .replace(/&lt;/gi,"<")
+    .replace(/&gt;/gi,">")
+    .replace(/\\s+/g," ")
+    .trim();
+}
+
+async function uploadCloudinaryImage(bytes: string | Uint8Array, filename: string, alt: string) {
   const cloudName = "divkqrf7k";
   const apiKey = await getEnv("CLOUDINARY_API_KEY");
   const apiSecret = await getEnv("CLOUDINARY_API_SECRET");
@@ -325,7 +411,8 @@ async function uploadCloudinaryImage(bytes: Uint8Array, filename: string, alt: s
   const digest = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(canonical));
   const signature = Array.from(new Uint8Array(digest), (value) => value.toString(16).padStart(2,"0")).join("");
   const form = new FormData();
-  form.append("file", new File([bytes], filename, {type:"image/jpeg"}));
+  if (typeof bytes === "string") form.append("file", "data:image/jpeg;base64," + bytes);
+  else form.append("file", new File([bytes], filename, {type:"image/jpeg"}));
   for (const [key,value] of Object.entries(signed)) form.append(key,value);
   form.append("api_key",apiKey);
   form.append("signature",signature);
