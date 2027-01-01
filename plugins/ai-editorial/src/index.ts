@@ -183,7 +183,7 @@ function parseBrief(value: unknown): Brief {
   const topic = typeof item.topic === "string" ? item.topic.trim() : "";
   const primaryKeyword = typeof item.primaryKeyword === "string" ? item.primaryKeyword.trim() : "";
   if (!topic || !primaryKeyword) throw new Error("SEO brief wajib berisi topic dan primaryKeyword.");
-  const sourceUrls = Array.isArray(item.sourceUrls) ? item.sourceUrls.filter((v):v is string=>typeof v==="string").map(validateSourceUrl).filter((v):v is string=>Boolean(v)).slice(0,6) : [];
+  const sourceUrls = Array.isArray(item.sourceUrls) ? item.sourceUrls.filter((v):v is string=>typeof v==="string").map(validateSourceUrl).filter((v):v is string=>Boolean(v)).slice(0,3) : [];
   return {
     ...item,
     topic: topic.slice(0,300),
@@ -313,7 +313,7 @@ function buildImagePrompt(article:Article):string {
 
 
 async function fetchResearchSources(urls: string[]): Promise<Array<{url:string;title:string;text:string}>> {
-  const selected = urls.slice(0,4);
+  const selected = urls.slice(0,3);
   const results = await Promise.all(selected.map((url) => fetchPublicSource(url)));
   return results.filter((item): item is {url:string;title:string;text:string} => Boolean(item && item.text));
 }
@@ -340,10 +340,10 @@ async function fetchPublicSource(rawUrl: string): Promise<{url:string;title:stri
     if (!response.ok) return null;
     const type = (response.headers.get("content-type") ?? "").toLowerCase();
     if (type && !type.includes("text/html") && !type.includes("text/plain")) return null;
-    const raw = await readLimitedText(response, 65536);
+    const raw = await readLimitedText(response, 24576);
     const titleMatch = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const title = titleMatch ? stripHtml(titleMatch[1]).slice(0,180) : current.hostname;
-    const text = stripHtml(raw).slice(0,5000);
+    const text = stripHtml(raw).slice(0,3500);
     return text ? {url:current.toString(),title,text} : null;
   }
   return null;
