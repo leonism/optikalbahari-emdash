@@ -93,16 +93,16 @@ export function EditorialPage() {
       </div>
       <p style={muted}>Time zone: Asia/Jakarta (WIB). Changes take effect on the next scheduled run.</p>
       {status?.dailyAutomation?.nextRunAt?<p style={muted}>Next scheduled run: {new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(status.dailyAutomation.nextRunAt))} WIB</p>:null}
-      {status?.dailyAutomation?.lastRunAt?<p style={muted}>Last run: {new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(status.dailyAutomation.lastRunAt))} WIB</p>:null}
+      {status?.dailyAutomation?.lastRunAt?<p style={muted}>Last run: {new Intl.DateTimeFormat("en-US",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(status.dailyAutomation.lastRunAt))} WIB</p>:null}
       <p>Cloudflare API: {status?.cloudflareTokenReady?"Ready":"Not configured"}</p>
       <p>Workers AI model access: {status?.aiModelsReady?"Verified":"Not verified"}</p>
       {!status?.aiModelsReady&&status?.modelCheckError?<p role="alert" style={{color:"#b91c1c"}}>{status.modelCheckError}</p>:null}
       <p>Cloudinary: {status?.cloudinary?.plan??"Not verified"} {status?.cloudinary?"("+status.cloudinary.usedCredits+" / "+status.cloudinary.limitCredits+" credits)":" "}</p>
       {!status?.cloudinaryReady?<p role="alert" style={{color:"#b91c1c"}}>Cloudinary uploads are disabled until the Free plan and credit limit can be verified with a 5-credit safety buffer.</p>:null}
-      <p>Model teks: <code>{status?.textModel??"Memeriksa..."}</code></p>
-      <p>Model gambar: <code>{status?.imageModel??"Memeriksa..."}</code></p>
-      <p style={muted}>Workflow usage today: {status?.freeTier?.usedNeurons??0} / {status?.freeTier?.appSafetyBudgetNeurons??1000} neuron.</p>
-      <p style={muted}>Estimated account-wide Workers AI usage today: {status?.freeTier?.accountNeuronsToday===null||status?.freeTier?.accountNeuronsToday===undefined?"Not verified":status.freeTier.accountNeuronsToday+" neuron"}; remaining free allocation: {status?.freeTier?.remainingNeurons===null||status?.freeTier?.remainingNeurons===undefined?"-":status.freeTier.remainingNeurons+" neuron"}.</p>
+      <p>Text model: <code>{status?.textModel??"Checking..."}</code></p>
+      <p>Image model: <code>{status?.imageModel??"Checking..."}</code></p>
+      <p style={muted}>Workflow usage today: {status?.freeTier?.usedNeurons??0} / {status?.freeTier?.appSafetyBudgetNeurons??1000} neurons.</p>
+      <p style={muted}>Estimated account-wide Workers AI usage today: {status?.freeTier?.accountNeuronsToday===null||status?.freeTier?.accountNeuronsToday===undefined?"Not verified":status.freeTier.accountNeuronsToday+" neurons"}; remaining free allocation: {status?.freeTier?.remainingNeurons===null||status?.freeTier?.remainingNeurons===undefined?"-":status.freeTier.remainingNeurons+" neurons"}.</p>
       {!status?.freeTier?.usageVerified?<p role="alert" style={{color:"#b91c1c"}}>Draft generation is locked until account usage can be verified. {status?.freeTier?.usageError??"Check the Account Analytics Read permission on the existing Cloudflare token."}</p>:null}
       {status?.freeTier?.accountNeuronsToday!==null&&status?.freeTier?.accountNeuronsToday!==undefined&&status.freeTier.accountNeuronsToday>(status.freeTier.maxAccountUsageBeforeRunNeurons??7000)?<p role="alert" style={{color:"#92400e"}}>The account's safe usage threshold has been reached. Inference is disabled to protect the free allocation.</p>:null}
       <p style={muted}>The system selects a topic from the evergreen editorial queue, checks for potential title/slug duplicates, and prepares at most one draft per day at your selected time. Articles remain unpublished drafts, require fact-checking, and are never published automatically.</p>
@@ -122,7 +122,7 @@ export function EditorialPage() {
     {result?<section style={panel}>
       <h2 style={{fontSize:18,fontWeight:700,marginTop:0}}>Draft created successfully</h2>
       <p><strong>{result.title}</strong></p>
-      <p>Status: {result.status}. Estimasi pemakaian: {result.estimatedNeurons} neuron.</p>
+      <p>Status: {result.status}. Estimated usage: {result.estimatedNeurons} neurons.</p>
       {result.needsFactCheck?<p role="status" style={{color:"#92400e"}}>Fact-checking and source verification are required before publication.</p>:null}
       {result.imageUrl?<img src={result.imageUrl} alt={result.title} style={{display:"block",width:"100%",maxWidth:560,height:"auto",borderRadius:10,margin:"12px 0"}}/>:null}
       <a href={result.adminPath}>Open draft in EmDash</a>
