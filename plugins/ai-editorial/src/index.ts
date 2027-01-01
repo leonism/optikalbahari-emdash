@@ -10,6 +10,7 @@ const TEXT_MODEL = "@cf/zai-org/glm-4.7-flash";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
 const RESERVE = 350;
 const DAILY_BUDGET = 1000;
+const MAX_ACCOUNT_USAGE_BEFORE_RUN = 7000;
 const BUDGET_KEY = "editorial:budget";
 
 type Brief = {
@@ -71,7 +72,7 @@ export function createPlugin(options: AiEditorialOptions) {
             catch (error) { usageError = safeError(error); }
           }
           return {
-            ready: Boolean(options.accountId && token && key && secret && accountNeurons !== null && accountNeurons <= 8000),
+            ready: Boolean(options.accountId && token && key && secret && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN),
             cloudflareTokenReady: Boolean(token),
             cloudinaryReady: Boolean(key && secret),
             textModel: TEXT_MODEL,
@@ -84,7 +85,7 @@ export function createPlugin(options: AiEditorialOptions) {
               accountNeuronsToday: accountNeurons,
               remainingNeurons: accountNeurons === null ? null : Math.max(0, 10000 - accountNeurons),
               usageVerified: accountNeurons !== null,
-              maxAccountUsageBeforeRunNeurons: 8000,
+              maxAccountUsageBeforeRunNeurons: MAX_ACCOUNT_USAGE_BEFORE_RUN,
               usageError,
             },
           };
