@@ -100,17 +100,17 @@ jobs:
         run: |
           set -euo pipefail
 
-          curl --fail --silent --show-error --location \
+          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
             --retry 30 --retry-delay 5 --retry-all-errors \
             "$PREVIEW_URL/" --output /tmp/preview-home.html
           test -s /tmp/preview-home.html
 
-          curl --fail --silent --show-error --location \
+          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
             --retry 10 --retry-delay 3 --retry-all-errors \
             "$PREVIEW_URL/robots.txt" --output /tmp/preview-robots.txt
           grep -Fq "Disallow: /" /tmp/preview-robots.txt
 
-          curl --fail --silent --show-error --location \
+          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
             --retry 10 --retry-delay 3 --retry-all-errors \
             --get "$PREVIEW_URL/_emdash/api/search" \
             --data-urlencode "q=kemayoran" \
@@ -130,7 +130,7 @@ jobs:
             content: "## Tentukan kebutuhan\nPilih kacamata berdasarkan aktivitas dan kebutuhan penglihatan.\n## Periksa ukuran frame\nPastikan frame nyaman dan tidak mudah melorot.\n## Pilih lensa\nDiskusikan pilihan lensa sesuai resep dan kebiasaan penggunaan. [Panduan frame](/panduan-memilih-frame/)"
           }' > /tmp/ai-editorial-analysis.json
 
-          curl --fail --silent --show-error --location \
+          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
             --retry 30 --retry-delay 5 --retry-all-errors \
             -H "Authorization: Bearer $EMDASH_TOKEN" \
             -H "X-EmDash-Request: 1" \
@@ -142,7 +142,7 @@ jobs:
 
           jq -e '(.data // .) as $d | $d.ok == true and ($d.analysis.score | type == "number" and . >= 0 and . <= 100) and ($d.analysis.keywordClusters | type == "array") and ($d.analysis.internalLinks | type == "array") and ($d.analysis.brokenInternalLinks | type == "array") and ($d.analysis.orphanedContent | type == "array") and ($d.analysis.cannibalization | type == "array")' /tmp/ai-editorial-analysis.json.result >/dev/null
 
-          curl --fail --silent --show-error --location \
+          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
             -H "Authorization: Bearer $EMDASH_TOKEN" \
             -H "X-EmDash-Request: 1" \
             -H "Accept: application/json" \
@@ -150,7 +150,7 @@ jobs:
             --output /tmp/ai-editorial-calendar.json
           jq -e '(.data // .) as $d | $d.ok == true and ($d.items | type == "array") and ($d.refreshCandidates | type == "array")' /tmp/ai-editorial-calendar.json >/dev/null
 
-          curl --fail --silent --show-error --location \
+          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
             -H "Authorization: Bearer $EMDASH_TOKEN" \
             -H "X-EmDash-Request: 1" \
             -H "Accept: application/json" \
@@ -159,7 +159,7 @@ jobs:
           jq -e '(.data // .) as $d | $d.ok == true and ($d.snapshots | type == "array") and ($d.recommendations | type == "array") and ($d.geoReadiness.score | type == "number") and ($d.visibilityObservations | type == "array")' /tmp/ai-editorial-performance.json >/dev/null
 
           jq -n '{sourceUrls:["http://localhost/private"],claims:["A test claim"]}' > /tmp/ai-editorial-research.json
-          curl --fail --silent --show-error --location \
+          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
             -H "Authorization: Bearer $EMDASH_TOKEN" \
             -H "X-EmDash-Request: 1" \
             -H "Accept: application/json" \
