@@ -228,9 +228,9 @@ export function createPlugin(options: AiEditorialOptions) {
           if (!urls.length) return { ok:false, error:"Provide at least one valid HTTPS source URL." };
           const checked = await Promise.all(urls.map(async (url) => {
             const source = await fetchPublicSource(url);
-            return source ? { ...source, status:"verified", fetchedAt:new Date().toISOString(), wordCount:source.text.split(/\s+/).filter(Boolean).length } : { url, title:new URL(url).hostname, text:"", status:"unavailable", fetchedAt:new Date().toISOString(), wordCount:0 };
+            return source ? { ...source, status:"retrieved", fetchedAt:new Date().toISOString(), wordCount:source.text.split(/\s+/).filter(Boolean).length } : { url, title:new URL(url).hostname, text:"", status:"unavailable", fetchedAt:new Date().toISOString(), wordCount:0 };
           }));
-          const available = checked.filter((source) => source.status === "verified");
+          const available = checked.filter((source) => source.status === "retrieved");
           return {
             ok:true,
             sources:checked,
