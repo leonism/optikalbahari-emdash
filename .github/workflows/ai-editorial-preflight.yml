@@ -64,4 +64,4 @@ jobs:
             }
           }' /tmp/ai-editorial-status.json
 
-          jq -e '(.data // .) as $d | $d.ready == true and $d.dailyAutomation.enabled == true and $d.dailyAutomation.scheduleUtc == "0 1 * * *"' /tmp/ai-editorial-status.json >/dev/null
+          jq -e '(.data // .) as $d | $d.ready == true and $d.dailyAutomation.enabled == true and $d.dailyAutomation.time | test("^[0-2][0-9]:[0-5][0-9]$") and $d.dailyAutomation.scheduleUtc | test("^[0-5]?[0-9] (0|1[0-7]|2[0-3]) \\* \\* \\*$")' /tmp/ai-editorial-status.json >/dev/null
