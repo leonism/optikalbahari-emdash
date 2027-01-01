@@ -89,7 +89,7 @@ export function EditorialPage() {
         <label htmlFor="ai-editorial-schedule-time" style={{display:"grid",gap:5,fontWeight:600}}>Waktu pembuatan draft (WIB)
           <input id="ai-editorial-schedule-time" type="time" value={scheduleTime} onChange={(event)=>setScheduleTime(event.target.value)} style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:"9px 10px",background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
         </label>
-        <button type="button" onClick={()=>void saveSchedule()} disabled={savingSchedule||!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(scheduleTime)} style={{...button,cursor:savingSchedule?"wait":"pointer"}}>{savingSchedule?"Menyimpan...":"Simpan jadwal"}</button>
+        <button type="button" onClick={()=>void saveSchedule()} disabled={savingSchedule||!/^([01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)} style={{...button,cursor:savingSchedule?"wait":"pointer"}}>{savingSchedule?"Menyimpan...":"Simpan jadwal"}</button>
       </div>
       <p style={muted}>Zona waktu: Asia/Jakarta (WIB). Perubahan berlaku pada jadwal berikutnya.</p>
       {status?.dailyAutomation?.nextRunAt?<p style={muted}>Jadwal berikutnya: {new Intl.DateTimeFormat("id-ID",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Jakarta"}).format(new Date(status.dailyAutomation.nextRunAt))} WIB</p>:null}
