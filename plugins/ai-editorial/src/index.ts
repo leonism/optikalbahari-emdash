@@ -517,7 +517,8 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
       adminPath:id?"/_emdash/admin/content/posts/"+encodeURIComponent(id):"/_emdash/admin/content/posts",
       imageUrl:mediaValue.src,
       estimatedNeurons:actualNeurons,
-      needsFactCheck:article.needsFactCheck===true||research.length===0,
+      needsFactCheck:true,
+      factCheckStatus:"pending_editor_review",
       sourceCount:research.length,
     }};
   }catch(error){
