@@ -46,17 +46,16 @@ jobs:
       - name: Verify Stage 5 and 6 migration tooling
         run: npm run migration:verify
 
-      # This follow-up PR only adds a read-only runtime check. Its branch is not
-      # configured for a Cloudflare preview build, so skip the preview-only smoke
-      # steps here. The original AI Editorial PR preview was already smoke-tested.
+      # Resolve the current PR preview from the Cloudflare bot comment. If the
+      # comment is stale, derive this Worker's branch-preview hostname.
       - name: Resolve current Cloudflare preview or dev staging URL
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.ref == 'feat/ai-editorial-automation'
         id: target
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
           PR_NUMBER: ${{ github.event.pull_request.number || '' }}
           PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || '' }}
+          PR_HEAD_REF: ${{ github.event.pull_request.head.ref || '' }}
           DEV_STAGING_URL: https://v2.optikalbahari.com
         shell: bash
         run: |
@@ -77,16 +76,19 @@ jobs:
               fi
               sleep 10
             done
-            echo "Cloudflare did not report a deployed preview for commit $PR_HEAD_SHA." >&2
-            exit 1
+            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
+            url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
+            echo "Using branch-scoped Cloudflare preview hostname: $url"
+            echo "url=$url" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
 
           echo "url=$DEV_STAGING_URL" >> "$GITHUB_OUTPUT"
 
       - name: Smoke test current Cloudflare preview or dev staging
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.ref == 'feat/ai-editorial-automation'
         env:
           PREVIEW_URL: ${{ steps.target.outputs.url }}
+          EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
         shell: bash
         run: |
           set -euo pipefail
@@ -110,4 +112,27 @@ jobs:
             --output /tmp/preview-search.json
           jq -e '.success == true and (.data.items | type == "array")' /tmp/preview-search.json >/dev/null
 
-          echo "Cloudflare preview/staging homepage, non-indexing robots policy, and EmDash search API are responding."
+          test -n "$EMDASH_TOKEN" || { echo "The existing EMDASH_TOKEN GitHub Actions secret is missing." >&2; exit 1; }
+          jq -n '{
+            title: "Panduan memilih kacamata untuk aktivitas sehari-hari",
+            metaTitle: "Panduan Memilih Kacamata untuk Aktivitas Harian",
+            metaDescription: "Pelajari cara memilih kacamata yang nyaman untuk aktivitas sehari-hari, mulai dari ukuran frame hingga jenis lensa yang sesuai kebutuhan Anda.",
+            primaryKeyword: "memilih kacamata",
+            secondaryKeywords: ["ukuran frame kacamata", "jenis lensa kacamata"],
+            imageAlt: "Konsumen mencoba frame kacamata di optik",
+            content: "## Tentukan kebutuhan\nPilih kacamata berdasarkan aktivitas dan kebutuhan penglihatan.\n## Periksa ukuran frame\nPastikan frame nyaman dan tidak mudah melorot.\n## Pilih lensa\nDiskusikan pilihan lensa sesuai resep dan kebiasaan penggunaan. [Panduan frame](/panduan-memilih-frame/)"
+          }' > /tmp/ai-editorial-analysis.json
+
+          curl --fail --silent --show-error --location \
+            --retry 30 --retry-delay 5 --retry-all-errors \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-analysis.json \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/analyze" \
+            --output /tmp/ai-editorial-analysis.json.result
+
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.analysis.score | type == "number" and . >= 0 and . <= 100) and ($d.analysis.keywordClusters | type == "array") and ($d.analysis.internalLinks | type == "array") and ($d.analysis.brokenInternalLinks | type == "array") and ($d.analysis.orphanedContent | type == "array") and ($d.analysis.cannibalization | type == "array")' /tmp/ai-editorial-analysis.json.result >/dev/null
+
+          echo "Cloudflare preview/staging homepage, non-indexing robots policy, EmDash search, and AI Editorial SEO/link-integrity analysis are responding."
