@@ -47,8 +47,8 @@ function extractLinkReferences(value: unknown): LinkReference[] {
   const links: LinkReference[] = [];
   const visit = (node: unknown): void => {
     if (typeof node === "string") {
-      const markdown = /\\[([^\\]]+)\\]\\((https?:\\/\\/[^\\s)]+|\\/[^\\s)]*)\\)/g;
-      const html = /<a\\b[^>]*href=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi;
+      const markdown = /\[([^\]]+)\]\((https?:\/\/[^\s)]+|\/[^\s)]*)\)/g;
+      const html = /<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
       for (const match of node.matchAll(markdown)) links.push({ href: match[2], anchorText: match[1].slice(0, 180) });
       for (const match of node.matchAll(html)) links.push({ href: match[1], anchorText: match[2].replace(/<[^>]+>/g, " ").trim().slice(0, 180) });
       return;
