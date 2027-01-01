@@ -13,7 +13,9 @@ const DAILY_BUDGET = 1000;
 const MAX_ACCOUNT_USAGE_BEFORE_RUN = 7000;
 const BUDGET_KEY = "editorial:budget";
 const DAILY_TASK = "daily-editorial";
-const DAILY_CRON_UTC = "0 1 * * *"; // 08:00 Asia/Jakarta (UTC+7).
+const SCHEDULE_KEY = "editorial:schedule";
+const DEFAULT_DAILY_TIME = "08:00";
+const SCHEDULE_TIMEZONE = "Asia/Jakarta";
 const DAILY_TOPICS: Brief[] = [
   { topic: "Cara membaca resep kacamata: memahami SPH, CYL, AXIS, dan ADD", primaryKeyword: "cara membaca resep kacamata", secondaryKeywords: ["arti SPH CYL AXIS", "cara memahami ukuran kacamata"] },
   { topic: "Apa itu pupil distance (PD) dan mengapa penting saat membuat kacamata?", primaryKeyword: "pupil distance kacamata", secondaryKeywords: ["cara mengukur PD", "jarak pupil untuk kacamata"] },
@@ -134,11 +136,11 @@ export function createPlugin(options: AiEditorialOptions) {
             cloudinaryReady: cloudinarySafe,
             dailyAutomation: {
               enabled: Boolean(dailyTask),
-              time: "08:00",
-              timezone: "Asia/Jakarta",
+              time: await getDailyTime(ctx),
+              timezone: SCHEDULE_TIMEZONE,
               nextRunAt: dailyTask?.nextRunAt ?? null,
               lastRunAt: dailyTask?.lastRunAt ?? null,
-              scheduleUtc: DAILY_CRON_UTC,
+              scheduleUtc: dailyTask?.schedule ?? null,
             },
             cloudinary: cloudinaryUsage ? {
               plan: cloudinaryUsage.plan,
@@ -162,6 +164,20 @@ export function createPlugin(options: AiEditorialOptions) {
           };
         },
       },
+      schedule: {
+        methods: ["POST"],
+        request: { body: "json" },
+        permission: "content:write",
+        handler: async (ctx) => {
+          const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
+          const time = typeof body.time === "string" ? body.time.trim() : "";
+          if (!/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)) return { ok: false, error: "Waktu harus menggunakan format 24 jam HH:MM." };
+          await saveDailyTime(ctx, time);
+          const task = await ensureDailySchedule(ctx);
+          if (!task) return { ok: false, error: "Penjadwal EmDash tidak tersedia." };
+          return { ok: true, dailyAutomation: { enabled: true, time, timezone: SCHEDULE_TIMEZONE, nextRunAt: task.nextRunAt, lastRunAt: task.lastRunAt ?? null, scheduleUtc: task.schedule } };
+        },
+      },
       generate: {
         methods: ["POST"],
         request: { body: "json" },
@@ -175,12 +191,35 @@ export function createPlugin(options: AiEditorialOptions) {
   });
 }
 
+async function getDailyTime(ctx:any):Promise<string>{
+  const value=await ctx.kv.get(SCHEDULE_KEY).catch(()=>null);
+  const time=typeof value==="string"?value:(value as any)?.time;
+  return typeof time==="string"&&/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)?time:DEFAULT_DAILY_TIME;
+}
+
+async function saveDailyTime(ctx:any,time:string):Promise<void>{
+  for(let attempt=0;attempt<5;attempt++){
+    const current=await ctx.kv.getVersioned(SCHEDULE_KEY);
+    const result=await ctx.kv.compareAndSet(SCHEDULE_KEY,current?.revision??null,{time,timezone:SCHEDULE_TIMEZONE,updatedAt:new Date().toISOString()});
+    if(result.applied)return;
+  }
+  throw new Error("Tidak dapat menyimpan jadwal. Silakan coba lagi.");
+}
+
+function dailyTimeToUtcCron(time:string):string{
+  const [hour,minute]=time.split(":").map(Number);
+  const utcHour=(hour-7+24)%24;
+  return String(minute)+" "+String(utcHour)+" * * *";
+}
+
 async function ensureDailySchedule(ctx:any):Promise<{name:string;schedule:string;nextRunAt:string;lastRunAt:string|null}|null>{
   if(!ctx.cron) return null;
+  const time=await getDailyTime(ctx);
+  const schedule=dailyTimeToUtcCron(time);
   const tasks=await ctx.cron.list();
   let task=tasks.find((item:any)=>item.name===DAILY_TASK);
-  if(!task || task.schedule!==DAILY_CRON_UTC){
-    await ctx.cron.schedule(DAILY_TASK,{schedule:DAILY_CRON_UTC,data:{timezone:"Asia/Jakarta",purpose:"create-one-unpublished-editorial-draft"}});
+  if(!task || task.schedule!==schedule){
+    await ctx.cron.schedule(DAILY_TASK,{schedule,data:{timezone:SCHEDULE_TIMEZONE,localTime:time,purpose:"create-one-unpublished-editorial-draft"}});
     task=(await ctx.cron.list()).find((item:any)=>item.name===DAILY_TASK);
   }
   return task??null;
