@@ -24,6 +24,9 @@ export function EditorialPage() {
   const [notice,setNotice]=React.useState("");
   const [scheduleTime,setScheduleTime]=React.useState("08:00");
   const [savingSchedule,setSavingSchedule]=React.useState(false);
+  const [seoInput,setSeoInput]=React.useState({title:"",metaTitle:"",metaDescription:"",primaryKeyword:"",secondaryKeywords:"",imageAlt:"",content:""});
+  const [seoAnalysis,setSeoAnalysis]=React.useState<any>(null);
+  const [analyzing,setAnalyzing]=React.useState(false);
 
   async function loadStatus(){
     setRefreshing(true);
@@ -50,6 +53,21 @@ export function EditorialPage() {
       setNotice("Daily schedule saved successfully.");
     }catch(e){setError(e instanceof Error?e.message:String(e));}
     finally{setSavingSchedule(false);}
+  }
+
+  async function analyzeContent(){
+    setError("");setSeoAnalysis(null);setAnalyzing(true);
+    try{
+      const response=await apiFetch("/_emdash/api/plugins/ai-editorial/analyze",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({...seoInput,secondaryKeywords:seoInput.secondaryKeywords.split(",").map((value)=>value.trim()).filter(Boolean)})
+      });
+      const payload=await response.json() as any;
+      const data=payload?.data??payload;
+      if(!response.ok||payload?.success===false||data?.ok===false)throw new Error(data?.error||payload?.error?.message||"SEO analysis failed.");
+      setSeoAnalysis(data.analysis);
+    }catch(e){setError(e instanceof Error?e.message:String(e));}
+    finally{setAnalyzing(false);}
   }
 
   async function submit(event:React.FormEvent){
@@ -107,6 +125,52 @@ export function EditorialPage() {
       {status?.freeTier?.accountNeuronsToday!==null&&status?.freeTier?.accountNeuronsToday!==undefined&&status.freeTier.accountNeuronsToday>(status.freeTier.maxAccountUsageBeforeRunNeurons??7000)?<p role="alert" style={{color:"#92400e"}}>The account's safe usage threshold has been reached. Inference is disabled to protect the free allocation.</p>:null}
       <p style={muted}>The system selects a topic from the evergreen editorial queue, checks for potential title/slug duplicates, and prepares at most one draft per day at your selected time. Articles remain unpublished drafts, require fact-checking, and are never published automatically.</p>
     </div>
+    <section style={panel}>
+      <h2 style={{fontSize:18,fontWeight:700,marginTop:0}}>SEO Optimiser & Content Intelligence</h2>
+      <p style={muted}>Analyse an article before publication. The analysis uses local content checks and the existing published EmDash library. It does not call an AI model or create or modify content.</p>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
+        <label style={{display:"grid",gap:5,fontWeight:600}}>Article title
+          <input value={seoInput.title} onChange={(event)=>setSeoInput((v)=>({...v,title:event.target.value}))} style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
+        </label>
+        <label style={{display:"grid",gap:5,fontWeight:600}}>Primary keyword
+          <input value={seoInput.primaryKeyword} onChange={(event)=>setSeoInput((v)=>({...v,primaryKeyword:event.target.value}))} style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
+        </label>
+        <label style={{display:"grid",gap:5,fontWeight:600}}>SEO title
+          <input value={seoInput.metaTitle} onChange={(event)=>setSeoInput((v)=>({...v,metaTitle:event.target.value}))} placeholder="Leave blank to use the article title" style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
+        </label>
+        <label style={{display:"grid",gap:5,fontWeight:600}}>Secondary keywords
+          <input value={seoInput.secondaryKeywords} onChange={(event)=>setSeoInput((v)=>({...v,secondaryKeywords:event.target.value}))} placeholder="Separate keywords with commas" style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
+        </label>
+        <label style={{display:"grid",gap:5,fontWeight:600}}>Featured image alt text
+          <input value={seoInput.imageAlt} onChange={(event)=>setSeoInput((v)=>({...v,imageAlt:event.target.value}))} style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
+        </label>
+      </div>
+      <label style={{display:"grid",gap:5,fontWeight:600,marginTop:12}}>Meta description
+        <textarea value={seoInput.metaDescription} onChange={(event)=>setSeoInput((v)=>({...v,metaDescription:event.target.value}))} rows={3} style={{width:"100%",boxSizing:"border-box",border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
+      </label>
+      <label style={{display:"grid",gap:5,fontWeight:600,marginTop:12}}>Article content (plain text or Markdown)
+        <textarea value={seoInput.content} onChange={(event)=>setSeoInput((v)=>({...v,content:event.target.value}))} rows={8} placeholder="Paste the article content you want to analyse..." style={{width:"100%",boxSizing:"border-box",border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
+      </label>
+      <button type="button" onClick={()=>void analyzeContent()} disabled={analyzing||!seoInput.title.trim()||!seoInput.primaryKeyword.trim()||!seoInput.content.trim()} style={{...button,marginTop:12,cursor:analyzing?"wait":"pointer"}}>{analyzing?"Analysing content...":"Analyse SEO & content opportunities"}</button>
+      {seoAnalysis?<div style={{marginTop:18}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+          <strong>SEO readiness score</strong><strong style={{fontSize:28}}>{seoAnalysis.score}/100</strong>
+        </div>
+        <div style={{height:8,background:"var(--kumo-panel, #e5e7eb)",borderRadius:99,overflow:"hidden",margin:"8px 0 14px"}}><div style={{height:"100%",width:seoAnalysis.score+"%",background:seoAnalysis.score>=80?"#16a34a":seoAnalysis.score>=60?"#d97706":"#dc2626"}}/></div>
+        <p style={muted}>{seoAnalysis.wordCount} words · {seoAnalysis.headingCount} headings · {seoAnalysis.corpus?.publishedArticles??0} published articles analysed</p>
+        <h3>SEO checks</h3>
+        <ul>{seoAnalysis.checks?.map((check:any)=><li key={check.key} style={{marginBottom:6}}><strong>{check.passed?"✓":"○"} {check.label}:</strong> {check.detail}</li>)}</ul>
+        <h3>Internal link recommendations</h3>
+        {seoAnalysis.internalLinks?.length?<ul>{seoAnalysis.internalLinks.map((item:any)=><li key={item.slug}><a href={item.url}>{item.title}</a> · {item.score}% topic similarity · suggested anchor: “{item.anchorText}”</li>)}</ul>:<p style={muted}>No strong related articles found in the analysed library.</p>}
+        <h3>Potential orphaned content</h3>
+        {seoAnalysis.orphanedContent?.length?<ul>{seoAnalysis.orphanedContent.slice(0,8).map((item:any)=><li key={item.slug}><a href={item.url}>{item.title}</a></li>)}</ul>:<p style={muted}>No orphaned articles detected in the available content sample.</p>}
+        <h3>Topic opportunities</h3>
+        {seoAnalysis.topicSuggestions?.length?<ul>{seoAnalysis.topicSuggestions.slice(0,8).map((item:any)=><li key={item.topic}><strong>{item.topic}</strong> · appears across {item.supportingArticles} published articles</li>)}</ul>:<p style={muted}>No recurring topic gaps detected yet.</p>}
+        <h3>Possible keyword overlap</h3>
+        {seoAnalysis.cannibalization?.length?<ul>{seoAnalysis.cannibalization.map((item:any)=><li key={item.slug}><a href={item.url}>{item.title}</a> · {item.score}% overlap</li>)}</ul>:<p style={muted}>No strong keyword overlap detected in the available content sample.</p>}
+        <p style={muted}>Scores and similarity are heuristic editorial signals, not Google ranking predictions. Results cover the first 100 posts and 100 pages returned by EmDash.</p>
+      </div>:null}
+    </section>
     <form onSubmit={submit} style={panel}>
       <label htmlFor="ai-editorial-brief" style={{display:"block",fontWeight:650,marginBottom:8}}>SEO brief (JSON)</label>
       <p style={muted}>Paste summarized GSC and GA4 data, the primary keyword, search intent, existing content URLs, and trusted source URLs. Use aggregated data, not visitors' personal information.</p>
