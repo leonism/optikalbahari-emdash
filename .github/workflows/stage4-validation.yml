@@ -58,7 +58,7 @@ jobs:
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             for attempt in $(seq 1 60); do
               comments="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments")"
-              payload="$(printf '%s' "$comments" | jq -r '.[] | .body | strings | split("\n")[] | select(startswith("[cloudflare-bot-data]: #")) | sub("^\\\\[cloudflare-bot-data\\\\]: #";"")' | tail -n 1)"
+              payload="$(printf '%s' "$comments" | jq -r '.[] | .body | strings | split("\n")[] | select(startswith("[cloudflare-bot-data]: #")) | ltrimstr("[cloudflare-bot-data]: #")' | tail -n 1)"
               if [[ -n "$payload" ]]; then
                 decoded="$(printf '%s' "$payload" | base64 --decode 2>/dev/null || true)"
                 url="$(printf '%s' "$decoded" | jq -r --arg sha "$PR_HEAD_SHA" '.rows[]? | select(.commit_hash == $sha) | select(.status == "Deployed") | .deployment_urls[0] // empty' | head -n 1)"
