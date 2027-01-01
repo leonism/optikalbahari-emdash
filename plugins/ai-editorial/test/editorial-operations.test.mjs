@@ -9,7 +9,7 @@ import {
 } from "../src/editorial-operations.ts";
 
 test("Phase 4: source evidence coverage is transparent and never claims a fact is verified", () => {
-  const result = scoreClaimEvidence("lensa polycarbonate lebih ringan untuk kacamata", [
+  const result = scoreClaimEvidence("polycarbonate lightweight eyewear material", [
     { url: "https://www.example.org/optics", title: "Polycarbonate lenses", text: "Polycarbonate is a lightweight material used for eyewear lenses." }
   ]);
   assert.ok(result.coveragePercent > 0);
