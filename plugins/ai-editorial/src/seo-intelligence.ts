@@ -170,7 +170,6 @@ export function analyzeEditorialContent(input: EditorialAnalysisInput, records: 
     ? input.secondaryKeywords.filter((value): value is string => typeof value === "string") : []);
   const allText = [title, metaTitle, metaDescription, body, secondaryKeywords.join(" ")].join(" ").trim();
   const normalizedBody = normalize(body);
-  const wordList = tokens(body);
   const contentWordCount = normalizedBody.split(/\s+/).filter(Boolean).length;
   const headings = Array.isArray(input.content)
     ? input.content.flatMap((item: any) => item && typeof item === "object" && typeof item.heading === "string" ? [item.heading] : [])
@@ -178,6 +177,7 @@ export function analyzeEditorialContent(input: EditorialAnalysisInput, records: 
   const keyword = normalize(primaryKeyword);
   const keywordOccurrences = keyword && normalizedBody ? normalizedBody.split(keyword).length - 1 : 0;
   const density = contentWordCount ? keywordOccurrences / contentWordCount * 100 : 0;
+  const currentLinks = extractLinkReferences(input.content);
   const checks = [
     { key:"titleLength",label:"SEO title length",passed:metaTitle.length>=30&&metaTitle.length<=60,detail:metaTitle.length+" characters; target 30–60.",weight:10 },
     { key:"titleKeyword",label:"Primary keyword in title",passed:Boolean(keyword&&normalize(metaTitle).includes(keyword)),detail:"Include the exact primary keyword naturally in the SEO title.",weight:12 },
@@ -188,10 +188,10 @@ export function analyzeEditorialContent(input: EditorialAnalysisInput, records: 
     { key:"keywordPlacement",label:"Keyword placement",passed:Boolean(keyword&&normalize(title+" "+headings.join(" ")).includes(keyword)),detail:"Use the primary keyword in the title or a relevant section heading.",weight:12 },
     { key:"keywordDensity",label:"Keyword usage",passed:keywordOccurrences>0&&density<=2.5,detail:keywordOccurrences+" occurrences; "+density.toFixed(2)+"% approximate density. Avoid repetition.",weight:8 },
     { key:"imageAlt",label:"Featured image alt text",passed:Boolean(String(input.imageAlt??"").trim()),detail:input.imageAlt?"Alt text supplied.":"Add concise, descriptive alt text for the featured image.",weight:8 },
+    { key:"internalLinks",label:"Internal links",passed:currentLinks.some((link)=>Boolean(canonicalInternalPath(link.href))),detail:"Add contextual links to relevant existing articles or pages.",weight:8 },
   ];
   const score = Math.round(checks.reduce((total, check) => total + (check.passed ? check.weight : 0), 0));
   const published = records.filter((record) => String(record.status ?? record.data?.status ?? "").toLowerCase() === "published");
-  const currentLinks = extractLinkReferences(input.content);
   const currentInternalPaths = new Set(currentLinks.map((link) => canonicalInternalPath(link.href)).filter((path): path is string => Boolean(path)));
   const recordByPath = new Map<string, ContentRecord>();
   for (const record of published) {
