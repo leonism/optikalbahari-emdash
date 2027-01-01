@@ -228,7 +228,7 @@ export function createPlugin(options: AiEditorialOptions) {
           if (!urls.length) return { ok:false, error:"Provide at least one valid HTTPS source URL." };
           const checked = await Promise.all(urls.map(async (url) => {
             const source = await fetchPublicSource(url);
-            return source ? { ...source, status:"verified", fetchedAt:new Date().toISOString(), wordCount:source.text.split(/\\s+/).filter(Boolean).length } : { url, title:new URL(url).hostname, text:"", status:"unavailable", fetchedAt:new Date().toISOString(), wordCount:0 };
+            return source ? { ...source, status:"verified", fetchedAt:new Date().toISOString(), wordCount:source.text.split(/\s+/).filter(Boolean).length } : { url, title:new URL(url).hostname, text:"", status:"unavailable", fetchedAt:new Date().toISOString(), wordCount:0 };
           }));
           const available = checked.filter((source) => source.status === "verified");
           return {
@@ -287,7 +287,7 @@ export function createPlugin(options: AiEditorialOptions) {
           return {
             ok:true,
             snapshots:state.snapshots.map((snapshot) => ({ id:snapshot.id,provider:snapshot.provider,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,importedAt:snapshot.importedAt,rowCount:snapshot.rows.length })),
-            recommendations:buildPerformanceRecommendations(state.snapshots).map((item) => ({ ...item,title:records.find((record:any) => normalizePath(record.slug)===item.path.replace(/^\\//,""))?.data?.title ?? item.path })),
+            recommendations:buildPerformanceRecommendations(state.snapshots).map((item) => ({ ...item,title:records.find((record:any) => normalizePath(record.slug)===item.path)?.data?.title ?? item.path })),
             geoReadiness:buildGeoReadiness(records),
             visibilityObservations:state.visibility,
             dataMode:"manual-import",
