@@ -142,4 +142,31 @@ jobs:
 
           jq -e '(.data // .) as $d | $d.ok == true and ($d.analysis.score | type == "number" and . >= 0 and . <= 100) and ($d.analysis.keywordClusters | type == "array") and ($d.analysis.internalLinks | type == "array") and ($d.analysis.brokenInternalLinks | type == "array") and ($d.analysis.orphanedContent | type == "array") and ($d.analysis.cannibalization | type == "array")' /tmp/ai-editorial-analysis.json.result >/dev/null
 
-          echo "Cloudflare preview/staging homepage, non-indexing robots policy, EmDash search, and AI Editorial SEO/link-integrity analysis are responding."
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/calendar" \
+            --output /tmp/ai-editorial-calendar.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.items | type == "array") and ($d.refreshCandidates | type == "array")' /tmp/ai-editorial-calendar.json >/dev/null
+
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/performance" \
+            --output /tmp/ai-editorial-performance.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.snapshots | type == "array") and ($d.recommendations | type == "array") and ($d.geoReadiness.score | type == "number") and ($d.visibilityObservations | type == "array")' /tmp/ai-editorial-performance.json >/dev/null
+
+          jq -n '{sourceUrls:["http://localhost/private"],claims:["A test claim"]}' > /tmp/ai-editorial-research.json
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-research.json \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/research" \
+            --output /tmp/ai-editorial-research-result.json
+          jq -e '(.data // .) as $d | $d.ok == false and ($d.error | test("HTTPS source URL"))' /tmp/ai-editorial-research-result.json >/dev/null
+
+          echo "Cloudflare preview/staging homepage, non-indexing robots policy, EmDash search, SEO/link analysis, research validation, editorial calendar, and SEO/GEO performance routes are responding."
