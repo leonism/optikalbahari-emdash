@@ -78,8 +78,12 @@ export function EditorialOperationsPanel(){
   async function importPerformance(event:React.FormEvent){
     event.preventDefault();setError("");setMessage("");setImporting(true);
     try{
-      const rows=JSON.parse(rowsJson);
-      if(!Array.isArray(rows))throw new Error("Performance rows must be a JSON array.");
+      let rows:unknown[];
+      let parsed:unknown = null;
+      try { parsed = JSON.parse(rowsJson); } catch { parsed = null; }
+      if (Array.isArray(parsed)) rows = parsed;
+      else if (parsed !== null) throw new Error("Performance JSON must be an array of page rows.");
+      else rows = parsePerformanceCsv(rowsJson,provider as "gsc"|"ga4");
       const data=await request("performance/import",{provider,periodStart,periodEnd,rows});
       setMessage("Imported "+data.snapshot.rowCount+" "+provider.toUpperCase()+" page rows.");
       await load();
@@ -152,7 +156,7 @@ export function EditorialOperationsPanel(){
           <label style={field}>Period end<input type="date" required value={periodEnd} onChange={e=>setPeriodEnd(e.target.value)} style={control}/></label>
         </div>
         <label style={field}>Page metrics as JSON or CSV<textarea value={rowsJson} onChange={e=>setRowsJson(e.target.value)} rows={7} spellCheck={false} style={{...control,fontFamily:"ui-monospace,monospace",fontSize:12}}/></label>
-        <p style={muted}>{provider==="gsc"?'Fields: url or path, clicks, impressions, ctrPercent (0–100), averagePosition.':'Fields: path or url, sessions, engagementRate, keyEvents.'} Paste a JSON array or a Google-exported CSV with its header row. Maximum 500 rows per import. Use aggregate page-level metrics only.</p>
+        <p style={muted}>{provider==="gsc"?'Fields: url or path, clicks, impressions, ctrPercent (0–100), averagePosition.':'Fields: path or url, sessions, engagementRate, keyEvents.'} Paste a JSON array or a Google-exported CSV with its header row. Paste a JSON array or Google-exported CSV with its header row. Maximum 500 rows per import. Use aggregate page-level metrics only.</p>
         <button type="submit" disabled={importing||!periodStart||!periodEnd} style={{...button,opacity:importing?0.6:1}}>{importing?"Importing...":"Import performance snapshot"}</button>
       </form>
       {performance?<div style={{marginTop:16}}>
