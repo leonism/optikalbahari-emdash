@@ -106,7 +106,7 @@ export function createPlugin(options: AiEditorialOptions) {
         permission: "content:read",
         handler: async (ctx) => {
           const dailyTask = await ensureDailySchedule(ctx).catch((error) => {
-            ctx.log?.error?.({err:error}, "AI editorial daily schedule could not be verified");
+            ctx.log?.error?.("AI editorial daily schedule could not be verified", {err:error});
             return null;
           });
           const token = await getEnv("CLOUDFLARE_API_TOKEN");
@@ -189,7 +189,7 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
   const today=jakartaDate();
   const existing=await ctx.kv.get(BUDGET_KEY).catch(()=>null) as Budget|null;
   if(existing?.lastDraftDate===today){
-    ctx.log?.info?.({date:today},"AI editorial daily run skipped: today's draft already exists");
+    ctx.log?.info?.("AI editorial daily run skipped: today's draft already exists", {date:today});
     return;
   }
   const parts=today.split("-").map(Number);
@@ -211,14 +211,14 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
     };
     const result=await generateDraft(ctx,options,brief);
     if(result?.ok){
-      ctx.log?.info?.({date:today,title:result.draft?.title,slug:result.draft?.slug},"AI editorial daily draft created");
+      ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug});
       return;
     }
     if(result?.code==="POSSIBLE_CANNIBALIZATION") continue;
-    ctx.log?.error?.({date:today,error:result?.error??"Unknown generation error"},"AI editorial daily draft failed");
+    ctx.log?.error?.("AI editorial daily draft failed", {date:today,error:result?.error??"Unknown generation error"});
     return;
   }
-  ctx.log?.error?.({date:today},"AI editorial daily run skipped: all queued topics overlap existing content");
+  ctx.log?.error?.("AI editorial daily run skipped: all queued topics overlap existing content", {date:today});
 }
 
 async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown):Promise<any>{
@@ -297,7 +297,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
       sourceCount:research.length,
     }};
   }catch(error){
-    ctx.log?.error?.({err:error},"AI editorial generation failed");
+    ctx.log?.error?.("AI editorial generation failed", {err:error});
     if(reservation) await settleBudget(ctx,reservation,actualNeurons,reservation.localDate,createdDraft).catch(()=>undefined);
     return {ok:false,error:safeError(error)};
   }
