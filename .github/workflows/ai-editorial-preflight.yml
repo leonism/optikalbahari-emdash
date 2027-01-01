@@ -7,7 +7,7 @@ on:
         description: "EmDash base URL to check"
         required: false
         type: string
-        default: "https://feat-ai-editorial-automation-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
+        default: "https://v2.optikalbahari.com"
   push:
     branches:
       - dev
@@ -27,7 +27,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
-      BASE_URL: ${{ inputs.base_url || 'https://feat-ai-editorial-automation-optikalbahari-emdashcms.gerryleonugroho.workers.dev' }}
+      BASE_URL: ${{ inputs.base_url || 'https://v2.optikalbahari.com' }}
       EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
     steps:
       - name: Verify existing Worker credentials and free-tier readiness
