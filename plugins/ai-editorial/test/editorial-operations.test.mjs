@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import {
   buildGeoReadiness,
   buildPerformanceRecommendations,
-  normalizePerformanceImport,\n  parsePerformanceCsv,
+  normalizePerformanceImport,
+  parsePerformanceCsv,
   parseCalendarItem,
   scoreClaimEvidence
 } from "../src/editorial-operations.ts";
