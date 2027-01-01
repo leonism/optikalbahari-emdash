@@ -1,0 +1,66 @@
+name: AI Editorial runtime preflight
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "EmDash base URL to check"
+        required: false
+        type: string
+        default: "https://feat-ai-editorial-automation-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
+  push:
+    branches:
+      - dev
+    paths:
+      - ".github/workflows/ai-editorial-preflight.yml"
+      - "plugins/ai-editorial/**"
+      - "astro.config.mjs"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+jobs:
+  preflight:
+    name: Read-only AI Editorial readiness
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_URL: ${{ inputs.base_url || 'https://feat-ai-editorial-automation-optikalbahari-emdashcms.gerryleonugroho.workers.dev' }}
+      EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
+    steps:
+      - name: Verify existing Worker credentials and free-tier readiness
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$EMDASH_TOKEN" || { echo "The existing EMDASH_TOKEN GitHub Actions secret is missing." >&2; exit 1; }
+          BASE_URL="${BASE_URL%/}"
+
+          curl --fail --silent --show-error --location \
+            --retry 5 --retry-delay 2 --retry-all-errors \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$BASE_URL/_emdash/api/plugins/ai-editorial/status" \
+            --output /tmp/ai-editorial-status.json
+
+          jq -c '(.data // .) | {
+            ready,
+            cloudflareTokenReady,
+            aiModelsReady,
+            modelCheckError,
+            cloudinaryReady,
+            cloudinary,
+            freeTier: {
+              dailyAllowanceNeurons,
+              appSafetyBudgetNeurons,
+              accountNeuronsToday,
+              remainingNeurons,
+              usageVerified,
+              maxAccountUsageBeforeRunNeurons,
+              usageError
+            }
+          }' /tmp/ai-editorial-status.json
+
+          jq -e '(.data // .) as $d | $d.ready == true' /tmp/ai-editorial-status.json >/dev/null
