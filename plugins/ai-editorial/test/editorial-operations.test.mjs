@@ -79,10 +79,12 @@ test("Phase 6: GEO readiness counts EmDash Portable Text heading styles", () => 
   assert.equal(report.topImprovements.some((item) => item.recommendation.includes("section headings")),false);
 });
 \ntest("Phase 6: parses quoted Search Console and GA4 CSV headers", () => {
-  const gsc = parsePerformanceCsv('Page,Clicks,Impressions,CTR,Position\\n"https://www.optikalbahari.com/frame/",12,1000,1.2%,8.4', "gsc");
+  const gsc = parsePerformanceCsv(\`Page,Clicks,Impressions,CTR,Position
+"https://www.optikalbahari.com/frame/",12,1000,1.2%,8.4\`, "gsc");
   assert.equal(gsc[0].url, "https://www.optikalbahari.com/frame/");
   assert.equal(gsc[0].ctrPercent, 1.2);
-  const ga4 = parsePerformanceCsv('Landing page + query string,Sessions,Engagement rate,Key events\\n/frame/,120,54.2%,4', "ga4");
+  const ga4 = parsePerformanceCsv(\`Landing page + query string,Sessions,Engagement rate,Key events
+/frame/,120,54.2%,4\`, "ga4");
   assert.equal(ga4[0].url, "/frame/");
   assert.equal(ga4[0].sessions, 120);
   assert.equal(ga4[0].engagementRate, 54.2);
