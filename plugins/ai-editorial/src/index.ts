@@ -354,7 +354,7 @@ async function updateEditorialOps(ctx:any,mutate:(state:EditorialOpsState)=>Edit
   }
   throw new Error("Editorial data changed concurrently. Please retry.");
 }
-function normalizePath(slug:unknown):string{return "/"+String(slug??"").replace(/^\\/+|\\/+$/g,"");}
+function normalizePath(slug:unknown):string{return "/"+String(slug??"").replace(/^\/+|\/+$/g,"");}
 function buildRefreshCandidates(records:any[],snapshots:ReturnType<typeof normalizePerformanceImport>[]){
   const metrics=buildPerformanceRecommendations(snapshots);
   const byPath=new Map(metrics.map((item)=>[item.path,item]));
