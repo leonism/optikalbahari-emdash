@@ -68,7 +68,8 @@ export function EditorialPage() {
       <strong>Status integrasi</strong>
       <p style={muted}>Workers AI menggunakan model yang tersedia pada Workers Free. Anggaran internal workflow dibatasi 1.000 neuron per hari, di bawah alokasi gratis 10.000 neuron per hari.</p>
       <p>Cloudflare API: {status?.cloudflareTokenReady?"Siap":"Belum dikonfigurasi"}</p>
-      <p>Cloudinary: {status?.cloudinaryReady?"Siap":"Belum dikonfigurasi"}</p>
+      <p>Cloudinary: {status?.cloudinary?.plan??"Belum terverifikasi"} {status?.cloudinary?"("+status.cloudinary.usedCredits+" / "+status.cloudinary.limitCredits+" credits)":" "}</p>
+      {!status?.cloudinaryReady?<p role="alert" style={{color:"#b91c1c"}}>Upload Cloudinary dinonaktifkan sampai paket Free dan batas kreditnya dapat diverifikasi dengan buffer 5 credits.</p>:null}
       <p>Model teks: <code>{status?.textModel??"Memeriksa..."}</code></p>
       <p>Model gambar: <code>{status?.imageModel??"Memeriksa..."}</code></p>
       <p style={muted}>Pemakaian workflow hari ini: {status?.freeTier?.usedNeurons??0} / {status?.freeTier?.appSafetyBudgetNeurons??1000} neuron.</p>
