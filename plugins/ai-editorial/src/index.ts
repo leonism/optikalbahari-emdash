@@ -137,9 +137,17 @@ export function createPlugin(options: AiEditorialOptions) {
             const generated = await generateArticle(options.accountId, token, prompt);
             const article = validateArticle(generated.article, researchedUrls);
             actualNeurons += generated.neurons;
+            const accountNeuronsAfterText = await getAccountNeuronUsage(options.accountId, token);
+            if (accountNeuronsAfterText > 9000) {
+              throw new Error("Penggunaan Workers AI mendekati batas gratis. Pembuatan gambar dihentikan untuk menjaga buffer biaya.");
+            }
 
             actualNeurons += 20;
             const imageBytes = await generateImage(options.accountId, token, buildImagePrompt(article));
+            const latestCloudinaryUsage = await getCloudinaryUsage(cloudinaryKey, cloudinarySecret);
+            if (latestCloudinaryUsage.plan.toLowerCase() !== "free" || latestCloudinaryUsage.used >= latestCloudinaryUsage.limit - 5) {
+              throw new Error("Kuota Cloudinary Free berubah selama proses. Upload gambar dihentikan.");
+            }
             const filename = slugify(article.title) + "-featured.jpg";
             const mediaValue = await uploadCloudinaryImage(imageBytes, filename, article.title);
 
