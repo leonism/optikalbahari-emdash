@@ -129,7 +129,6 @@ export function analyzeEditorialContent(input: EditorialAnalysisInput, records: 
     const score=exact?100:Math.round(coverage*100);
     return {title:recordTitle(record),slug:String(record.slug??""),url:recordUrl(record),score};
   }).filter((item)=>item.score>=70).sort((a,b)=>b.score-a.score).slice(0,8);
-  return {
   const titleBase = keyword && !normalize(title).includes(keyword) ? primaryKeyword + " | " + title : title;
   let suggestedMetaTitle = titleBase;
   if (suggestedMetaTitle.length < 30) suggestedMetaTitle = suggestedMetaTitle + " | Optikal Bahari";
@@ -137,13 +136,22 @@ export function analyzeEditorialContent(input: EditorialAnalysisInput, records: 
   const descriptionSource = metaDescription || body.replace(/^\\s{0,3}#{1,6}\\s+/gm,"").replace(/\\s+/g," ").trim().slice(0,180);
   const descriptionBase = keyword && !normalize(descriptionSource).includes(keyword) ? primaryKeyword + ": " + descriptionSource : descriptionSource;
   let suggestedMetaDescription = descriptionBase.slice(0,160).trim();
-  if (suggestedMetaDescription.length > 0 && suggestedMetaDescription.length < 120 && descriptionSource.length > suggestedMetaDescription.length) suggestedMetaDescription = descriptionSource.slice(0,160).trim();
   const secondaryKeywordCoverage = secondaryKeywords.map((value)=>({keyword:value,found:normalize(body).includes(normalize(value))}));
-  score,checks,suggestions:checks.filter((check)=>!check.passed).map((check)=>check.detail),
-    wordCount:contentWordCount,headingCount:headings.length,keywordOccurrences,keywordDensity:Number(density.toFixed(2)),
-    suggestedMetaTitle,suggestedMetaDescription,secondaryKeywordCoverage,
+  return {
+    score,
+    checks,
+    suggestions:checks.filter((check)=>!check.passed).map((check)=>check.detail),
+    wordCount:contentWordCount,
+    headingCount:headings.length,
+    keywordOccurrences,
+    keywordDensity:Number(density.toFixed(2)),
+    suggestedMetaTitle,
+    suggestedMetaDescription,
+    secondaryKeywordCoverage,
     internalLinks:candidates.map((item)=>({...item,anchorText:primaryKeyword||title||item.title,reason:"Related published content based on shared topic terms."})),
-    orphanedContent:orphaned,topicSuggestions,cannibalization,
+    orphanedContent:orphaned,
+    topicSuggestions,
+    cannibalization,
     corpus:{publishedArticles:published.length,analysedArticles:records.length},
   };
 }
