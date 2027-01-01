@@ -58,3 +58,22 @@ test("Phase 6: GEO readiness evaluates content structure without claiming AI-sea
   assert.ok(report.score >= 80);
   assert.match(report.note, /not a measurement of visibility/);
 });
+
+test("Phase 6: GEO readiness counts EmDash Portable Text heading styles", () => {
+  const report = buildGeoReadiness([{ slug: "portable-guide", status: "published", data: {
+    title: "Panduan memilih frame kacamata untuk kebutuhan harian",
+    excerpt: "Ringkasan yang menjelaskan ukuran frame, bahan, dan kenyamanan untuk pembaca.",
+    author_name: "Optikal Bahari Editorial",
+    content: [
+      { _type:"block", style:"h2", children:[{ text:"Memilih ukuran frame" }] },
+      { _type:"block", style:"normal", children:[{ text:"Pastikan frame nyaman dan sesuai ukuran wajah." }] },
+      { _type:"block", style:"h2", children:[{ text:"Mengenal bahan frame" }] },
+      { _type:"block", style:"normal", children:[{ text:"Bahan frame memengaruhi bobot dan perawatan." }] },
+      { _type:"block", style:"h2", children:[{ text:"Pertanyaan yang sering diajukan" }] },
+      { _type:"block", style:"normal", markDefs:[{ _type:"link", href:"https://www.example.org/guide" }], children:[{ text:"Referensi dan jawaban untuk pembaca." }] }
+    ]
+  } }]);
+  assert.equal(report.analysedPages,1);
+  assert.ok(report.score >= 80);
+  assert.equal(report.topImprovements.some((item) => item.recommendation.includes("section headings")),false);
+});
