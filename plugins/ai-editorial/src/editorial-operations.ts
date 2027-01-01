@@ -195,7 +195,13 @@ export function buildPerformanceRecommendations(snapshots: PerformanceSnapshot[]
   const deduped = new Map<string, typeof recommendations[number]>();
   for (const item of recommendations) {
     const previous = deduped.get(item.path);
-    if (!previous || item.priority === "high") deduped.set(item.path, item);
+    if (!previous) deduped.set(item.path, item);
+    else deduped.set(item.path, {
+      path:item.path,
+      priority:previous.priority==="high"||item.priority==="high"?"high":"medium",
+      reason:[...new Set([previous.reason,item.reason])].join(" "),
+      action:[...new Set([previous.action,item.action])].join(" ")
+    });
   }
   return [...deduped.values()].slice(0, 30);
 }
