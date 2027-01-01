@@ -103,7 +103,7 @@ export function EditorialOperationsPanel(){
       {research?<div style={{marginTop:14}}>
         <h3>Source retrieval</h3>
         {research.sources?.map((source:any)=><article key={source.url} style={{borderTop:"1px solid var(--kumo-border, #d1d5db)",padding:"10px 0"}}>
-          <strong>{source.title}</strong> · {source.status==="verified"?"Retrieved":"Unavailable"}
+          <strong>{source.title}</strong> · {source.status==="retrieved"?"Retrieved":"Unavailable"}
           <p style={muted}><a href={source.url} target="_blank" rel="noreferrer">{source.url}</a> · {source.wordCount} words</p>
           {source.text?<p>{source.text.slice(0,900)}{source.text.length>900?"…":""}</p>:<p style={muted}>The page could not be retrieved or did not provide supported text content.</p>}
         </article>)}
