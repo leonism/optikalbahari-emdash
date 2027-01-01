@@ -205,7 +205,7 @@ export function buildGeoReadiness(records: any[]) {
     const excerpt = String(data.excerpt ?? "");
     const meta = String(data.seo_description ?? "");
     const author = String(data.author_name ?? "");
-    const headings = (body.match(/(?:^|\n)\s{0,3}#{1,6}\s+/g) ?? []).length + (body.match(/"style"\s*:\s*"h[1-6]"/g) ?? []).length;
+    const headings = (body.match(/(?:^|\n)\s{0,3}#{1,6}\s+/g) ?? []).length + countStructuredHeadings(data.content);
     const faq = /faq|pertanyaan yang sering|frequently asked/i.test(body);
     const references = /https?:\/\//i.test(body);
     const checks = [
