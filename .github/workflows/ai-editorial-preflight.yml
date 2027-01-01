@@ -52,6 +52,7 @@ jobs:
             modelCheckError,
             cloudinaryReady,
             cloudinary,
+            dailyAutomation,
             freeTier: {
               dailyAllowanceNeurons,
               appSafetyBudgetNeurons,
@@ -63,4 +64,4 @@ jobs:
             }
           }' /tmp/ai-editorial-status.json
 
-          jq -e '(.data // .) as $d | $d.ready == true' /tmp/ai-editorial-status.json >/dev/null
+          jq -e '(.data // .) as $d | $d.ready == true and $d.dailyAutomation.enabled == true and $d.dailyAutomation.scheduleUtc == "0 1 * * *"' /tmp/ai-editorial-status.json >/dev/null
