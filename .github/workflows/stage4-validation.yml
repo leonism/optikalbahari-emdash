@@ -62,7 +62,7 @@ jobs:
           set -euo pipefail
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
-            for attempt in $(seq 1 60); do
+            for attempt in $(seq 1 6); do
               comments="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments")"
               payload="$(printf '%s' "$comments" | jq -r '.[] | .body | strings | split("\n")[] | select(startswith("[cloudflare-bot-data]: #")) | ltrimstr("[cloudflare-bot-data]: #")' | tail -n 1)"
               if [[ -n "$payload" ]]; then
