@@ -72,7 +72,7 @@ export function analyzeEditorialContent(input: EditorialAnalysisInput, records: 
   const allText = [title,metaTitle,metaDescription,body,secondaryKeywords.join(" ")].join(" ").trim();
   const normalizedBody = normalize(body);
   const wordList = tokens(body);
-  const contentWordCount = normalizedBody.split(/\\s+/).filter(Boolean).length;
+  const contentWordCount = normalizedBody.split(/\s+/).filter(Boolean).length;
   const headings = Array.isArray(input.content)
     ? input.content.flatMap((item: any) => item && typeof item === "object" && typeof item.heading === "string" ? [item.heading] : [])
     : [...body.matchAll(/^\s{0,3}#{1,6}\s+(.+)$/gm)].map((match) => match[1]);
@@ -133,7 +133,7 @@ export function analyzeEditorialContent(input: EditorialAnalysisInput, records: 
   let suggestedMetaTitle = titleBase;
   if (suggestedMetaTitle.length < 30) suggestedMetaTitle = suggestedMetaTitle + " | Optikal Bahari";
   suggestedMetaTitle = suggestedMetaTitle.slice(0,60).trim();
-  const descriptionSource = metaDescription || body.replace(/^\\s{0,3}#{1,6}\\s+/gm,"").replace(/\\s+/g," ").trim().slice(0,180);
+  const descriptionSource = metaDescription || body.replace(/^\s{0,3}#{1,6}\s+/gm,"").replace(/\s+/g," ").trim().slice(0,180);
   const descriptionBase = keyword && !normalize(descriptionSource).includes(keyword) ? primaryKeyword + ": " + descriptionSource : descriptionSource;
   let suggestedMetaDescription = descriptionBase.slice(0,160).trim();
   const secondaryKeywordCoverage = secondaryKeywords.map((value)=>({keyword:value,found:normalize(body).includes(normalize(value))}));
