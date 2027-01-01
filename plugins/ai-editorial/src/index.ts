@@ -1,6 +1,7 @@
 import { definePlugin } from "emdash";
 import type { PluginDescriptor } from "emdash";
 import { analyzeEditorialContent } from "./seo-intelligence";
+import { buildGeoReadiness, buildPerformanceRecommendations, normalizePerformanceImport, parseCalendarItem, scoreClaimEvidence } from "./editorial-operations";
 
 export interface AiEditorialOptions { accountId: string; }
 
@@ -15,6 +16,7 @@ const MAX_ACCOUNT_USAGE_BEFORE_RUN = 7000;
 const BUDGET_KEY = "editorial:budget";
 const DAILY_TASK = "daily-editorial";
 const SCHEDULE_KEY = "editorial:schedule";
+const EDITORIAL_OPS_KEY = "editorial:operations:v1";
 const DEFAULT_DAILY_TIME = "08:00";
 const SCHEDULE_TIMEZONE = "Asia/Jakarta";
 const DAILY_TOPICS: Brief[] = [
@@ -215,8 +217,162 @@ export function createPlugin(options: AiEditorialOptions) {
           return { ok:true, analysis };
         },
       },
+      research: {
+        methods: ["POST"],
+        request: { body: "json" },
+        permission: "content:read",
+        handler: async (ctx) => {
+          const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
+          const urls = Array.isArray(body.sourceUrls) ? [...new Set(body.sourceUrls.filter((v):v is string => typeof v === "string").map((v) => validateSourceUrl(v)).filter((v):v is string => Boolean(v)))].slice(0,3) : [];
+          const claims = Array.isArray(body.claims) ? body.claims.filter((v):v is string => typeof v === "string" && v.trim()).slice(0,10).map((v) => v.trim().slice(0,600)) : [];
+          if (!urls.length) return { ok:false, error:"Provide at least one valid HTTPS source URL." };
+          const checked = await Promise.all(urls.map(async (url) => {
+            const source = await fetchPublicSource(url);
+            return source ? { ...source, status:"retrieved", fetchedAt:new Date().toISOString(), wordCount:source.text.split(/\s+/).filter(Boolean).length } : { url, title:new URL(url).hostname, text:"", status:"unavailable", fetchedAt:new Date().toISOString(), wordCount:0 };
+          }));
+          const available = checked.filter((source) => source.status === "retrieved");
+          return {
+            ok:true,
+            sources:checked,
+            claimChecks:claims.map((claim) => scoreClaimEvidence(claim,available)),
+            disclaimer:"Source retrieval and term overlap are research aids, not proof that a claim is true. An editor must inspect the cited passages and verify medical or product claims before publication.",
+          };
+        },
+      },
+      calendar: {
+        methods: ["GET"],
+        permission: "content:read",
+        handler: async (ctx) => {
+          const state = await readEditorialOps(ctx);
+          const [posts,pages] = await Promise.all([ctx.content.list("posts",{limit:100}),ctx.content.list("pages",{limit:100})]);
+          const records = [...(posts.items??[]),...(pages.items??[])];
+          return { ok:true, items:state.calendar.sort((a,b)=>a.scheduledDate.localeCompare(b.scheduledDate)), refreshCandidates:buildRefreshCandidates(records,state.snapshots) };
+        },
+      },
+      "calendar/save": {
+        methods: ["POST"],
+        request: { body: "json" },
+        permission: "content:write",
+        handler: async (ctx) => {
+          const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
+          let item;
+          try { item = parseCalendarItem(body.item); } catch (error) { return { ok:false,error:safeError(error) }; }
+          const state = await updateEditorialOps(ctx,(current) => {
+            const items = current.calendar.filter((entry) => entry.id !== item.id);
+            items.push(item);
+            return { ...current, calendar:items.slice(-100) };
+          });
+          return { ok:true,item,state:{count:state.calendar.length} };
+        },
+      },
+      "calendar/delete": {
+        methods: ["POST"],
+        request: { body: "json" },
+        permission: "content:write",
+        handler: async (ctx) => {
+          const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
+          const id = typeof body.id === "string" ? body.id : "";
+          if (!id) return { ok:false,error:"Calendar item ID is required." };
+          const state = await updateEditorialOps(ctx,(current) => ({ ...current,calendar:current.calendar.filter((item) => item.id !== id) }));
+          return { ok:true,state:{count:state.calendar.length} };
+        },
+      },
+      performance: {
+        methods: ["GET"],
+        permission: "content:read",
+        handler: async (ctx) => {
+          const state = await readEditorialOps(ctx);
+          const [posts,pages] = await Promise.all([ctx.content.list("posts",{limit:100}),ctx.content.list("pages",{limit:100})]);
+          const records = [...(posts.items??[]),...(pages.items??[])];
+          return {
+            ok:true,
+            snapshots:state.snapshots.map((snapshot) => ({ id:snapshot.id,provider:snapshot.provider,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,importedAt:snapshot.importedAt,rowCount:snapshot.rows.length })),
+            recommendations:buildPerformanceRecommendations(state.snapshots).map((item) => ({ ...item,title:records.find((record:any) => normalizePath(record.slug)===item.path)?.data?.title ?? item.path })),
+            geoReadiness:buildGeoReadiness(records),
+            visibilityObservations:state.visibility,
+            dataMode:"manual-import",
+            note:"Search Console and Analytics metrics are imported from user-exported reports. No live Google API credentials are configured in this Worker."
+          };
+        },
+      },
+      "performance/import": {
+        methods: ["POST"],
+        request: { body: "json" },
+        permission: "content:write",
+        handler: async (ctx) => {
+          const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
+          let snapshot;
+          try { snapshot = normalizePerformanceImport(body); } catch (error) { return { ok:false,error:safeError(error) }; }
+          const state = await updateEditorialOps(ctx,(current) => {
+            const snapshots = current.snapshots.filter((entry) => !(entry.provider===snapshot.provider && entry.periodStart===snapshot.periodStart && entry.periodEnd===snapshot.periodEnd));
+            snapshots.push(snapshot);
+            snapshots.sort((a,b) => a.periodEnd.localeCompare(b.periodEnd));
+            return { ...current,snapshots:snapshots.slice(-12) };
+          });
+          return { ok:true,snapshot:{id:snapshot.id,provider:snapshot.provider,periodStart:snapshot.periodStart,periodEnd:snapshot.periodEnd,rowCount:snapshot.rows.length},snapshotCount:state.snapshots.length };
+        },
+      },
+      "performance/visibility": {
+        methods: ["POST"],
+        request: { body: "json" },
+        permission: "content:write",
+        handler: async (ctx) => {
+          const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
+          const platform = ["ChatGPT","Gemini","Perplexity","Other"].includes(String(body.platform)) ? String(body.platform) : "";
+          const query = typeof body.query === "string" ? body.query.trim().slice(0,300) : "";
+          if (!platform || !query || typeof body.mentioned !== "boolean") return { ok:false,error:"Platform, query, and a yes/no mention result are required." };
+          const observation = { id:crypto.randomUUID(),platform,query,mentioned:body.mentioned,citedUrl:typeof body.citedUrl==="string"?body.citedUrl.slice(0,500):"",notes:typeof body.notes==="string"?body.notes.slice(0,1000):"",observedAt:new Date().toISOString() };
+          const state = await updateEditorialOps(ctx,(current) => ({ ...current,visibility:[...current.visibility,observation].slice(-100) }));
+          return { ok:true,observation,count:state.visibility.length };
+        },
+      },
     },
   });
+}
+
+
+type EditorialOpsState = {
+  calendar: ReturnType<typeof parseCalendarItem>[];
+  snapshots: ReturnType<typeof normalizePerformanceImport>[];
+  visibility: Array<{id:string;platform:string;query:string;mentioned:boolean;citedUrl:string;notes:string;observedAt:string}>;
+};
+function emptyEditorialOps():EditorialOpsState{return {calendar:[],snapshots:[],visibility:[]};}
+async function readEditorialOps(ctx:any):Promise<EditorialOpsState>{
+  const value=await ctx.kv.get(EDITORIAL_OPS_KEY).catch(()=>null);
+  if(!value||typeof value!=="object")return emptyEditorialOps();
+  const state=value as Partial<EditorialOpsState>;
+  return {calendar:Array.isArray(state.calendar)?state.calendar:[],snapshots:Array.isArray(state.snapshots)?state.snapshots:[],visibility:Array.isArray(state.visibility)?state.visibility:[]};
+}
+async function updateEditorialOps(ctx:any,mutate:(state:EditorialOpsState)=>EditorialOpsState):Promise<EditorialOpsState>{
+  for(let attempt=0;attempt<5;attempt++){
+    const current=await ctx.kv.getVersioned(EDITORIAL_OPS_KEY);
+    const value=current?.value&&typeof current.value==="object"?current.value as Partial<EditorialOpsState>:emptyEditorialOps();
+    const state:EditorialOpsState={calendar:Array.isArray(value.calendar)?value.calendar:[],snapshots:Array.isArray(value.snapshots)?value.snapshots:[],visibility:Array.isArray(value.visibility)?value.visibility:[]};
+    const next=mutate(state);
+    const result=await ctx.kv.compareAndSet(EDITORIAL_OPS_KEY,current?.revision??null,next);
+    if(result.applied)return next;
+  }
+  throw new Error("Editorial data changed concurrently. Please retry.");
+}
+function normalizePath(slug:unknown):string{return "/"+String(slug??"").replace(/^\/+|\/+$/g,"");}
+function buildRefreshCandidates(records:any[],snapshots:ReturnType<typeof normalizePerformanceImport>[]){
+  const metrics=buildPerformanceRecommendations(snapshots);
+  const byPath=new Map(metrics.map((item)=>[item.path,item]));
+  const now=Date.now();
+  return records.filter((record)=>String(record?.status??"").toLowerCase()==="published").map((record)=>{
+    const data=record?.data??{};
+    const slug=String(record?.slug??"");
+    const path=normalizePath(slug);
+    const dateValue=data.updated_at??data.updatedAt??record?.updatedAt??data.published_at_override??record?.createdAt;
+    const timestamp=typeof dateValue==="string"?Date.parse(dateValue):NaN;
+    const ageDays=Number.isFinite(timestamp)?Math.floor((now-timestamp)/86400000):null;
+    const metric=byPath.get(path);
+    const reasons:string[]=[];
+    if(ageDays!==null&&ageDays>=180)reasons.push("Last updated at least 180 days ago.");
+    if(metric)reasons.push(metric.reason);
+    if(!reasons.length)return null;
+    return {id:String(record?.id??""),slug,title:String(data.title??slug),url:"https://www.optikalbahari.com"+path,ageDays,priority:metric?.priority??(ageDays!==null&&ageDays>=365?"high":"medium"),reasons,action:metric?.action??"Review accuracy, links, screenshots and current product information."};
+  }).filter(Boolean).sort((a:any,b:any)=>(a.priority==="high"?0:1)-(b.priority==="high"?0:1)||(b.ageDays??0)-(a.ageDays??0)).slice(0,30);
 }
 
 async function getDailyTime(ctx:any):Promise<string>{
@@ -361,7 +517,8 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
       adminPath:id?"/_emdash/admin/content/posts/"+encodeURIComponent(id):"/_emdash/admin/content/posts",
       imageUrl:mediaValue.src,
       estimatedNeurons:actualNeurons,
-      needsFactCheck:article.needsFactCheck===true||research.length===0,
+      needsFactCheck:true,
+      factCheckStatus:"pending_editor_review",
       sourceCount:research.length,
     }};
   }catch(error){
