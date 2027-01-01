@@ -73,16 +73,16 @@ jobs:
             primaryKeyword: "memilih kacamata",
             secondaryKeywords: ["ukuran frame kacamata", "jenis lensa kacamata"],
             imageAlt: "Konsumen mencoba frame kacamata di optik",
-            content: ("## Tentukan kebutuhan penggunaan\\n\\nPilih kacamata berdasarkan aktivitas harian, kenyamanan, dan kebutuhan penglihatan. Perhatikan ukuran frame, bahan, serta jenis lensa.\\n\\n## Periksa ukuran frame\\n\\nFrame yang sesuai tidak menekan pelipis atau mudah melorot. Ukuran bridge, lebar lensa, dan panjang gagang perlu diperiksa bersama tenaga optik.\\n\\n## Pilih lensa yang sesuai\\n\\nDiskusikan pilihan lensa dan lapisan pelindung berdasarkan resep dan kebiasaan penggunaan. Pastikan informasi produk diverifikasi sebelum mengambil keputusan.")
+            content: ("## Tentukan kebutuhan penggunaan\n\nPilih kacamata berdasarkan aktivitas harian, kenyamanan, dan kebutuhan penglihatan. Perhatikan ukuran frame, bahan, serta jenis lensa.\n\n## Periksa ukuran frame\n\nFrame yang sesuai tidak menekan pelipis atau mudah melorot. Ukuran bridge, lebar lensa, dan panjang gagang perlu diperiksa bersama tenaga optik.\n\n## Pilih lensa yang sesuai\n\nDiskusikan pilihan lensa dan lapisan pelindung berdasarkan resep dan kebiasaan penggunaan. Pastikan informasi produk diverifikasi sebelum mengambil keputusan.")
           }' > /tmp/ai-editorial-analysis.json
 
-          curl --fail --silent --show-error --location \\
-            -H "Authorization: Bearer $EMDASH_TOKEN" \\
-            -H "X-EmDash-Request: 1" \\
-            -H "Accept: application/json" \\
-            -H "Content-Type: application/json" \\
-            --data-binary @/tmp/ai-editorial-analysis.json \\
-            "$BASE_URL/_emdash/api/plugins/ai-editorial/analyze" \\
+          curl --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-analysis.json \
+            "$BASE_URL/_emdash/api/plugins/ai-editorial/analyze" \
             --output /tmp/ai-editorial-analysis-result.json
 
           jq -c '(.data // .) | {ok, analysis: {score: .analysis.score, wordCount: .analysis.wordCount, internalLinkCount: (.analysis.internalLinks | length), orphanedCount: (.analysis.orphanedContent | length), topicSuggestionCount: (.analysis.topicSuggestions | length)}}' /tmp/ai-editorial-analysis-result.json
