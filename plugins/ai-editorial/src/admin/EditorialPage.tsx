@@ -1,5 +1,6 @@
 import * as React from "react";
 import { apiFetch } from "@emdash-cms/admin";
+import { Tabs } from "@cloudflare/kumo";
 import { EditorialOperationsPanel } from "./EditorialOperationsPanel";
 
 const exampleBrief = {
@@ -16,6 +17,7 @@ const exampleBrief = {
 };
 
 export function EditorialPage() {
+  const [activeTab,setActiveTab]=React.useState("overview");
   const [status,setStatus]=React.useState<any>(null);
   const [brief,setBrief]=React.useState(JSON.stringify(exampleBrief,null,2));
   const [loading,setLoading]=React.useState(false);
@@ -100,7 +102,13 @@ export function EditorialPage() {
       <div><h1 style={{fontSize:24,fontWeight:700,margin:0}}>AI Editorial</h1><p style={muted}>Generate Indonesian-language SEO drafts from a manual brief or the daily editorial schedule.</p></div>
       <button type="button" onClick={()=>void loadStatus()} disabled={refreshing} style={button}>{refreshing?"Loading...":"Refresh status"}</button>
     </header>
-    <div style={panel}>
+    <Tabs variant="underline" value={activeTab} onValueChange={setActiveTab} tabs={[
+      {value:"overview",label:"Overview"},
+      {value:"seo",label:"SEO Optimiser"},
+      {value:"operations",label:"Editorial Operations"},
+      {value:"draft",label:"Generate Draft"}
+    ]}/>
+    {activeTab==="overview" ? <div style={panel}>
       <strong>Integration status</strong>
       <p style={muted}>Workers AI uses models available on the Workers Free plan. The workflow's internal budget is limited to 1,000 neurons per day, below the free allocation of 10,000 neurons per day.</p>
       <p>Automation schedule: {status?.dailyAutomation?.enabled?"Active daily at "+status.dailyAutomation.time+" WIB":"Not active"}</p>
@@ -125,8 +133,8 @@ export function EditorialPage() {
       {!status?.freeTier?.usageVerified?<p role="alert" style={{color:"#b91c1c"}}>Draft generation is locked until account usage can be verified. {status?.freeTier?.usageError??"Check the Account Analytics Read permission on the existing Cloudflare token."}</p>:null}
       {status?.freeTier?.accountNeuronsToday!==null&&status?.freeTier?.accountNeuronsToday!==undefined&&status.freeTier.accountNeuronsToday>(status.freeTier.maxAccountUsageBeforeRunNeurons??7000)?<p role="alert" style={{color:"#92400e"}}>The account's safe usage threshold has been reached. Inference is disabled to protect the free allocation.</p>:null}
       <p style={muted}>The system selects a topic from the evergreen editorial queue, checks for potential title/slug duplicates, and prepares at most one draft per day at your selected time. Articles remain unpublished drafts, require fact-checking, and are never published automatically.</p>
-    </div>
-    <section style={panel}>
+    </div> : null}
+    {activeTab==="seo" ? <section style={panel}>
       <h2 style={{fontSize:18,fontWeight:700,marginTop:0}}>SEO Optimiser & Content Intelligence</h2>
       <p style={muted}>Analyse an article before publication. The analysis uses local content checks and the existing published EmDash library. It does not call an AI model or create or modify content.</p>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
@@ -185,9 +193,9 @@ export function EditorialPage() {
         {seoAnalysis.cannibalization?.length?<ul>{seoAnalysis.cannibalization.map((item:any)=><li key={item.slug}><a href={item.url}>{item.title}</a> · {item.score}% overlap</li>)}</ul>:<p style={muted}>No strong keyword overlap detected in the available content sample.</p>}
         <p style={muted}>Scores and similarity are heuristic editorial signals, not Google ranking predictions. Results cover the first 100 posts and 100 pages returned by EmDash.</p>
       </div>:null}
-    </section>
-    <EditorialOperationsPanel />
-    <form onSubmit={submit} style={panel}>
+    </section> : null}
+    {activeTab==="operations" ? <EditorialOperationsPanel /> : null}
+    {activeTab==="draft" ? <form onSubmit={submit} style={panel}>
       <label htmlFor="ai-editorial-brief" style={{display:"block",fontWeight:650,marginBottom:8}}>SEO brief (JSON)</label>
       <p style={muted}>Paste summarized GSC and GA4 data, the primary keyword, search intent, existing content URLs, and trusted source URLs. Use aggregated data, not visitors' personal information.</p>
       <textarea id="ai-editorial-brief" value={brief} onChange={(event)=>setBrief(event.target.value)} rows={22} spellCheck={false}
@@ -196,7 +204,7 @@ export function EditorialPage() {
         <button type="submit" disabled={loading||!status?.ready} style={button}>{loading?"Generating article and image...":"Generate article draft"}</button>
         <span style={muted}>No automatic publishing. Articles are created as drafts.</span>
       </div>
-    </form>
+    </form> : null}
     {error?<p role="alert" style={{color:"#b91c1c",...panel}}>{error}</p>:null}
     {notice?<p style={{...panel,...muted}}>Potentially overlapping content: {notice}</p>:null}
     {result?<section style={panel}>
