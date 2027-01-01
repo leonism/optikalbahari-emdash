@@ -113,8 +113,12 @@ export function createPlugin(options: AiEditorialOptions) {
             const token = await getEnv("CLOUDFLARE_API_TOKEN");
             if (!token) throw new Error("CLOUDFLARE_API_TOKEN belum dikonfigurasi pada CMS Worker.");
             if (!/^[a-f0-9]{32}$/i.test(options.accountId)) throw new Error("Konfigurasi Cloudflare account ID tidak valid.");
-            if (!(await getEnv("CLOUDINARY_API_KEY")) || !(await getEnv("CLOUDINARY_API_SECRET"))) {
-              throw new Error("Kredensial Cloudinary yang sudah ada belum lengkap.");
+            const cloudinaryKey = await getEnv("CLOUDINARY_API_KEY");
+            const cloudinarySecret = await getEnv("CLOUDINARY_API_SECRET");
+            if (!cloudinaryKey || !cloudinarySecret) throw new Error("Kredensial Cloudinary yang sudah ada belum lengkap.");
+            const cloudinaryUsage = await getCloudinaryUsage(cloudinaryKey, cloudinarySecret);
+            if (cloudinaryUsage.plan.toLowerCase() !== "free" || cloudinaryUsage.used >= cloudinaryUsage.limit - 5) {
+              throw new Error("Cloudinary tidak berada dalam batas aman paket Free. Pembuatan artikel dihentikan sebelum inferensi.");
             }
 
             const collisions = await findTopicCollision(ctx, brief.primaryKeyword);
