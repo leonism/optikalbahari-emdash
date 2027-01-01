@@ -69,13 +69,18 @@ export function createPlugin(options: AiEditorialOptions) {
           const current = budget && budget.utcDate === today ? budget : null;
           let accountNeurons: number | null = null;
           let usageError: string | null = null;
+          let modelCheck: {ready:boolean;error:string|null} = {ready:false,error:null};
           if (token) {
             try { accountNeurons = await getAccountNeuronUsage(options.accountId, token); }
             catch (error) { usageError = safeError(error); }
+            try { modelCheck = await checkWorkersAiModels(options.accountId, token); }
+            catch (error) { modelCheck = {ready:false,error:safeError(error)}; }
           }
           return {
-            ready: Boolean(options.accountId && token && cloudinarySafe && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN),
+            ready: Boolean(options.accountId && token && cloudinarySafe && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN && modelCheck.ready),
             cloudflareTokenReady: Boolean(token),
+            aiModelsReady: modelCheck.ready,
+            modelCheckError: modelCheck.error,
             cloudinaryReady: cloudinarySafe,
             cloudinary: cloudinaryUsage ? {
               plan: cloudinaryUsage.plan,
@@ -113,6 +118,8 @@ export function createPlugin(options: AiEditorialOptions) {
             const token = await getEnv("CLOUDFLARE_API_TOKEN");
             if (!token) throw new Error("CLOUDFLARE_API_TOKEN belum dikonfigurasi pada CMS Worker.");
             if (!/^[a-f0-9]{32}$/i.test(options.accountId)) throw new Error("Konfigurasi Cloudflare account ID tidak valid.");
+            const modelCheck = await checkWorkersAiModels(options.accountId, token);
+            if (!modelCheck.ready) throw new Error(modelCheck.error || "Model Workers AI tidak tersedia pada token atau paket saat ini.");
             const cloudinaryKey = await getEnv("CLOUDINARY_API_KEY");
             const cloudinarySecret = await getEnv("CLOUDINARY_API_SECRET");
             if (!cloudinaryKey || !cloudinarySecret) throw new Error("Kredensial Cloudinary yang sudah ada belum lengkap.");
@@ -527,6 +534,25 @@ async function findTopicCollision(ctx:any,keyword:string){
 }
 
 
+
+
+async function checkWorkersAiModels(accountId:string,token:string):Promise<{ready:boolean;error:string|null}>{
+  const tasks=[{model:TEXT_MODEL,task:"Text Generation"},{model:IMAGE_MODEL,task:"Text-to-Image"}];
+  const checks=await Promise.all(tasks.map(async(item)=>{
+    const url="https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/models/search?per_page=100&page=1&task="+encodeURIComponent(item.task)+"&hide_experimental=true";
+    const response=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/json"},signal:AbortSignal.timeout(10000)});
+    if(!response.ok)throw new Error("Token Cloudflare tidak dapat membaca katalog Workers AI (HTTP "+response.status+").");
+    const payload=await response.json() as any;
+    if(payload?.success===false)throw new Error("Katalog Workers AI menolak permintaan.");
+    const models=Array.isArray(payload?.result)?payload.result:[];
+    const model=models.find((entry:any)=>entry?.name===item.model);
+    if(!model)return false;
+    const paidRequired=(model.properties??[]).some((property:any)=>property?.property_id==="require_workers_paid"&&property?.value===true);
+    return !paidRequired;
+  }));
+  if(checks.some((ready)=>!ready))return {ready:false,error:"Satu atau lebih model yang dipilih tidak tersedia pada paket gratis atau memerlukan paket berbayar."};
+  return {ready:true,error:null};
+}
 
 async function getCloudinaryUsage(apiKey:string,apiSecret:string):Promise<{plan:string;used:number;limit:number}>{
   const response=await fetch("https://api.cloudinary.com/v1_1/divkqrf7k/usage",{
