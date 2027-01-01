@@ -75,6 +75,56 @@ function sitePath(value: unknown): string {
   return path.split("?")[0].split("#")[0].replace(/\/{2,}/g, "/").replace(/\/$/, "") || "/";
 }
 
+export function parsePerformanceCsv(input: string, provider: "gsc" | "ga4"): Record<string, unknown>[] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let field = "";
+  let quoted = false;
+  for (let index = 0; index < input.length; index++) {
+    const char = input[index];
+    if (quoted) {
+      if (char === '"' && input[index + 1] === '"') { field += '"'; index++; }
+      else if (char === '"') quoted = false;
+      else field += char;
+    } else if (char === '"' && field.length === 0) quoted = true;
+    else if (char === ",") { row.push(field); field = ""; }
+    else if (char === "\\n") { row.push(field.replace(/\\r$/, "")); if (row.some((value) => value.trim())) rows.push(row); row = []; field = ""; }
+    else field += char;
+  }
+  if (field.length || row.length) { row.push(field.replace(/\\r$/, "")); rows.push(row); }
+  if (rows.length < 2) throw new Error("CSV must include a header row and at least one page row.");
+  const headers = rows[0].map((value) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, ""));
+  const column = (...names: string[]) => headers.findIndex((header) => names.includes(header));
+  const pageIndex = column("page", "url", "landingpage", "landingpagequerystring", "pagepath", "pagepathandscreenclass", "toppages");
+  if (pageIndex < 0) throw new Error("CSV needs a Page, URL, or Landing page column.");
+  const get = (values: string[], index: number) => index < 0 ? "" : (values[index] ?? "").trim();
+  const numeric = (value: string) => {
+    const clean = value.replace(/,/g, "").replace(/%$/, "").trim();
+    const number = Number(clean);
+    if (!Number.isFinite(number)) throw new Error("CSV contains an invalid numeric metric: " + value);
+    return number;
+  };
+  const output = rows.slice(1).filter((values) => get(values, pageIndex)).map((values) => {
+    const page = get(values, pageIndex);
+    if (provider === "gsc") {
+      const clicksIndex = column("clicks");
+      const impressionsIndex = column("impressions");
+      const ctrIndex = column("ctr", "clickthroughrate");
+      const positionIndex = column("position", "averageposition");
+      if (clicksIndex < 0 || impressionsIndex < 0) throw new Error("Search Console CSV needs Clicks and Impressions columns.");
+      const ctrText = get(values, ctrIndex);
+      return { url:page, clicks:numeric(get(values, clicksIndex)), impressions:numeric(get(values, impressionsIndex)), ctrPercent:ctrText ? numeric(ctrText) : undefined, averagePosition:positionIndex < 0 ? 0 : numeric(get(values, positionIndex)) };
+    }
+    const sessionsIndex = column("sessions");
+    const engagementIndex = column("engagementrate");
+    const eventsIndex = column("keyevents", "conversions");
+    if (sessionsIndex < 0) throw new Error("GA4 CSV needs a Sessions column.");
+    return { url:page, sessions:numeric(get(values, sessionsIndex)), engagementRate:engagementIndex < 0 ? 0 : numeric(get(values, engagementIndex)), keyEvents:eventsIndex < 0 ? 0 : numeric(get(values, eventsIndex)) };
+  });
+  if (!output.length) throw new Error("CSV does not contain any page rows.");
+  return output;
+}
+
 export function normalizePerformanceImport(input: unknown, now = new Date().toISOString()): PerformanceSnapshot {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new Error("Performance import must be an object.");
   const item = input as Record<string, unknown>;
