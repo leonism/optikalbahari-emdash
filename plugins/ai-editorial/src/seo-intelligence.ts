@@ -68,21 +68,23 @@ export function analyzeEditorialContent(input: EditorialAnalysisInput, records: 
   const metaDescription = String(input.metaDescription ?? "").trim();
   const primaryKeyword = String(input.primaryKeyword ?? "").trim();
   const body = plainText(input.content);
-  const allText = [title,metaTitle,metaDescription,body].join(" ").trim();
+  const secondaryKeywords = unique(Array.isArray(input.secondaryKeywords) ? input.secondaryKeywords.filter((value): value is string => typeof value === "string") : []);
+  const allText = [title,metaTitle,metaDescription,body,secondaryKeywords.join(" ")].join(" ").trim();
   const normalizedBody = normalize(body);
   const wordList = tokens(body);
+  const contentWordCount = normalizedBody.split(/\\s+/).filter(Boolean).length;
   const headings = Array.isArray(input.content)
     ? input.content.flatMap((item: any) => item && typeof item === "object" && typeof item.heading === "string" ? [item.heading] : [])
     : [...body.matchAll(/^\s{0,3}#{1,6}\s+(.+)$/gm)].map((match) => match[1]);
   const keyword = normalize(primaryKeyword);
   const keywordOccurrences = keyword && normalizedBody ? normalizedBody.split(keyword).length - 1 : 0;
-  const density = wordList.length ? keywordOccurrences / wordList.length * 100 : 0;
+  const density = contentWordCount ? keywordOccurrences / contentWordCount * 100 : 0;
   const checks = [
     { key:"titleLength",label:"SEO title length",passed:metaTitle.length>=30&&metaTitle.length<=60,detail:metaTitle.length+" characters; target 30–60.",weight:10 },
     { key:"titleKeyword",label:"Primary keyword in title",passed:Boolean(keyword&&normalize(metaTitle).includes(keyword)),detail:"Include the exact primary keyword naturally in the SEO title.",weight:12 },
     { key:"descriptionLength",label:"Meta description length",passed:metaDescription.length>=120&&metaDescription.length<=160,detail:metaDescription.length+" characters; target 120–160.",weight:10 },
     { key:"descriptionKeyword",label:"Primary keyword in description",passed:Boolean(keyword&&normalize(metaDescription).includes(keyword)),detail:"Mention the primary keyword naturally in the meta description.",weight:8 },
-    { key:"contentLength",label:"Content depth",passed:wordList.length>=700,detail:wordList.length+" words detected; aim for at least 700 useful words.",weight:12 },
+    { key:"contentLength",label:"Content depth",passed:contentWordCount>=700,detail:contentWordCount+" words detected; aim for at least 700 useful words.",weight:12 },
     { key:"headings",label:"Heading structure",passed:headings.length>=3,detail:headings.length+" section headings detected; use descriptive H2/H3 headings.",weight:12 },
     { key:"keywordPlacement",label:"Keyword placement",passed:Boolean(keyword&&normalize(title+" "+headings.join(" ")).includes(keyword)),detail:"Use the primary keyword in the title or a relevant section heading.",weight:12 },
     { key:"keywordDensity",label:"Keyword usage",passed:keywordOccurrences>0&&density<=2.5,detail:keywordOccurrences+" occurrences; "+density.toFixed(2)+"% approximate density. Avoid repetition.",weight:8 },
@@ -120,16 +122,26 @@ export function analyzeEditorialContent(input: EditorialAnalysisInput, records: 
     .map(([topic,supportingArticles])=>({topic,supportingArticles,reason:"Recurring subject phrase in published titles and excerpts; review as a potential content cluster or gap."}));
   const keywordTokens=tokens(primaryKeyword);
   const cannibalization=published.map((record)=>{
-    const recordText=normalize(contentText(record));
-    const exact=keyword&&recordText.includes(keyword);
-    const candidateTokens=new Set(tokens(recordText));
+    const strategicText=normalize(String(record.data?.title??"")+" "+String(record.data?.excerpt??"")+" "+String(record.data?.seo_keywords??""));
+    const exact=keyword&&strategicText.includes(keyword);
+    const candidateTokens=new Set(tokens(strategicText));
     const coverage=keywordTokens.length?keywordTokens.filter((token)=>candidateTokens.has(token)).length/keywordTokens.length:0;
     const score=exact?100:Math.round(coverage*100);
     return {title:recordTitle(record),slug:String(record.slug??""),url:recordUrl(record),score};
   }).filter((item)=>item.score>=70).sort((a,b)=>b.score-a.score).slice(0,8);
   return {
-    score,checks,suggestions:checks.filter((check)=>!check.passed).map((check)=>check.detail),
-    wordCount:wordList.length,headingCount:headings.length,keywordOccurrences,keywordDensity:Number(density.toFixed(2)),
+  const titleBase = keyword && !normalize(title).includes(keyword) ? primaryKeyword + " | " + title : title;
+  let suggestedMetaTitle = titleBase;
+  if (suggestedMetaTitle.length < 30) suggestedMetaTitle = suggestedMetaTitle + " | Optikal Bahari";
+  suggestedMetaTitle = suggestedMetaTitle.slice(0,60).trim();
+  const descriptionSource = metaDescription || body.replace(/^\\s{0,3}#{1,6}\\s+/gm,"").replace(/\\s+/g," ").trim().slice(0,180);
+  const descriptionBase = keyword && !normalize(descriptionSource).includes(keyword) ? primaryKeyword + ": " + descriptionSource : descriptionSource;
+  let suggestedMetaDescription = descriptionBase.slice(0,160).trim();
+  if (suggestedMetaDescription.length > 0 && suggestedMetaDescription.length < 120 && descriptionSource.length > suggestedMetaDescription.length) suggestedMetaDescription = descriptionSource.slice(0,160).trim();
+  const secondaryKeywordCoverage = secondaryKeywords.map((value)=>({keyword:value,found:normalize(body).includes(normalize(value))}));
+  score,checks,suggestions:checks.filter((check)=>!check.passed).map((check)=>check.detail),
+    wordCount:contentWordCount,headingCount:headings.length,keywordOccurrences,keywordDensity:Number(density.toFixed(2)),
+    suggestedMetaTitle,suggestedMetaDescription,secondaryKeywordCoverage,
     internalLinks:candidates.map((item)=>({...item,anchorText:primaryKeyword||title||item.title,reason:"Related published content based on shared topic terms."})),
     orphanedContent:orphaned,topicSuggestions,cannibalization,
     corpus:{publishedArticles:published.length,analysedArticles:records.length},
