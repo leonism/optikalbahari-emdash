@@ -62,6 +62,8 @@ export function createPlugin(options: AiEditorialOptions) {
           const token = await getEnv("CLOUDFLARE_API_TOKEN");
           const key = await getEnv("CLOUDINARY_API_KEY");
           const secret = await getEnv("CLOUDINARY_API_SECRET");
+          const cloudinaryUsage = key && secret ? await getCloudinaryUsage(key, secret).catch(() => null) : null;
+          const cloudinarySafe = Boolean(cloudinaryUsage && cloudinaryUsage.plan.toLowerCase() === "free" && cloudinaryUsage.limit > 0 && cloudinaryUsage.used < cloudinaryUsage.limit - 5);
           const budget = await ctx.kv.get(BUDGET_KEY).catch(() => null) as Budget | null;
           const today = new Date().toISOString().slice(0,10);
           const current = budget && budget.utcDate === today ? budget : null;
@@ -72,9 +74,15 @@ export function createPlugin(options: AiEditorialOptions) {
             catch (error) { usageError = safeError(error); }
           }
           return {
-            ready: Boolean(options.accountId && token && key && secret && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN),
+            ready: Boolean(options.accountId && token && cloudinarySafe && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN),
             cloudflareTokenReady: Boolean(token),
-            cloudinaryReady: Boolean(key && secret),
+            cloudinaryReady: cloudinarySafe,
+            cloudinary: cloudinaryUsage ? {
+              plan: cloudinaryUsage.plan,
+              usedCredits: cloudinaryUsage.used,
+              limitCredits: cloudinaryUsage.limit,
+              remainingCredits: Math.max(0, cloudinaryUsage.limit - cloudinaryUsage.used),
+            } : null,
             textModel: TEXT_MODEL,
             imageModel: IMAGE_MODEL,
             freeTier: {
@@ -506,6 +514,22 @@ async function findTopicCollision(ctx:any,keyword:string){
   }).slice(0,8).map((row:any)=>({title:String(row.data?.title??row.slug??"Untitled"),slug:String(row.slug??""),status:String(row.status??"unknown")}));
 }
 
+
+
+async function getCloudinaryUsage(apiKey:string,apiSecret:string):Promise<{plan:string;used:number;limit:number}>{
+  const response=await fetch("https://api.cloudinary.com/v1_1/divkqrf7k/usage",{
+    method:"GET",
+    headers:{Authorization:"Basic "+btoa(apiKey+":"+apiSecret),Accept:"application/json"},
+    signal:AbortSignal.timeout(10000),
+  });
+  if(!response.ok)throw new Error("Tidak dapat memverifikasi kuota Cloudinary (HTTP "+response.status+").");
+  const payload=await response.json() as any;
+  const used=Number(payload?.credits?.usage);
+  const limit=Number(payload?.credits?.limit);
+  const plan=String(payload?.plan??"");
+  if(!Number.isFinite(used)||!Number.isFinite(limit)||!plan)throw new Error("Informasi kuota Cloudinary tidak lengkap.");
+  return {plan,used,limit};
+}
 
 async function getAccountNeuronUsage(accountId:string,token:string):Promise<number>{
   const now=new Date().toISOString();
