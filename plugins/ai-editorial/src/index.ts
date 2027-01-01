@@ -299,8 +299,7 @@ async function generateImage(accountId:string,token:string,prompt:string):Promis
     const payload=await response.json() as any;
     const base64=payload?.result?.image ?? payload?.image;
     if(typeof base64!=="string" || !base64) throw new Error("Workers AI tidak mengembalikan data gambar.");
-    const binary=atob(base64.replace(/^data:image\/[^;]+;base64,/,""));
-    return Uint8Array.from(binary,(char)=>char.charCodeAt(0));
+    return base64.replace(/^data:image\\/[^;]+;base64,/,"");
   }
   return new Uint8Array(await response.arrayBuffer());
 }
@@ -341,7 +340,7 @@ async function fetchPublicSource(rawUrl: string): Promise<{url:string;title:stri
     const type = (response.headers.get("content-type") ?? "").toLowerCase();
     if (type && !type.includes("text/html") && !type.includes("text/plain")) return null;
     const raw = await readLimitedText(response, 65536);
-    const titleMatch = raw.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i);
+    const titleMatch = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
     const title = titleMatch ? stripHtml(titleMatch[1]).slice(0,180) : current.hostname;
     const text = stripHtml(raw).slice(0,5000);
     return text ? {url:current.toString(),title,text} : null;
@@ -354,7 +353,7 @@ function isSafeResearchUrl(url: URL): boolean {
   if (url.protocol !== "https:" || url.username || url.password) return false;
   if (host==="localhost" || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".localhost")) return false;
   if (host==="metadata.google.internal" || host==="169.254.169.254") return false;
-  if (/^\\d{1,3}(\\.\\d{1,3}){3}$/.test(host) || host.includes(":")) return false;
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.includes(":")) return false;
   return true;
 }
 
@@ -380,9 +379,9 @@ async function readLimitedText(response: Response, maxBytes: number): Promise<st
 
 function stripHtml(value: string): string {
   return value
-    .replace(/<script\\b[^>]*>[\\s\\S]*?<\\/script>/gi," ")
-    .replace(/<style\\b[^>]*>[\\s\\S]*?<\\/style>/gi," ")
-    .replace(/<noscript\\b[^>]*>[\\s\\S]*?<\\/noscript>/gi," ")
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi," ")
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi," ")
+    .replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript>/gi," ")
     .replace(/<[^>]+>/g," ")
     .replace(/&nbsp;|&#160;/gi," ")
     .replace(/&amp;/gi,"&")
@@ -390,7 +389,7 @@ function stripHtml(value: string): string {
     .replace(/&#39;|&apos;/gi,"'")
     .replace(/&lt;/gi,"<")
     .replace(/&gt;/gi,">")
-    .replace(/\\s+/g," ")
+    .replace(/\s+/g," ")
     .trim();
 }
 
