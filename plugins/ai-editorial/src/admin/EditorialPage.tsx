@@ -1,5 +1,6 @@
 import * as React from "react";
 import { apiFetch } from "@emdash-cms/admin";
+import { EditorialOperationsPanel } from "./EditorialOperationsPanel";
 
 const exampleBrief = {
   topic: "Panduan memilih kacamata untuk aktivitas sehari-hari",
@@ -185,6 +186,7 @@ export function EditorialPage() {
         <p style={muted}>Scores and similarity are heuristic editorial signals, not Google ranking predictions. Results cover the first 100 posts and 100 pages returned by EmDash.</p>
       </div>:null}
     </section>
+    <EditorialOperationsPanel />
     <form onSubmit={submit} style={panel}>
       <label htmlFor="ai-editorial-brief" style={{display:"block",fontWeight:650,marginBottom:8}}>SEO brief (JSON)</label>
       <p style={muted}>Paste summarized GSC and GA4 data, the primary keyword, search intent, existing content URLs, and trusted source URLs. Use aggregated data, not visitors' personal information.</p>
