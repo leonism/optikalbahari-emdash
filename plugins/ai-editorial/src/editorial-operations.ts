@@ -88,10 +88,10 @@ export function parsePerformanceCsv(input: string, provider: "gsc" | "ga4"): Rec
       else field += char;
     } else if (char === '"' && field.length === 0) quoted = true;
     else if (char === ",") { row.push(field); field = ""; }
-    else if (char === "\\n") { row.push(field.replace(/\\r$/, "")); if (row.some((value) => value.trim())) rows.push(row); row = []; field = ""; }
+    else if (char === "\n") { row.push(field.replace(/\r$/, "")); if (row.some((value) => value.trim())) rows.push(row); row = []; field = ""; }
     else field += char;
   }
-  if (field.length || row.length) { row.push(field.replace(/\\r$/, "")); rows.push(row); }
+  if (field.length || row.length) { row.push(field.replace(/\r$/, "")); rows.push(row); }
   if (rows.length < 2) throw new Error("CSV must include a header row and at least one page row.");
   const headers = rows[0].map((value) => value.trim().toLowerCase().replace(/[^a-z0-9]+/g, ""));
   const column = (...names: string[]) => headers.findIndex((header) => names.includes(header));
