@@ -1,0 +1,90 @@
+name: Rebuild EmDash Search Index
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_production:
+        description: "Confirm rebuilding the production posts search index"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: emdash-search-index-rebuild
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    if: ${{ inputs.confirm_production == true }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Rebuild production posts index
+        env:
+          EMDASH_URL: ${{ secrets.EMDASH_URL }}
+          EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [[ -z "${EMDASH_URL:-}" || -z "${EMDASH_TOKEN:-}" ]]; then
+            echo "::error::EMDASH_URL and EMDASH_TOKEN repository secrets are required."
+            exit 1
+          fi
+
+          HOST="$(node -e 'try { process.stdout.write(new URL(process.argv[1]).hostname) } catch { process.exit(1) }' "$EMDASH_URL")"
+          if [[ "$HOST" != "v2.optikalbahari.com" ]]; then
+            echo "::error::Refusing to rebuild an unexpected host: $HOST"
+            exit 1
+          fi
+
+          RESPONSE="$(mktemp)"
+          trap 'rm -f "$RESPONSE"' EXIT
+
+          STATUS="$(curl --silent --show-error --output "$RESPONSE" --write-out '%{http_code}' \
+            --request POST "${EMDASH_URL%/}/_emdash/api/search/rebuild" \
+            --header "Authorization: Bearer $EMDASH_TOKEN" \
+            --header "Content-Type: application/json" \
+            --data '{"collection":"posts"}')"
+
+          if [[ "$STATUS" != "200" ]]; then
+            echo "::error::EmDash search rebuild failed with HTTP $STATUS."
+            jq -c '{success, error, message, code}' "$RESPONSE" || true
+            exit 1
+          fi
+
+          INDEXED="$(jq -er '.data.indexed // .indexed // empty' "$RESPONSE")"
+          if [[ ! "$INDEXED" =~ ^[0-9]+$ || "$INDEXED" -lt 1 ]]; then
+            echo "::error::Rebuild returned an invalid or empty index count."
+            jq -c . "$RESPONSE"
+            exit 1
+          fi
+
+          echo "Production posts search index rebuilt: $INDEXED documents."
+
+          for TERM in kacamata lensa mata; do
+            SEARCH_RESPONSE="$(mktemp)"
+            SEARCH_STATUS="$(curl --silent --show-error --output "$SEARCH_RESPONSE" --write-out '%{http_code}' \
+              --get "${EMDASH_URL%/}/_emdash/api/search" \
+              --header "Authorization: Bearer $EMDASH_TOKEN" \
+              --data-urlencode "q=$TERM" \
+              --data-urlencode "collections=posts" \
+              --data-urlencode "limit=5")"
+
+            if [[ "$SEARCH_STATUS" != "200" ]]; then
+              echo "::error::Search verification for '$TERM' failed with HTTP $SEARCH_STATUS."
+              rm -f "$SEARCH_RESPONSE"
+              exit 1
+            fi
+
+            COUNT="$(jq -er '(.data.items // .items // []) | length' "$SEARCH_RESPONSE")"
+            rm -f "$SEARCH_RESPONSE"
+            echo "Search verification '$TERM': $COUNT results."
+            if [[ "$COUNT" -lt 1 ]]; then
+              echo "::error::No search results returned for '$TERM'."
+              exit 1
+            fi
+          done
