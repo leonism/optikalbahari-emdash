@@ -102,16 +102,31 @@ export function analyzeEditorialContent(input: EditorialAnalysisInput, records: 
   const orphaned=published.filter((record)=>{
     const url=recordUrl(record); return url&&(inbound.get(url.replace(/\/$/,""))??0)===0;
   }).slice(0,20).map((record)=>({title:recordTitle(record),slug:String(record.slug??""),url:recordUrl(record)}));
-  const corpusTerms=new Map<string,number>();
-  for(const record of published) for(const term of new Set(tokens(contentText(record)))) corpusTerms.set(term,(corpusTerms.get(term)??0)+1);
-  const currentTerms=new Set(tokens(allText));
-  const topicSuggestions=[...corpusTerms.entries()].filter(([term,count])=>count>=2&&!currentTerms.has(term)&&term.length>=4)
+  const phraseCorpus=new Map<string,number>();
+  for(const record of published){
+    const titleAndExcerpt=normalize(String(record.data?.title??"")+" "+String(record.data?.excerpt??""));
+    const words=tokens(titleAndExcerpt);
+    const phrases=new Set<string>();
+    for(let i=0;i<words.length-1;i++) phrases.add(words.slice(i,i+2).join(" "));
+    for(let i=0;i<words.length-2;i++) phrases.add(words.slice(i,i+3).join(" "));
+    for(const phrase of phrases) phraseCorpus.set(phrase,(phraseCorpus.get(phrase)??0)+1);
+  }
+  const currentTerms=new Set<string>();
+  const currentWords=tokens(allText);
+  for(let i=0;i<currentWords.length-1;i++) currentTerms.add(currentWords.slice(i,i+2).join(" "));
+  for(let i=0;i<currentWords.length-2;i++) currentTerms.add(currentWords.slice(i,i+3).join(" "));
+  const topicSuggestions=[...phraseCorpus.entries()].filter(([phrase,count])=>count>=2&&!currentTerms.has(phrase))
     .sort((a,b)=>b[1]-a[1]).slice(0,12)
-    .map(([topic,supportingArticles])=>({topic,supportingArticles,reason:"Recurring topic in the published library; assess whether it deserves a dedicated article."}));
+    .map(([topic,supportingArticles])=>({topic,supportingArticles,reason:"Recurring subject phrase in published titles and excerpts; review as a potential content cluster or gap."}));
+  const keywordTokens=tokens(primaryKeyword);
   const cannibalization=published.map((record)=>{
-    const similarity=overlapScore(tokens(primaryKeyword),tokens(contentText(record)));
-    return {title:recordTitle(record),slug:String(record.slug??""),url:recordUrl(record),score:Math.round(similarity*100)};
-  }).filter((item)=>item.score>=35).sort((a,b)=>b.score-a.score).slice(0,8);
+    const recordText=normalize(contentText(record));
+    const exact=keyword&&recordText.includes(keyword);
+    const candidateTokens=new Set(tokens(recordText));
+    const coverage=keywordTokens.length?keywordTokens.filter((token)=>candidateTokens.has(token)).length/keywordTokens.length:0;
+    const score=exact?100:Math.round(coverage*100);
+    return {title:recordTitle(record),slug:String(record.slug??""),url:recordUrl(record),score};
+  }).filter((item)=>item.score>=70).sort((a,b)=>b.score-a.score).slice(0,8);
   return {
     score,checks,suggestions:checks.filter((check)=>!check.passed).map((check)=>check.detail),
     wordCount:wordList.length,headingCount:headings.length,keywordOccurrences,keywordDensity:Number(density.toFixed(2)),
