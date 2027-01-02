@@ -1,0 +1,10 @@
+{
+  "name": "@optikalbahari/seo-content-intelligence",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "exports": { ".": "./src/index.ts", "./admin": "./src/admin/index.tsx" },
+  "files": ["src"],
+  "peerDependencies": { "emdash": "^1.8.0", "react": "^19.0.0", "react-dom": "^19.0.0" }
+}
