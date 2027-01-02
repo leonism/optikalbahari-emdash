@@ -115,14 +115,40 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         const proposals=await readProposals(ctx),proposal=proposals.find(item=>item.id===id);
         if(!proposal)return {ok:false,error:"Topic proposal was not found."};
         const strategy=await readStrategy(ctx);
-        const brief={objective:"Create a useful, evidence-led article that supports "+strategy.businessFocus, audience:strategy.audience,searchIntent:"Informational: help readers understand "+proposal.primaryKeyword+" and make a more informed decision.",angle:"Answer the reader's practical question behind "+proposal.primaryKeyword+" with clear explanations, useful comparisons and actionable guidance.",outline:[
-          {heading:"Introduction: the reader's question",purpose:"Explain the problem and why the topic matters to the intended audience."},
-          {heading:"What readers need to understand",purpose:"Define the key concepts and clarify common misconceptions."},
-          {heading:"Options, factors and practical considerations",purpose:"Compare relevant options and explain how readers can evaluate them."},
-          {heading:"How to choose or take the next step",purpose:"Provide a practical checklist or step-by-step guidance without unsupported claims."},
-          {heading:"Common mistakes and how to avoid them",purpose:"Address frequent questions and decisions that can lead to confusion."},
-          {heading:"Conclusion and next step",purpose:"Summarise the key points and suggest a relevant Optikal Bahari service or resource where appropriate."}
-        ],faqIdeas:["What should readers know about "+proposal.primaryKeyword+"?","How can readers choose the option that suits their needs?","What should readers check or ask before making a decision?"],internalLinks:(proposal.evidence?.closestMatches??[]).map(match=>({title:match.title,url:"/"+String(match.slug??"").replace(/^\\/+|\\/+$/g,"")+"/"})).filter(item=>item.url!== "//"),sourceUrls:(proposal.webSources??[]).map(source=>source.url).slice(0,5),guardrails:["Do not diagnose eye conditions or prescribe treatment.","Do not invent prices, product specifications, statistics or clinical claims.","Verify technical and medical statements against authoritative sources.","Use natural Indonesian and explain technical terms in plain language.","Keep the article original and do not paraphrase sources as if they were first-hand experience."],createdAt:new Date().toISOString()};
+        const closest=proposal.evidence?.closestMatches??[];
+        const internalLinks=closest.map((match:any)=>{
+          const slug=String(match.slug??"").split("/").filter(Boolean).join("/");
+          return {title:String(match.title??"Related article"),url:slug?"/"+slug+"/":"/"};
+        });
+        const brief={
+          objective:"Create a useful, evidence-led article that supports "+strategy.businessFocus,
+          audience:strategy.audience,
+          searchIntent:proposal.searchIntent||"Informational: help readers understand "+proposal.primaryKeyword+" and make a more informed decision.",
+          angle:"Answer the reader's practical question behind "+proposal.primaryKeyword+" with clear explanations, useful comparisons and actionable guidance.",
+          outline:[
+            {heading:"Introduction: the reader's question",purpose:"Explain the problem and why the topic matters to the intended audience."},
+            {heading:"What readers need to understand",purpose:"Define the key concepts and clarify common misconceptions."},
+            {heading:"Options, factors and practical considerations",purpose:"Compare relevant options and explain how readers can evaluate them."},
+            {heading:"How to choose or take the next step",purpose:"Provide a practical checklist or step-by-step guidance without unsupported claims."},
+            {heading:"Common mistakes and how to avoid them",purpose:"Address frequent questions and decisions that can lead to confusion."},
+            {heading:"Conclusion and next step",purpose:"Summarise the key points and suggest a relevant Optikal Bahari service or resource where appropriate."}
+          ],
+          faqIdeas:[
+            "What should readers know about "+proposal.primaryKeyword+"?",
+            "How can readers choose the option that suits their needs?",
+            "What should readers check or ask before making a decision?"
+          ],
+          internalLinks,
+          sourceUrls:(proposal.webSources??[]).map((source:any)=>source.url).slice(0,5),
+          guardrails:[
+            "Do not diagnose eye conditions or prescribe treatment.",
+            "Do not invent prices, product specifications, statistics or clinical claims.",
+            "Verify technical and medical statements against authoritative sources.",
+            "Use natural Indonesian and explain technical terms in plain language.",
+            "Keep the article original and do not paraphrase sources as if they were first-hand experience."
+          ],
+          createdAt:new Date().toISOString()
+        };
         const updated={...proposal,briefStatus:"draft" as const,contentBrief:brief,updatedAt:new Date().toISOString()};
         const next=[updated,...proposals.filter(item=>item.id!==id)];
         await ctx.kv.set(PROPOSALS_KEY,next);
