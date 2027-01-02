@@ -601,10 +601,10 @@ async function generateArticle(accountId: string, token: string, prompt: string)
   let lastParseError: unknown = null;
   for (let attempt=1; attempt<=2; attempt++) {
     const retryInstruction = attempt===1 ? "" : [
-      "PERBAIKAN WAJIB: keluaran sebelumnya tidak dapat diparse sebagai JSON.",
-      "Kembalikan SATU objek JSON lengkap, tanpa Markdown fence, tanpa komentar, tanpa teks pembuka/penutup.",
-      "Gunakan string JSON yang valid, escape tanda kutip dan newline dengan benar, dan tutup semua array serta objek.",
-      "Jangan memotong artikel. Jika perlu, ringkas paragraf dan FAQ agar seluruh objek selesai sebelum batas token.",
+      "REQUIRED CORRECTION: the previous output could not be parsed as JSON.",
+      "Return exactly one complete JSON object, without Markdown fences, comments, or surrounding prose.",
+      "Use valid JSON strings, escape quotes and newlines correctly, and close every array and object.",
+      "Do not truncate the article. If necessary, shorten paragraphs and FAQs so the complete object fits within the output limit.",
     ].join(" ");
     const response = await fetch("https://api.cloudflare.com/client/v4/accounts/" + accountId + "/ai/v1/chat/completions", {
       method:"POST",
@@ -612,18 +612,18 @@ async function generateArticle(accountId: string, token: string, prompt: string)
       body:JSON.stringify({
         model:TEXT_MODEL,
         messages:[
-          {role:"system",content:"Anda editor SEO senior dan penulis kesehatan konsumen. Kembalikan hanya satu objek JSON valid yang lengkap. Jangan gunakan Markdown fence atau teks di luar JSON."},
-          {role:"user",content:prompt+(retryInstruction?"\\n\\n"+retryInstruction:"")},
+          {role:"system",content:"You are a senior SEO editor and consumer-health writer. Return only one complete valid JSON object. Do not use Markdown fences or text outside the JSON."},
+          {role:"user",content:prompt+(retryInstruction?"\n\n"+retryInstruction:"")},
         ],
         temperature:0.25,
         max_tokens:8192,
       }),
     });
-    if (!response.ok) throw new Error("Workers AI text generation gagal (HTTP "+response.status+").");
+    if (!response.ok) throw new Error("Workers AI text generation failed (HTTP "+response.status+").");
     const payload = await response.json() as any;
     const result = payload?.result ?? payload;
     const text = result?.choices?.[0]?.message?.content;
-    if (typeof text !== "string" || !text.trim()) throw new Error("Workers AI tidak mengembalikan artikel.");
+    if (typeof text !== "string" || !text.trim()) throw new Error("Workers AI did not return an article.");
     const usage = result?.usage ?? payload?.usage ?? {};
     const inputTokens = Number(usage.prompt_tokens ?? usage.input_tokens ?? Math.ceil(prompt.length/4));
     const outputTokens = Number(usage.completion_tokens ?? usage.output_tokens ?? Math.ceil(text.length/4));
@@ -639,9 +639,9 @@ async function generateArticle(accountId: string, token: string, prompt: string)
 }
 
 export function parseJsonObject(text: string): unknown {
-  const cleaned = text.replace(/^\\uFEFF/,"").trim();
+  const cleaned = text.replace(/^\uFEFF/,"").trim();
   const candidates: string[] = [];
-  const fenced = [...cleaned.matchAll(/```(?:json)?\\s*([\\s\\S]*?)```/gi)];
+  const fenced = [...cleaned.matchAll(/\x60{3}(?:json)?\s*([\s\S]*?)\x60{3}/gi)];
   for (const match of fenced) if (match[1]?.trim()) candidates.push(match[1].trim());
 
   // Extract complete top-level JSON objects while respecting braces inside quoted strings.
@@ -652,7 +652,7 @@ export function parseJsonObject(text: string): unknown {
       const char=cleaned[cursor]!;
       if (inString) {
         if (escaped) escaped=false;
-        else if (char==="\\\\") escaped=true;
+        else if (char==="\\") escaped=true;
         else if (char==='"') inString=false;
         continue;
       }
@@ -676,7 +676,6 @@ export function parseJsonObject(text: string): unknown {
   }
   throw new Error("Workers AI returned malformed or incomplete article JSON.");
 }
-
 function validateArticle(value: unknown, sourceUrls: string[]): Article {
   if (!value || typeof value!=="object" || Array.isArray(value)) throw new Error("Struktur artikel dari model tidak valid.");
   const item = value as Record<string,unknown>;
