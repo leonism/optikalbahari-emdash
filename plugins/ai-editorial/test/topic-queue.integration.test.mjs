@@ -11,6 +11,9 @@ test("topic queue imports approved proposals, preserves editor overrides, and su
  const imported=await plugin.routes["topic-queue/import"].handler(ctx);
  assert.equal(imported.ok,true);assert.equal(imported.imported,2);assert.equal(imported.topics.length,2);
  assert.equal(imported.topics[0].source,"seo-content-intelligence");
+ const reordered=await plugin.routes["topic-queue/reorder"].handler({...ctx,input:{ids:["topic-b","topic-a"]}});
+ assert.equal(reordered.ok,true);assert.equal(reordered.topics[0].id,"topic-b");
+
  const edited=await plugin.routes["topic-queue/update"].handler({...ctx,input:{id:"topic-a",topic:"Panduan frame pilihan editor",primaryKeyword:"frame pilihan editor"}});
  assert.equal(edited.ok,true);assert.equal(edited.topics.find(x=>x.id==="topic-a").source,"manual-override");
  const synced=await plugin.routes["topic-queue/import"].handler({...ctx,input:{topics:[{id:"topic-a",topic:"Original proposal title",primaryKeyword:"memilih frame"}]}});
@@ -31,4 +34,14 @@ test("topic queue rejects duplicate primary keywords and invalid edits",async()=
  assert.equal(duplicate.imported,0);assert.equal(duplicate.topics.length,1);
  const invalid=await plugin.routes["topic-queue/update"].handler({...ctx,input:{id:"one",topic:"",primaryKeyword:""}});
  assert.equal(invalid.ok,false);
+});
+
+test("topic queue reorder requires every ID exactly once",async()=>{
+ const plugin=createPlugin({accountId:"test-account"}),store=new Map();
+ const ctx={input:{topics:[{id:"a",topic:"Topik A",primaryKeyword:"keyword a"},{id:"b",topic:"Topik B",primaryKeyword:"keyword b"}]},kv:{get:async key=>store.get(key)??null,set:async(key,value)=>store.set(key,value)}};
+ await plugin.routes["topic-queue/import"].handler(ctx);
+ const invalid=await plugin.routes["topic-queue/reorder"].handler({...ctx,input:{ids:["a"]}});
+ assert.equal(invalid.ok,false);
+ const valid=await plugin.routes["topic-queue/reorder"].handler({...ctx,input:{ids:["b","a"]}});
+ assert.equal(valid.ok,true);assert.deepEqual(valid.topics.map(x=>x.id),["b","a"]);
 });
