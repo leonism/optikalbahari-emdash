@@ -98,6 +98,21 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         await ctx.kv.set(PROPOSALS_KEY,merged);
         return {ok:true,created:found.length,createdProposals:found,proposals:merged,strategy,contentAnalysed:records.filter((record:any)=>String(record.status??record.data?.status??"").toLowerCase()==="published").length};
       }},
+      "analyze-batch":{methods:["POST"],request:{body:"json"},permission:"content:read",handler:async(ctx)=>{
+        const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
+        const ids=Array.isArray(body.ids)?[...new Set(body.ids.filter((value):value is string=>typeof value==="string"&&value.trim()).map(value=>value.trim())].slice(0,25):[];
+        if(!ids.length)return {ok:false,error:"Select at least one content item to analyze."};
+        const records=await listContent(ctx);
+        const results=ids.map(id=>{
+          const record=records.find((item:any)=>String(item.id??"")===id);
+          if(!record)return {id,title:id,slug:"",collection:"unknown",score:0,checks:[],suggestions:[],error:"The requested post or page was not found in the available content inventory."};
+          const data=record.data??{};
+          if(String(record.status??data.status??"").toLowerCase()!=="published")return {id,title:String(data.title??record.slug??id),slug:String(record.slug??""),collection:record.collection,score:0,checks:[],suggestions:[],error:"Only published posts and pages can be analyzed here."};
+          const analysis=analyzeEditorialContent({title:String(data.title??record.slug??""),metaTitle:String(data.seo_title??data.metaTitle??data.title??""),metaDescription:String(data.seo_description??data.metaDescription??data.excerpt??""),primaryKeyword:String(data.primary_keyword??data.primaryKeyword??""),secondaryKeywords:Array.isArray(data.secondary_keywords)?data.secondary_keywords:Array.isArray(data.secondaryKeywords)?data.secondaryKeywords:[],content:data.content??"",imageAlt:String(data.image_alt??data.imageAlt??"")},records);
+          return {id,slug:String(record.slug??""),title:String(data.title??record.slug??"Untitled"),collection:record.collection,score:analysis.score,checks:analysis.checks,suggestions:analysis.suggestions,analysedAt:new Date().toISOString()};
+        });
+        return {ok:true,results};
+      }},
       "analyze-existing":{methods:["POST"],request:{body:"json"},permission:"content:read",handler:async(ctx)=>{
         const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
         const id=typeof body.id==="string"?body.id:"",slug=typeof body.slug==="string"?body.slug:"";
