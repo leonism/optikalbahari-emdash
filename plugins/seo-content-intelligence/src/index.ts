@@ -105,9 +105,9 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         const records=await listContent(ctx);
         const results=ids.map(id=>{
           const record=records.find((item:any)=>String(item.id??"")===id);
-          if(!record)return {id,title:id,slug:"",collection:"unknown",score:0,checks:[],suggestions:[],error:"The requested post or page was not found in the available content inventory."};
+          if(!record)return {id,title:id,slug:"",collection:"unknown",score:0,checks:[],suggestions:[],analysedAt:new Date().toISOString(),error:"The requested post or page was not found in the available content inventory."};
           const data=record.data??{};
-          if(String(record.status??data.status??"").toLowerCase()!=="published")return {id,title:String(data.title??record.slug??id),slug:String(record.slug??""),collection:record.collection,score:0,checks:[],suggestions:[],error:"Only published posts and pages can be analyzed here."};
+          if(String(record.status??data.status??"").toLowerCase()!=="published")return {id,title:String(data.title??record.slug??id),slug:String(record.slug??""),collection:record.collection,score:0,checks:[],suggestions:[],analysedAt:new Date().toISOString(),error:"Only published posts and pages can be analyzed here."};
           const analysis=analyzeEditorialContent({title:String(data.title??record.slug??""),metaTitle:String(data.seo_title??data.metaTitle??data.title??""),metaDescription:String(data.seo_description??data.metaDescription??data.excerpt??""),primaryKeyword:String(data.primary_keyword??data.primaryKeyword??""),secondaryKeywords:Array.isArray(data.secondary_keywords)?data.secondary_keywords:Array.isArray(data.secondaryKeywords)?data.secondaryKeywords:[],content:data.content??"",imageAlt:String(data.image_alt??data.imageAlt??"")},records);
           return {id,slug:String(record.slug??""),title:String(data.title??record.slug??"Untitled"),collection:record.collection,score:analysis.score,checks:analysis.checks,suggestions:analysis.suggestions,analysedAt:new Date().toISOString()};
         });
