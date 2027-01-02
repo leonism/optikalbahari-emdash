@@ -10,7 +10,9 @@ test("topic queue imports approved proposals, preserves editor overrides, and su
  ]},kv:{get:async key=>store.get(key)??null,set:async(key,value)=>store.set(key,value)}};
  const imported=await plugin.routes["topic-queue/import"].handler(ctx);
  assert.equal(imported.ok,true);assert.equal(imported.imported,2);assert.equal(imported.topics.length,2);
- assert.equal(imported.topics[0].source,"seo-content-intelligence");\n assert.deepEqual(imported.topics[0].sourceUrls,["https://example.com/frame-guide"]);\n assert.equal(imported.topics[0].contentBrief.angle,"Explain fit and comfort");
+ assert.equal(imported.topics[0].source,"seo-content-intelligence");
+ assert.deepEqual(imported.topics[0].sourceUrls,["https://example.com/frame-guide"
+ assert.equal(imported.topics[0].contentBrief.angle,"Explain fit and comfort");
  const reordered=await plugin.routes["topic-queue/reorder"].handler({...ctx,input:{ids:["topic-b","topic-a"]}});
  assert.equal(reordered.ok,true);assert.equal(reordered.topics[0].id,"topic-b");
 
