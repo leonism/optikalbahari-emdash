@@ -43,3 +43,34 @@ test("inventory includes published posts and pages, not review records or drafts
  assert.equal(result.published,2);
  assert.equal(result.items.length,2);
 });
+
+test("free web research sources are attached to a proposal and a brief must be approved before hand-off",async()=>{
+ const plugin=createPlugin(),ctx=context([]);
+ const originalFetch=globalThis.fetch;
+ globalThis.fetch=async()=>new Response('<a class="result__a" href="https://example.com/guide">A practical frame guide</a><a class="result__snippet">A useful source excerpt.</a>',{status:200,headers:{"Content-Type":"text/html"}});
+ try{
+  const research=await plugin.routes["research/search"].handler({input:{query:"frame kacamata"},...ctx});
+  assert.equal(research.ok,true);
+  assert.equal(research.provider,"DuckDuckGo HTML search");
+  assert.equal(research.sources.length,1);
+  await plugin.routes["settings/save"].handler({input:{businessFocus:"Optik dan frame",audience:"Pembaca Indonesia",seedTopics:[],focusKeywords:[],minimumOpportunityScore:0},...ctx});
+  const discovered=await plugin.routes.discover.handler({input:{webResearch:[research]},...ctx});
+  assert.equal(discovered.created,1);
+  const proposal=discovered.proposals[0];
+  assert.equal(proposal.webSources.length,1);
+  const generated=await plugin.routes["brief/generate"].handler({input:{id:proposal.id},...ctx});
+  assert.equal(generated.proposal.briefStatus,"draft");
+  assert.ok(generated.proposal.contentBrief.outline.length>=5);
+  const approved=await plugin.routes["brief/approve"].handler({input:{id:proposal.id},...ctx});
+  assert.equal(approved.proposal.status,"approved");
+  assert.equal(approved.proposal.briefStatus,"approved");
+ }finally{globalThis.fetch=originalFetch;}
+});
+test("analysis results are persisted and updated by content ID",async()=>{
+ const plugin=createPlugin(),ctx=context([]);
+ const saved=await plugin.routes["analysis/save"].handler({input:{results:[{id:"post-1",title:"Frame guide",score:72,analysedAt:"2027-01-02T00:00:00.000Z"}]},...ctx});
+ assert.equal(saved.saved,1);
+ const loaded=await plugin.routes["analysis/results"].handler(ctx);
+ assert.equal(loaded.results.length,1);
+ assert.equal(loaded.results[0].score,72);
+});
