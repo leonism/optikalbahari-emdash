@@ -429,7 +429,9 @@ export function EditorialPage() {
       {result ? <section style={{ ...panel, marginTop: 16 }}>
         <h2>Draft created successfully</h2>
         <p><strong>{result.title}</strong></p>
-        <p>Status: {result.status}. Estimated usage: {result.estimatedNeurons} neurons.</p>
+        <p>Status: {result.status}. Estimated usage: {result.estimatedNeurons} neurons. · {result.wordCount ?? "—"} words.</p>
+        <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><strong>Editorial quality score: {result.qualityScore ?? "—"}/100</strong><Badge variant={Number(result.qualityScore)>=80?"success":"warning"}>{Number(result.qualityScore)>=80?"Ready for editor review":"Needs improvement"}</Badge></div>
+        {result.qualityChecks?.some((check:any)=>!check.passed)?<ul>{result.qualityChecks.filter((check:any)=>!check.passed).map((check:any)=><li key={check.key}>{check.detail}</li>)}</ul>:null}
         {result.needsFactCheck ? <p role="status"><WarningCircleIcon size={16} /> Fact-checking and source verification are required before publication.</p> : null}
         {result.imageUrl ? <img src={result.imageUrl} alt={result.title} style={{ display: "block", width: "100%", maxWidth: 560, height: "auto", borderRadius: 8, margin: "12px 0" }} /> : null}
         <a href={result.adminPath}>Open draft in EmDash</a>
