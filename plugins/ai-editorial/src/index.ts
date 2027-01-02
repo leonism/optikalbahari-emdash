@@ -244,7 +244,8 @@ export function createPlugin(options: AiEditorialOptions) {
         handler:async(ctx)=>{
           const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>,id=typeof body.id==="string"?body.id:"";
           if(!id)return {ok:false,error:"A topic ID is required."};
-          const current=await getTopicQueue(ctx),next=current.filter(item=>item.id!==id);
+          const current=await getTopicQueue(ctx),source=body.source==="seo-content-intelligence"?"seo-content-intelligence":null;
+          const next=current.filter(item=>item.id!==id||(source!==null&&item.source!==source));
           await ctx.kv.set(TOPIC_QUEUE_KEY,next);
           return {ok:true,removed:next.length!==current.length,topics:await getTopicQueue(ctx)};
         }
