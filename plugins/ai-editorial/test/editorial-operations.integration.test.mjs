@@ -19,10 +19,19 @@ function fakeKv(){
   };
 }
 
-function context(kv, records = [], cron = { schedule:async () => {} }){
+function context(kv, records = [], cron){
+  const tasks = [];
+  const cronApi = cron ?? {
+    schedule:async (name, options) => {
+      const existing = tasks.find((task) => task.name === name);
+      if (existing) existing.schedule = options.schedule;
+      else tasks.push({ name, schedule:options.schedule });
+    },
+    list:async () => tasks
+  };
   return {
     kv,
-    cron,
+    cron:cronApi,
     content: { list: async () => ({ items:records }) },
     log: { error() {} }
   };
@@ -76,7 +85,16 @@ test("integration: schedule save registers the daily cron and persists Jakarta t
   const plugin = createPlugin({ accountId:"test-account" });
   const kv = fakeKv();
   const scheduled = [];
-  const ctx = context(kv, [], { schedule:async (name, options) => { scheduled.push({ name, options }); } });
+  const tasks = [];
+  const ctx = context(kv, [], {
+    schedule:async (name, options) => {
+      scheduled.push({ name, options });
+      const existing = tasks.find((task) => task.name === name);
+      if (existing) existing.schedule = options.schedule;
+      else tasks.push({ name, schedule:options.schedule });
+    },
+    list:async () => tasks
+  });
   const result = await plugin.routes["daily-schedule"].handler({ input:{ time:"09:15" }, ...ctx });
   assert.equal(result.ok,true);
   assert.equal(result.dailyAutomation.time,"09:15");
@@ -104,7 +122,7 @@ test("integration: schedule save reports cron registration failures without an H
   const kv = fakeKv();
   const result = await plugin.routes["daily-schedule"].handler({
     input:{ time:"08:30" },
-    ...context(kv, [], { schedule:async () => { throw new Error("cron registration failed"); } })
+    ...context(kv, [], { schedule:async () => { throw new Error("cron registration failed"); }, list:async () => [] })
   });
   assert.equal(result.ok,false);
   assert.match(result.error,/cron registration failed/i);
