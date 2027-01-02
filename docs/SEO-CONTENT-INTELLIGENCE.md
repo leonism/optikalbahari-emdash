@@ -36,7 +36,8 @@ The strategy controls the inputs to discovery:
 | Business focus | Describe the products, services, expertise, geography and business priorities that should guide topic selection. |
 | Target audience | Define the reader the content should help. |
 | Topic categories | Set the editorial subject areas to prioritise. |
-| Focus keywords | Supply target search phrases to turn into candidate topics. |\n| Search Console query evidence | Optionally paste query metrics from one consistent Search Console reporting period to add observed demand signals to matching proposals. |
+| Focus keywords | Supply target search phrases to turn into candidate topics. |
+| Search Console query evidence | Optionally paste query metrics from one consistent Search Console reporting period to add observed demand signals to matching proposals. |
 | Seed topics | Supply editor-defined title, primary keyword and optional category, one per line. |
 | Excluded topics | Prevent proposals containing specified restricted subjects or phrases. |
 | Approval policy | Require manual approval or automatically approve proposals that pass the configured threshold. |
