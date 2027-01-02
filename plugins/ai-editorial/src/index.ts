@@ -6,7 +6,7 @@ import { buildGeoReadiness, buildPerformanceRecommendations, normalizePerformanc
 export interface AiEditorialOptions { accountId: string; }
 
 const ID = "ai-editorial";
-const VERSION = "1.0.2";
+const VERSION = "1.0.3";
 const ADMIN = "@optikalbahari/ai-editorial/admin";
 const TEXT_MODEL = "@cf/zai-org/glm-4.7-flash";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
@@ -14,7 +14,8 @@ const RESERVE = 350;
 const DAILY_BUDGET = 1000;
 const MAX_ACCOUNT_USAGE_BEFORE_RUN = 7000;
 const BUDGET_KEY = "editorial:budget";
-const DAILY_TASK = "daily-editorial";
+const DAILY_TASK = "daily-editorial-runner";
+const LEGACY_DAILY_TASK = "daily-editorial";
 const SCHEDULE_KEY = "editorial:schedule";
 const LAST_RUN_KEY = "editorial:last-run-at";
 const LAST_RUN_RESULT_KEY = "editorial:last-run-result";
@@ -143,6 +144,7 @@ export function createPlugin(options: AiEditorialOptions) {
             cloudinaryReady: cloudinarySafe,
             dailyAutomation: {
               enabled: Boolean(dailyTask),
+              taskName: dailyTask?.name ?? null,
               time: await getDailyTime(ctx),
               timezone: SCHEDULE_TIMEZONE,
               nextRunAt: lastResult?.status==="failed" && lastResult?.nextRetryAt ? lastResult.nextRetryAt : dailyTask?.nextRunAt ?? null,
@@ -184,7 +186,7 @@ export function createPlugin(options: AiEditorialOptions) {
             const task = await ensureDailySchedule(ctx, time);
             if (!task) return { ok: false, error: "The EmDash scheduler is unavailable. The schedule was not changed." };
             await saveDailyTime(ctx, time);
-            return { ok: true, dailyAutomation: { enabled: true, time, timezone: SCHEDULE_TIMEZONE, nextRunAt: task.nextRunAt, lastRunAt: task.lastRunAt, scheduleUtc: task.schedule } };
+            return { ok: true, dailyAutomation: { enabled: true, taskName: task.name, time, timezone: SCHEDULE_TIMEZONE, nextRunAt: task.nextRunAt, lastRunAt: task.lastRunAt, scheduleUtc: task.schedule } };
           } catch (error) {
             const message = safeError(error);
             ctx.log?.error?.("AI editorial schedule save failed", { error: message, stack: error instanceof Error ? error.stack : undefined });
@@ -422,6 +424,10 @@ async function ensureDailySchedule(ctx:any,overrideTime?:string):Promise<{name:s
   const time=overrideTime??await getDailyTime(ctx);
   const schedule=dailyTimeToUtcCron(time);
   const currentTasks=await ctx.cron.list();
+  const legacyTask=Array.isArray(currentTasks)?currentTasks.find((item:any)=>item.name===LEGACY_DAILY_TASK):null;
+  if(legacyTask&&typeof ctx.cron?.cancel==="function"){
+    await ctx.cron.cancel(LEGACY_DAILY_TASK);
+  }
   let task=Array.isArray(currentTasks)?currentTasks.find((item:any)=>item.name===DAILY_TASK):null;
   if(!task||task.schedule!==schedule){
     await ctx.cron.schedule(DAILY_TASK,{schedule});
