@@ -78,14 +78,14 @@ jobs:
                   -H "Accept: application/json" \
                   "$url/_emdash/api/plugins/ai-editorial/status" 2>/dev/null || true)"
                 version="$(printf '%s' "$status" | jq -r '(.data // .).version // empty' 2>/dev/null || true)"
-                if [[ "$version" == "1.1.2" ]]; then
+                if [[ "$version" == "1.2.0" ]]; then
                   echo "Confirmed branch preview for $PR_HEAD_SHA: $url (AI Editorial $version)"
                   echo "url=$url" >> "$GITHUB_OUTPUT"
                   exit 0
                 fi
                 sleep 10
               done
-              echo "The confirmed branch preview did not report AI Editorial 1.1.2 for commit $PR_HEAD_SHA." >&2
+              echo "The confirmed branch preview did not report AI Editorial 1.2.0 for commit $PR_HEAD_SHA." >&2
               exit 1
             fi
             if [[ "$PR_HEAD_REF" == feat/ai-editorial-* || "$PR_HEAD_REF" == fix/ai-editorial-* ]]; then
@@ -170,13 +170,13 @@ jobs:
               -w "%{http_code}" \
               "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/status" \
               --output /tmp/ai-editorial-status.json || true)"
-            if [[ "$STATUS_CODE" == "200" ]] && jq -e '(.data // .).version == "1.1.2" and (.data // .).dailyAutomation.taskName == "daily-editorial-runner"' /tmp/ai-editorial-status.json >/dev/null 2>&1; then
+            if [[ "$STATUS_CODE" == "200" ]] && jq -e '(.data // .).version == "1.2.0" and (.data // .).dailyAutomation.taskName == "daily-editorial-runner"' /tmp/ai-editorial-status.json >/dev/null 2>&1; then
               STATUS_READY=true
               break
             fi
             sleep 5
           done
-          [[ "$STATUS_READY" == "true" ]] || { cat /tmp/ai-editorial-status.json; echo "The staging Worker did not report AI Editorial version 1.1.2 within three minutes." >&2; exit 1; }
+          [[ "$STATUS_READY" == "true" ]] || { cat /tmp/ai-editorial-status.json; echo "The staging Worker did not report AI Editorial version 1.2.0 within three minutes." >&2; exit 1; }
           jq -e '(.data // .) as $d | $d.dailyAutomation.enabled == true and ($d.dailyAutomation.time | test("^([01][0-9]|2[0-3]):[0-5][0-9]$"))' /tmp/ai-editorial-status.json >/dev/null
 
           # Verify persistent editorial settings read/save/read-back without changing the configured values.
@@ -329,6 +329,24 @@ jobs:
 
           echo "Cloudflare preview/staging homepage, non-indexing robots policy, EmDash search, SEO/link analysis, research validation, editorial calendar, and SEO/GEO performance routes are responding."
 
+      - name: Smoke test SEO & Content Intelligence and topic queue
+        if: steps.target.outputs.skip_smoke != 'true'
+        env:
+          PREVIEW_URL: ${{ steps.target.outputs.url }}
+          EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          headers=(-H "Authorization: Bearer $EMDASH_TOKEN" -H "X-EmDash-Request: 1" -H "Accept: application/json")
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/status" "${headers[@]}" --output /tmp/seo-intelligence-status.json
+          jq -e '(.data // .) as $d | $d.version == "1.0.0" and $d.strategy.approvalMode == "manual" and ($d.proposalCount | type == "number")' /tmp/seo-intelligence-status.json >/dev/null
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/inventory" "${headers[@]}" --output /tmp/seo-intelligence-inventory.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.items | type == "array") and ($d.published | type == "number")' /tmp/seo-intelligence-inventory.json >/dev/null
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/proposals" "${headers[@]}" --output /tmp/seo-intelligence-proposals.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.proposals | type == "array")' /tmp/seo-intelligence-proposals.json >/dev/null
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue" "${headers[@]}" --output /tmp/ai-editorial-topic-queue.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.topics | type == "array")' /tmp/ai-editorial-topic-queue.json >/dev/null
+          echo "SEO & Content Intelligence status, published-content inventory, topic proposals and AI Editorial execution queue passed."
       - name: Smoke test Cloudinary media workspace APIs
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         env:

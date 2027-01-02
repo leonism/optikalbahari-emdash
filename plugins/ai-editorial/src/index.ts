@@ -7,7 +7,7 @@ import { buildGeoReadiness, buildPerformanceRecommendations, normalizePerformanc
 export interface AiEditorialOptions { accountId: string; }
 
 const ID = "ai-editorial";
-const VERSION = "1.1.2";
+const VERSION = "1.2.0";
 const ADMIN = "@optikalbahari/ai-editorial/admin";
 const TEXT_MODEL = "@cf/zai-org/glm-4.7-flash";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
@@ -25,38 +25,7 @@ const RUN_HISTORY_KEY = "editorial:run-history:v1";
 const EDITORIAL_OPS_KEY = "editorial:operations:v1";
 const DEFAULT_DAILY_TIME = "08:00";
 const SCHEDULE_TIMEZONE = "Asia/Jakarta";
-const DAILY_TOPICS: Brief[] = [
-  { topic: "Cara membaca resep kacamata: memahami SPH, CYL, AXIS, dan ADD", primaryKeyword: "cara membaca resep kacamata", secondaryKeywords: ["arti SPH CYL AXIS", "cara memahami ukuran kacamata"] },
-  { topic: "Apa itu pupil distance (PD) dan mengapa penting saat membuat kacamata?", primaryKeyword: "pupil distance kacamata", secondaryKeywords: ["cara mengukur PD", "jarak pupil untuk kacamata"] },
-  { topic: "Perbedaan bahan lensa polycarbonate dan plastik standar untuk kacamata", primaryKeyword: "lensa polycarbonate vs plastik", secondaryKeywords: ["bahan lensa kacamata", "lensa kacamata ringan"] },
-  { topic: "Cara merawat lapisan anti-reflective pada lensa kacamata", primaryKeyword: "cara merawat coating anti reflektif", secondaryKeywords: ["perawatan coating lensa", "membersihkan lensa anti reflektif"] },
-  { topic: "Memahami indeks lensa 1.56, 1.60, dan 1.67 sebelum memilih kacamata", primaryKeyword: "indeks lensa kacamata 1.56 1.60 1.67", secondaryKeywords: ["lensa high index", "ketebalan lensa kacamata"] },
-  { topic: "Cara memilih ukuran frame kacamata agar tidak menekan pelipis", primaryKeyword: "ukuran frame kacamata yang pas", secondaryKeywords: ["frame kacamata terlalu sempit", "fit frame kacamata"] },
-  { topic: "Perbedaan frame acetate dan metal: kenyamanan, bobot, dan perawatan", primaryKeyword: "frame acetate vs metal", secondaryKeywords: ["bahan frame kacamata", "kelebihan frame acetate"] },
-  { topic: "Mengapa posisi optical center penting saat memasang lensa pada frame?", primaryKeyword: "optical center lensa kacamata", secondaryKeywords: ["titik fokus lensa kacamata", "pemasangan lensa pada frame"] },
-  { topic: "Tips menjaga engsel dan sekrup frame kacamata tetap awet", primaryKeyword: "cara merawat engsel kacamata", secondaryKeywords: ["sekrup frame kacamata longgar", "perawatan frame kacamata"] },
-  { topic: "Kacamata sering melorot? Memahami nose pad dan bridge fit", primaryKeyword: "kacamata sering melorot", secondaryKeywords: ["nose pad kacamata", "bridge frame kacamata"] },
-  { topic: "Cara membersihkan kacamata tanpa menggores lensa dan merusak coating", primaryKeyword: "cara membersihkan kacamata yang benar", secondaryKeywords: ["kain microfiber kacamata", "cairan pembersih lensa"] },
-  { topic: "Apa arti label UV400 pada kacamata hitam?", primaryKeyword: "arti UV400 pada kacamata", secondaryKeywords: ["perlindungan UV kacamata hitam", "label sunglasses UV400"] },
-  { topic: "Perbedaan lensa polarized dan lensa dengan perlindungan UV", primaryKeyword: "polarized vs UV protection", secondaryKeywords: ["fungsi lensa polarized", "kacamata hitam polarized"] },
-  { topic: "Panduan memilih kacamata resep untuk aktivitas luar ruangan", primaryKeyword: "kacamata resep untuk aktivitas outdoor", secondaryKeywords: ["kacamata outdoor resep", "lensa untuk kegiatan luar ruangan"] },
-  { topic: "Cara menyimpan kacamata agar frame tidak mudah berubah bentuk", primaryKeyword: "cara menyimpan kacamata", secondaryKeywords: ["kotak penyimpanan kacamata", "merawat frame kacamata"] },
-  { topic: "Hal yang perlu diperiksa saat mengambil kacamata baru dari optik", primaryKeyword: "tips mengambil kacamata baru", secondaryKeywords: ["cek kacamata baru", "adaptasi kacamata baru"] },
-  { topic: "Mengenal ukuran bridge, lens width, dan temple pada frame kacamata", primaryKeyword: "ukuran frame kacamata bridge temple", secondaryKeywords: ["angka ukuran frame kacamata", "cara membaca ukuran frame"] },
-  { topic: "Tips memilih frame kacamata yang nyaman untuk anak sekolah", primaryKeyword: "frame kacamata nyaman untuk anak sekolah", secondaryKeywords: ["kacamata anak sekolah", "memilih frame anak"] },
-  { topic: "Kapan sebaiknya memeriksa kembali ukuran resep kacamata?", primaryKeyword: "kapan cek ulang resep kacamata", secondaryKeywords: ["pemeriksaan mata berkala", "perubahan ukuran kacamata"] },
-  { topic: "Kebiasaan sederhana menjaga kenyamanan mata saat bekerja di depan layar", primaryKeyword: "menjaga kenyamanan mata di depan layar", secondaryKeywords: ["istirahat mata saat kerja", "kebiasaan kerja digital"] },
-  { topic: "Mengenal perbedaan lensa single vision dan progressive untuk kebutuhan harian", primaryKeyword: "single vision vs progressive", secondaryKeywords: ["jenis lensa kacamata", "lensa untuk berbagai jarak pandang"] },
-  { topic: "Mengapa lensa kacamata bisa tampak tebal dan apa pilihan yang tersedia?", primaryKeyword: "penyebab lensa kacamata tebal", secondaryKeywords: ["lensa tipis kacamata", "pilihan indeks lensa"] },
-  { topic: "Tips memilih frame ringan untuk pemakaian kacamata sepanjang hari", primaryKeyword: "frame kacamata ringan untuk harian", secondaryKeywords: ["material frame ringan", "kenyamanan frame kacamata"] },
-  { topic: "Cara mengenali frame kacamata yang terlalu besar atau terlalu kecil", primaryKeyword: "ukuran frame kacamata terlalu besar", secondaryKeywords: ["fit frame di wajah", "tanda frame tidak pas"] },
-  { topic: "Apa yang perlu diketahui sebelum mengganti lensa pada frame lama?", primaryKeyword: "mengganti lensa pada frame lama", secondaryKeywords: ["ganti lensa kacamata", "cek kondisi frame lama"] },
-  { topic: "Tips mengurangi pantulan cahaya saat menggunakan kacamata sehari-hari", primaryKeyword: "mengurangi pantulan cahaya pada kacamata", secondaryKeywords: ["coating anti reflektif", "pantulan pada lensa"] },
-  { topic: "Mengenal nose pad silikon dan pilihan bantalan hidung pada frame", primaryKeyword: "nose pad silikon kacamata", secondaryKeywords: ["jenis nose pad", "bantalan hidung frame"] },
-  { topic: "Panduan memilih kacamata pertama setelah mendapatkan resep mata", primaryKeyword: "panduan membeli kacamata pertama", secondaryKeywords: ["memilih kacamata resep", "hal yang ditanyakan ke optik"] },
-  { topic: "Cara merawat kacamata saat bepergian dan beraktivitas di luar rumah", primaryKeyword: "merawat kacamata saat bepergian", secondaryKeywords: ["membawa kacamata saat traveling", "aksesoris perawatan kacamata"] },
-  { topic: "Apa saja yang perlu ditanyakan saat konsultasi lensa dan frame di optik?", primaryKeyword: "pertanyaan saat konsultasi kacamata", secondaryKeywords: ["konsultasi lensa kacamata", "memilih lensa di optik"] },
-];
+const TOPIC_QUEUE_KEY = "editorial:topic-queue:v1";
 // AI inference is gated by account-wide usage, model eligibility, and Cloudinary Free-plan checks.
 
 type Brief = {
@@ -66,6 +35,7 @@ type Brief = {
   sourceUrls?: string[];
   [key: string]: unknown;
 };
+type TopicQueueItem = { id:string; topic:string; primaryKeyword:string; secondaryKeywords?:string[]; category?:string; opportunityScore?:number; rationale?:string[]; };
 type Article = {
   title: string;
   subtitle?: string;
@@ -91,6 +61,11 @@ type Budget = {
   lastDraftDate: string | null;
   inProgress: {id:string;startedAt:number} | null;
 };
+
+async function getTopicQueue(ctx:any):Promise<TopicQueueItem[]> {
+  const value=await ctx.kv.get(TOPIC_QUEUE_KEY).catch(()=>[]);
+  return Array.isArray(value)?value.filter((item:any)=>item&&typeof item.topic==="string"&&typeof item.primaryKeyword==="string") as TopicQueueItem[]:[];
+}
 
 export function aiEditorial(options: AiEditorialOptions): PluginDescriptor<AiEditorialOptions> {
   return { id: ID, version: VERSION, format: "native", entrypoint: "@optikalbahari/ai-editorial", adminEntry: ADMIN, options };
@@ -136,6 +111,7 @@ export function createPlugin(options: AiEditorialOptions) {
           const lastResult = await ctx.kv.get(LAST_RUN_RESULT_KEY).catch(()=>null) as any;
           const runHistory = await ctx.kv.get(RUN_HISTORY_KEY).catch(()=>[]) as any;
           const editorialSettings = await getEditorialSettings(ctx);
+          const topicQueue = await getTopicQueue(ctx);
           let accountNeurons: number | null = null;
           let usageError: string | null = null;
           let modelCheck: {ready:boolean;error:string|null} = {ready:false,error:null};
@@ -158,7 +134,8 @@ export function createPlugin(options: AiEditorialOptions) {
             editorialSettings,
             dailyAutomation: {
               today:jakartaDate(),
-              topicQueueSize: DAILY_TOPICS.length,
+              topicQueueSize: topicQueue.length,
+              topicQueue,
               enabled: Boolean(dailyTask) && editorialSettings.dailyEnabled,
               automationEnabled: editorialSettings.dailyEnabled,
               articlesPerWeek: editorialSettings.articlesPerWeek,
@@ -209,6 +186,35 @@ export function createPlugin(options: AiEditorialOptions) {
           const verified=await getEditorialSettings(ctx);
           if(JSON.stringify(settings)!==JSON.stringify(verified)) return {ok:false,error:"Settings were saved but could not be verified."};
           return {ok:true,settings:verified};
+        },
+      },
+      "topic-queue": {
+        methods:["GET"], permission:"content:read", handler:async(ctx)=>({ok:true,topics:await getTopicQueue(ctx)}),
+      },
+      "topic-queue/import": {
+        methods:["POST"], request:{body:"json"}, permission:"editorial:manage",
+        handler:async(ctx)=>{
+          const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
+          const incoming=Array.isArray(body.topics)?body.topics:[];
+          if(incoming.length>100)return {ok:false,error:"Import at most 100 approved topics at a time."};
+          const current=await getTopicQueue(ctx),byId=new Map((body.replace===true?[]:current).map(item=>[item.id,item]));
+          let imported=0;
+          for(const raw of incoming){
+            if(!raw||typeof raw!=="object")continue;
+            const row=raw as Record<string,unknown>;
+            const topic=typeof row.topic==="string"?row.topic.trim().slice(0,180):"";
+            const primaryKeyword=typeof row.primaryKeyword==="string"?row.primaryKeyword.trim().slice(0,120):"";
+            if(!topic||!primaryKeyword)continue;
+            const id=typeof row.id==="string"?row.id.slice(0,80):"";
+            const key=id||primaryKeyword.toLocaleLowerCase("id");
+            const existing=[...byId.values()].find(item=>item.id===key||item.primaryKeyword.toLocaleLowerCase("id")===primaryKeyword.toLocaleLowerCase("id"));
+            if(existing)continue;
+            byId.set(key,{id:key,topic,primaryKeyword,secondaryKeywords:Array.isArray(row.secondaryKeywords)?row.secondaryKeywords.filter((v):v is string=>typeof v==="string").slice(0,10):[],category:typeof row.category==="string"?row.category.slice(0,80):"",opportunityScore:Number.isFinite(Number(row.opportunityScore))?Number(row.opportunityScore):undefined,rationale:Array.isArray(row.rationale)?row.rationale.filter((v):v is string=>typeof v==="string").slice(0,5):[]});
+            imported++;
+          }
+          const topics=[...byId.values()].slice(0,100);
+          await ctx.kv.set(TOPIC_QUEUE_KEY,topics);
+          return {ok:true,imported,topics:await getTopicQueue(ctx)};
         },
       },
       "daily-retry": {
@@ -587,18 +593,26 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
     const gscContext=editorialSettings.useSearchConsole?buildImportedAnalyticsContext(operations.snapshots,"gsc"):{};
     const ga4Context=editorialSettings.useAnalytics?buildImportedAnalyticsContext(operations.snapshots,"ga4"):{};
     const existingUrls=[...new Set(operations.snapshots.flatMap(snapshot=>snapshot.rows.map(row=>typeof row.path==="string"&&row.path.startsWith("/")&&!row.path.startsWith("//")?"https://www.optikalbahari.com"+row.path:"")).filter(Boolean))].slice(0,100);
+    const topicQueue=await getTopicQueue(ctx);
+    if(!topicQueue.length){
+      const skippedResult={status:"skipped",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,error:"The approved topic queue is empty. Discover and approve topics in SEO & Content Intelligence before enabling automated generation."};
+      await ctx.kv.set(LAST_RUN_RESULT_KEY,skippedResult);
+      await recordDailyHistory(ctx,skippedResult);
+      ctx.log?.info?.("AI editorial daily run skipped: approved topic queue is empty",{date:today});
+      return;
+    }
     const parts=today.split("-").map(Number);
     const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86_400_000);
-    const start=((dayNumber%DAILY_TOPICS.length)+DAILY_TOPICS.length)%DAILY_TOPICS.length;
-    for(let offset=0;offset<DAILY_TOPICS.length;offset++){
-      const topic=DAILY_TOPICS[(start+offset)%DAILY_TOPICS.length];
+    const start=((dayNumber%topicQueue.length)+topicQueue.length)%topicQueue.length;
+    for(let offset=0;offset<topicQueue.length;offset++){
+      const topic=topicQueue[(start+offset)%topicQueue.length];
       const collisions=await findTopicCollision(ctx,topic.primaryKeyword);
       if(collisions.length) continue;
       const brief:Brief={
         ...topic,
         editorialSettings,
         searchIntent:editorialSettings.searchIntent,
-        audience:"Pembaca Indonesia yang ingin memahami pilihan, penggunaan, dan perawatan kacamata.",
+        audience:editorialSettings.audience,
         gsc:gscContext,
         ga4:ga4Context,
         existingUrls,
