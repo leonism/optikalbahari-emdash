@@ -587,7 +587,7 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
       };
       const result=await generateDraft(ctx,options,brief);
       if(result?.ok){
-        const successResult={status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null,wordCount:result.draft?.wordCount??null,qualityScore:result.draft?.qualityScore??null,needsFactCheck:result.draft?.needsFactCheck??true};
+        const successResult={status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null,wordCount:result.draft?.wordCount??null,qualityScore:result.draft?.qualityScore??null,needsFactCheck:result.draft?.needsFactCheck??true,editorialReviewed:result.draft?.editorialReviewed??false};
         await ctx.kv.set(LAST_RUN_RESULT_KEY,successResult);
         await recordDailyHistory(ctx,successResult);
         ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug,attempts});
@@ -645,7 +645,24 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
     const researchedUrls=research.map((source)=>source.url);
     const generated=await generateArticle(options.accountId,token,buildPrompt(brief,research));
     actualNeurons+=generated.neurons;
-    const article=validateArticle(generated.article,researchedUrls,brief.editorialSettings,brief.primaryKeyword);
+    let article=validateArticle(generated.article,researchedUrls,brief.editorialSettings,brief.primaryKeyword);
+    let editorialReviewed=false;
+    if(brief.editorialSettings.researchDepth==="deep"){
+      try{
+        const reviewPrompt=buildPrompt(brief,research)+"\\n\\nEDITORIAL SECOND-PASS REVIEW: Improve the draft below before it is saved. Strengthen depth, originality, usefulness, clarity, flow, semantic coverage, and non-repetition. Check every factual statement against the supplied source excerpts. Keep Indonesian language, the exact topic and keywords, the configured word-count range, and all editorial guardrails. Do not invent sources, data, product specifications, medical claims, or URLs. Return the complete revised JSON using the exact required schema.\\nDRAFT TO REVIEW:\\n"+JSON.stringify(generated.article);
+        const reviewed=await generateArticle(options.accountId,token,reviewPrompt);
+        actualNeurons+=reviewed.neurons;
+        const reviewedArticle=validateArticle(reviewed.article,researchedUrls,brief.editorialSettings,brief.primaryKeyword);
+        const originalDistance=Math.abs(article.wordCount-brief.editorialSettings.wordCountTarget);
+        const reviewedDistance=Math.abs(reviewedArticle.wordCount-brief.editorialSettings.wordCountTarget);
+        if(reviewedArticle.qualityScore>article.qualityScore||(reviewedArticle.qualityScore===article.qualityScore&&reviewedDistance<=originalDistance)){
+          article=reviewedArticle;
+          editorialReviewed=true;
+        }
+      }catch(reviewError){
+        ctx.log?.warn?.("AI editorial second-pass review was unavailable; retaining the validated first draft",{error:safeError(reviewError)});
+      }
+    }
     let mediaValue:any=null;
     let imageWarning:string|null=null;
     const imageResult=await generateOptionalImage(async()=>{
@@ -713,6 +730,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
       qualityScore:article.qualityScore,
       qualityChecks:article.qualityChecks,
       needsFactCheck:article.needsFactCheck,
+      editorialReviewed,
       imageAlt:article.imageAlt,
       schemaRecommendations:article.schemaRecommendations,
     }};
