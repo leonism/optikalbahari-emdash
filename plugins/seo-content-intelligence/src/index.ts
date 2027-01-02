@@ -28,8 +28,8 @@ async function searchPublicWeb(query:string){
   if(!response.ok)throw new Error("The free web search provider returned HTTP "+response.status+". Try again later.");
   const html=await response.text();
   const decode=(value:string)=>value.replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#x27;|&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/\s+/g," ").trim();
-  const anchors=[...html.matchAll(/<a[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\\S]*?)<\/a>/gi)];
-  const snippets=[...html.matchAll(/<a[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\\S]*?)<\/a>/gi)].map(match=>decode(match[1]));
+  const anchors=[...html.matchAll(/<a[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
+  const snippets=[...html.matchAll(/<a[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\S]*?)<\/a>/gi)].map(match=>decode(match[1]));
   const sources=anchors.slice(0,5).flatMap((match,index)=>{
     let href=decode(match[1]);
     try{const parsed=new URL(href.startsWith("//")?"https:"+href:href);if(parsed.hostname.endsWith("duckduckgo.com")&&parsed.searchParams.has("uddg"))href=parsed.searchParams.get("uddg")??href;}catch{}
