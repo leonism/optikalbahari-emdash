@@ -1,13 +1,8 @@
 # SEO & Content Intelligence
 
-**Optikal Bahari · EmDash plugin · Version 1.0.0**
+**Optikal Bahari · EmDash plugin · Version 1.1.0**
 
-SEO & Content Intelligence is the standalone research and content-planning workspace. It separates decisions about what to improve or create from AI Editorial's article-generation execution workflow.
-
-- **Existing Content** is for auditing published posts and pages.
-- **New Content** is for configuring topic strategy, discovering proposals, editing them and approving them for AI Editorial.
-
-The plugin does not publish, rewrite or modify existing content. Reviews and unpublished drafts are excluded from its content inventory.
+SEO & Content Intelligence is the research, content-audit and planning workspace. It decides what to improve or create. AI Editorial owns writing configuration, the approved execution queue, generation schedule and unpublished draft creation.
 
 ## Where to find it
 
@@ -15,34 +10,59 @@ The plugin does not publish, rewrite or modify existing content. Reviews and unp
 2. Open **Content Strategy → SEO & Content Intelligence**.
 3. Choose **Existing Content** or **New Content**.
 
-AI Editorial remains under **Content Ops → AI Editorial**. It owns the approved execution queue, writing defaults, generation schedule and unpublished draft creation.
-
 ## Existing Content
 
-The inventory reads the EmDash `posts` and `pages` collections and includes published records only. It does not include reviews or unpublished drafts.
+Existing Content has two responsive sub-tabs.
 
-Choose **Analyse content** to run the read-only on-page and content-structure analysis against that record. The report includes a deterministic editorial score and checks for title and metadata, keyword placement, content depth, headings, image alt text and internal links, alongside content-library relationships where available.
+### Content inventory
 
-The score is a heuristic for editorial review. It is not a Google ranking prediction, traffic forecast or AI-search visibility measurement. Recommendations do not automatically change the article. Editors make any changes in the normal EmDash editor.
+- Includes published posts and pages only. Reviews and unpublished drafts are excluded.
+- Loads up to 200 posts and 200 pages per request from EmDash.
+- Displays posts and pages in separate lists, 10 records per page for each collection.
+- Search matches the content title and slug.
+- Category and tag filters are populated from the content's taxonomy fields.
+- Editors can select individual records, select all filtered records, or analyse the full available inventory.
+- Filters and pagination are client-side over the returned inventory sample.
+
+### Analysis progress
+
+Bulk analysis processes records individually. The progress bar reports completed records against the selected total, and the current item is shown while it runs. A failed record does not stop the remaining analysis. At the end, successful results and per-record failures are saved to plugin KV.
+
+### Analysis results
+
+The Analysis results sub-tab shows the most recent saved analysis for each content ID. Each result includes the editorial score, individual checks, and recommended improvements. Refresh results to load saved reports after reopening the workspace.
+
+The score is a deterministic editorial heuristic, not a Google ranking prediction, traffic forecast or AI-search visibility measurement. Analysis is read-only. It never rewrites or publishes content.
 
 ## New Content
 
-### Configure topic strategy
+New Content turns research into a reviewable opportunity and then a structured content brief.
 
-The strategy controls the inputs to discovery:
+### Research inputs
+
+| Source | How it is used |
+|---|---|
+| Existing website content | Published posts and pages are compared with candidate topics to identify close matches and apparent content gaps. |
+| Free web research | **Research web & discover** runs up to five configured keyword/topic queries through DuckDuckGo's free HTML search results. Up to five source links are retained per proposal. |
+| Google Search Console | Query metrics can be pasted from a Search Console export using one consistent reporting period. The current plugin does not have a live Google Search Console API connection. Manually entered values are labelled as editor-supplied evidence. |
+| Topic suggestions | Editable starter topics and focus keywords provide the candidate seeds. Candidates are scored against business focus, categories and the published-content sample. They are not live keyword-volume estimates. |
+
+Free web search is a discovery aid. It does not provide search volume, keyword difficulty, ranking probability, competitor traffic or proof that a source is authoritative. Review every source before relying on it. The provider may throttle, change markup or return no usable results; retry later if a search fails.
+
+### Configure topic strategy
 
 | Setting | Purpose |
 |---|---|
-| Business focus | Describe the products, services, expertise, geography and business priorities that should guide topic selection. |
-| Target audience | Define the reader the content should help. |
-| Topic categories | Set the editorial subject areas to prioritise. |
-| Focus keywords | Supply target search phrases to turn into candidate topics. |
-| Search Console query evidence | Optionally paste query metrics from one consistent Search Console reporting period to add observed demand signals to matching proposals. |
-| Seed topics | Supply editor-defined title, primary keyword and optional category, one per line. |
-| Excluded topics | Prevent proposals containing specified restricted subjects or phrases. |
-| Approval policy | Require manual approval or automatically approve proposals that pass the configured threshold. |
-| Minimum opportunity score | Filter out low-scoring candidates. |
-| Maximum proposals | Limit the number of proposals returned by a discovery run. |
+| Business focus | Products, services, expertise, geography and business priorities. |
+| Target audience | The reader the content should help. |
+| Topic categories | Editorial subject areas to prioritise. |
+| Focus keywords | Search phrases to use as topic candidates. |
+| Seed topics | Editor-defined article title, primary keyword and optional category, one per line. |
+| Search Console query evidence | Optional editor-supplied query metrics: query, clicks, impressions, CTR percent and average position. |
+| Excluded topics | Subjects or phrases that discovery must not propose. |
+| Approval policy | Manual review or configurable automatic approval of opportunities. |
+| Minimum opportunity score | Filters out lower-scoring candidates. |
+| Maximum proposals | Limits proposals returned by a discovery run. |
 
 Seed topic format:
 
@@ -50,82 +70,70 @@ Seed topic format:
 Cara memilih frame kacamata untuk wajah bulat | frame kacamata wajah bulat | Frame dan kenyamanan
 ```
 
-Focus keywords and seed topics are editorial inputs, not evidence of search volume. Add only topics and phrases that are relevant to the business and audience.
-
-Optional Search Console evidence can be pasted one row per line using this format:
+Search Console evidence format:
 
 ```text
-keyword | clicks | impressions | CTR percent | average position
 frame kacamata wanita | 24 | 1300 | 1.85 | 8.4
 ```
 
-Use metrics from one consistent reporting period. These values are supplied by the editor and are not fetched live by this plugin. Matching query metrics contribute a demand signal to the opportunity score and are displayed with the proposal. The plugin does not infer missing metrics or label this manual input as a live Search Console connection.
+Use metrics from one consistent reporting period. The plugin does not infer missing values or label manual input as a live connection.
 
 ### Discover opportunities
 
-Select **Discover topic opportunities**. The plugin:
+**Discover topic opportunities** uses configured seed topics and focus keywords.
 
-1. Reads the saved strategy.
-2. Reads the available published posts and pages from EmDash.
-3. Builds candidates from configured seed topics and focus keywords.
-4. Excludes candidates matching configured exclusions or existing proposals.
-5. Compares candidate language with the published content sample.
-6. Scores business-focus relevance and apparent content gap.
-7. Returns a rationale and the closest existing-content matches.
+**Research web & discover** additionally runs free web searches for up to five distinct configured queries, then uses returned result titles as additional topic candidates. Sources are attached to matching proposals.
 
-The opportunity score is a transparent lexical heuristic. It is not a keyword difficulty metric, competitor analysis, search-volume estimate, ranking forecast or guarantee of demand. The current release does not fetch live keyword-volume data or connect directly to the Search Console API. Editors should validate demand and search intent using their preferred research sources before approval.
+For each candidate, the plugin compares business relevance, the available published-content sample and any matching editor-supplied Search Console evidence. It records a rationale and closest existing-content matches. Scores are explainable editorial prioritisation signals, not a forecast of traffic or rankings.
 
-### Review, edit and approve
+### Approve opportunities and create briefs
 
-Each proposal includes:
+The workflow deliberately has two approval gates:
 
-- Suggested article title and primary keyword.
-- Topic category and opportunity score.
-- Explanation of business relevance and content gap.
-- Closest matching published content.
-- A clear notice when external demand evidence is not connected.
+1. Review the opportunity, its existing-content matches and its research sources.
+2. Select **Approve opportunity & create brief**. A structured brief is generated and saved as a draft for review. This action does not add the topic to AI Editorial.
+3. Review the objective, audience, search intent, angle, outline, FAQ ideas, internal-link suggestions, sources and editorial guardrails.
+4. Select **Approve brief & send to AI Editorial** to transfer the approved brief into the execution queue.
 
-Editors can edit the title, primary keyword, category and secondary keyword cluster, then approve or reject a proposal. The approval policy is configurable:
+The brief is a planning artifact. It is not a finished article and does not publish content. AI Editorial receives the approved brief, source URLs, keywords and rationale as execution context, then applies its own writing configuration, research settings, quality controls and generation schedule. Generated articles remain unpublished drafts for editorial review.
 
-- **Require editorial approval** is the default. Proposals remain proposed until an editor approves them.
-- **Automatically approve** marks eligible proposals approved when discovery runs. This is an explicit opt-in setting.
+### AI Editorial ownership
 
-Approved proposals are synchronised to AI Editorial's execution queue. When an editor rejects a proposal, its SEO-managed queue entry is removed. Manual overrides created in AI Editorial are preserved. Queue approval does not publish content or immediately generate an article.
+SEO & Content Intelligence owns topic research, opportunity scoring, proposal review and content briefs.
 
-## AI Editorial hand-off
-
-SEO & Content Intelligence owns topic research and strategy. AI Editorial owns execution.
-
-The hand-off contains the proposal ID, topic title, primary keyword, category, opportunity score and rationale. AI Editorial combines an approved topic with its writing defaults, schedule, existing-content collision checks, available analytics context and configured research sources before generating an unpublished Indonesian draft.
-
-Open **Content Ops → AI Editorial → Plan & Schedule → Topic Queue** to inspect the actual approved queue, including topic titles, primary keywords and priority order. Editors can edit, reorder or remove execution items there without changing the research strategy. If the queue is empty, scheduled generation records a skipped run instead of inventing a topic.
+AI Editorial owns:
+- The approved execution queue and execution order.
+- Writing defaults, article length and research configuration.
+- Generation schedule and free-tier usage safeguards.
+- Article generation, quality checks and unpublished EmDash drafts.
 
 ## Data and safety
 
-- Strategy and proposal records are stored using the existing EmDash plugin KV interface.
-- Content inventory is read-only and limited to posts and pages.
-- No database schema, Worker, binding, token, external search service or new infrastructure is created.
-- Existing content is never rewritten or published by this plugin.
-- Manual approval is the default.
-- Automatic approval can be enabled by an editor and can be turned off again in Topic Strategy.
-- Search-demand evidence is labelled as unavailable unless it is actually connected and supplied.
+- Strategy, proposals, saved analysis results and briefs use the existing EmDash plugin KV interface.
+- Content inventory and analysis are read-only.
+- No new Worker, binding, token, database, paid search API or external service is provisioned.
+- Free web research calls DuckDuckGo's public HTML search endpoint from the existing Worker.
+- Search Console metrics are manually supplied unless a separately configured live integration becomes available.
+- Opportunity approval alone does not queue a topic. The content brief must be approved as a separate step.
+- No content is published automatically.
 
 ## Current limitations
 
-- Discovery currently uses configured seed topics and focus keywords. It does not autonomously crawl the public web or claim to retrieve live search volumes.
-- Opportunity scores use business-focus relevance and lexical comparison with the available published-content sample.
-- The inventory is limited to the first 200 posts and first 200 pages returned by EmDash for a request.
-- The analysis is a heuristic and should be reviewed by an editor.
-- Google Search Console metrics can be pasted manually as editor-supplied evidence. GA4 and competitor research are not currently integrated as live evidence.
-- Automatic approval is a configurable workflow policy, not a guarantee that a proposal is factually correct or commercially appropriate.
+- Inventory and content-gap analysis use at most the first 200 posts and first 200 pages returned by EmDash.
+- Inventory search, category/tag filtering and pagination operate over that returned sample.
+- Free web search is subject to provider availability and markup changes.
+- Search Console data is not fetched live by this plugin. Paste an export to add query evidence.
+- Topic candidate scoring is a transparent lexical/business-fit heuristic, not an AI ranking forecast or keyword difficulty calculation.
+- Brief outlines and FAQ ideas are structured planning suggestions. Editors must verify claims and source quality.
+- The system excludes reviews and unpublished drafts from the inventory.
 
 ## Recommended workflow
 
-1. Configure the business focus, audience, categories, exclusions, keywords and seed topics.
-2. Run discovery.
-3. Review why each topic was proposed and check existing-content matches.
-4. Validate actual search demand and source evidence independently.
-5. Edit and approve the topics that deserve a new article.
-6. Open AI Editorial and verify the approved queue and writing defaults.
-7. Generate drafts on schedule or through the manual workflow.
-8. Review facts, sources, quality and SEO metadata in EmDash before publishing.
+1. Confirm business focus, audience, categories, exclusions and seed topics.
+2. Review the content inventory and analyse selected or all available published content.
+3. Run topic discovery or free web research.
+4. Review opportunity rationale, source links and existing-content overlap.
+5. Approve promising opportunities and inspect their briefs.
+6. Approve briefs individually for AI Editorial.
+7. Check the AI Editorial queue, writing settings and schedule.
+8. Generate unpublished drafts and verify facts, sources, quality and metadata before publishing.
