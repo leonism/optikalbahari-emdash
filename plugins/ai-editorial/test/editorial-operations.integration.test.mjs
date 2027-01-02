@@ -77,7 +77,7 @@ test("integration: schedule save registers the daily cron and persists Jakarta t
   const kv = fakeKv();
   const scheduled = [];
   const ctx = context(kv, [], { schedule:async (name, options) => { scheduled.push({ name, options }); } });
-  const result = await plugin.routes.schedule.handler({ input:{ time:"09:15" }, ...ctx });
+  const result = await plugin.routes["daily-schedule"].handler({ input:{ time:"09:15" }, ...ctx });
   assert.equal(result.ok,true);
   assert.equal(result.dailyAutomation.time,"09:15");
   assert.equal(result.dailyAutomation.timezone,"Asia/Jakarta");
@@ -89,7 +89,7 @@ test("integration: schedule save registers the daily cron and persists Jakarta t
 
 test("integration: schedule save rejects an unavailable scheduler without claiming success", async () => {
   const plugin = createPlugin({ accountId:"test-account" });
-  const result = await plugin.routes.schedule.handler({
+  const result = await plugin.routes["daily-schedule"].handler({
     input:{ time:"08:00" },
     kv:fakeKv(),
     content:{ list:async()=>({items:[]}) },
@@ -102,7 +102,7 @@ test("integration: schedule save rejects an unavailable scheduler without claimi
 test("integration: schedule save reports cron registration failures without an HTTP-style throw", async () => {
   const plugin = createPlugin({ accountId:"test-account" });
   const kv = fakeKv();
-  const result = await plugin.routes.schedule.handler({
+  const result = await plugin.routes["daily-schedule"].handler({
     input:{ time:"08:30" },
     ...context(kv, [], { schedule:async () => { throw new Error("cron registration failed"); } })
   });
