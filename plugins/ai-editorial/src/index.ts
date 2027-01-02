@@ -197,7 +197,7 @@ export function createPlugin(options: AiEditorialOptions) {
           const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
           const incoming=Array.isArray(body.topics)?body.topics:[];
           if(incoming.length>100)return {ok:false,error:"Import at most 100 approved topics at a time."};
-          const current=await getTopicQueue(ctx),byId=new Map(current.map(item=>[item.id,item]));
+          const current=await getTopicQueue(ctx),byId=new Map((body.replace===true?[]:current).map(item=>[item.id,item]));
           let imported=0;
           for(const raw of incoming){
             if(!raw||typeof raw!=="object")continue;
