@@ -334,6 +334,15 @@ Editors can record manual observations for **ChatGPT**, **Gemini**, **Perplexity
 
 These records create a simple observation history. They are not automatic prompt monitoring, automated citation tracking, or a live connection to AI-search platforms.
 
+
+### Reference article benchmark: 8 Merk Frame Kacamata Terkenal Dunia
+
+The article was inspected on **2 January 2027** using its live HTML and the connected, read-only Search Console property. The page-filtered Search Console window was **3–30 December 2026** (latest settled data available at inspection): **114 clicks, 12,761 impressions, 0.89% CTR, and average position 7.23**. The returned query sample covered approximately **43.0% of clicks and 38.8% of impressions**, so the visible query rows are not the full query set. Leading page-attributed queries included “merk kacamata terbaik di dunia” (6 clicks, 68 impressions, average position 1.60), “merk kacamata terbaik” (4 clicks, 379 impressions, position 5.44), and “merk frame kacamata terbaik” (4 clicks, 261 impressions, position 4.23). These are observed page-level search signals, not a guarantee of future performance.
+
+**Content characteristics worth reusing:** broad entity coverage across eyewear brands and representative models; clear informational/commercial-investigation intent; detailed brand and model subsections; descriptive product-image alt text; internal pathways to relevant services, testimonials, and locations; and practical descriptions of design, fit, materials, and lens features. The new generator should improve on the source by avoiding repetitive promotional language and unsupported product or medical claims, and by adding genuine comparisons, decision criteria, trade-offs, and useful reader guidance.
+
+**Technical SEO observations:** the live page has an Indonesian document language, one H1, a descriptive title, a meta description, a self-referencing canonical, Open Graph and Twitter image metadata, a 1200×630 social image, descriptive alt text on its inspected images, and lazy loading on most in-content images. The inspected HTML also showed 49 H3 headings and no H2 headings, og:type=website rather than an article-specific type, generic WebPage JSON-LD rather than Article/BlogPosting, FAQPage and ImageObject structured data, and no BreadcrumbList in the inspected JSON-LD blocks. These are improvement opportunities, not evidence that Google is penalising the page. New EmDash articles should use a clean H1 → H2 → H3 hierarchy, accurate Article/BlogPosting metadata where supported by the site template, valid canonical/social metadata, descriptive image alt text, and FAQ schema only when the visible FAQ content qualifies. The plugin must not claim that structured data is installed merely because it recommends it.
+
 ## Recommended editorial workflow
 
 A practical end-to-end process is:
