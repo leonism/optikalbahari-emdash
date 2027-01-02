@@ -150,7 +150,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         handler: async (ctx) => {
           try {
             const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
-            const name = typeof input.name === "string" ? input.name.trim().replace(/^\\/+|\\/+$/g, "") : "";
+            const name = typeof input.name === "string" ? input.name.trim().replace(/^\/+|\/+$/g, "") : "";
             if (!name || name.length > 255 || name.split("/").some((part) => !part || part === "." || part === "..")) {
               return { ok: false, error: "Enter a valid folder path." };
             }
@@ -207,7 +207,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             if (!/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
             const body: Record<string, unknown> = {};
             if (typeof input.displayName === "string") body.display_name = input.displayName.trim().slice(0, 255);
-            if (typeof input.folder === "string") body.asset_folder = input.folder.trim().replace(/^\\/+|\\/+$/g, "");
+            if (typeof input.folder === "string") body.asset_folder = input.folder.trim().replace(/^\/+|\/+$/g, "");
             if (Array.isArray(input.tags)) body.tags = input.tags.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean).join(",");
             if (typeof input.alt === "string" || typeof input.caption === "string") {
               const context: string[] = [];
