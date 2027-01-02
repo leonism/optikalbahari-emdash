@@ -88,7 +88,7 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
         const [strategy,existing,records]=await Promise.all([readStrategy(ctx),readProposals(ctx),listContent(ctx)]);
         const webResearch=Array.isArray(body.webResearch)?body.webResearch as any[]:[];
-        const webSeeds=webResearch.flatMap(group=>Array.isArray(group?.sources)?group.sources.slice(0,5).map((source:any)=>({title:String(source.title??"").slice(0,180),primaryKeyword:String(group.query??"").slice(0,120),category:strategy.categories[0]??"Umum"})).filter(item=>item.title&&item.primaryKeyword):[]);
+        const webSeeds=webResearch.flatMap(group=>Array.isArray(group?.sources)?group.sources.slice(0,1).map((source:any)=>({title:String(source.title??"").slice(0,180),primaryKeyword:String(group.query??"").slice(0,120),category:strategy.categories[0]??"Umum"})).filter(item=>item.title&&item.primaryKeyword):[]);
         const researchStrategy=webSeeds.length?{...strategy,seedTopics:[...strategy.seedTopics,...webSeeds].slice(0,50)}:strategy;
         const found=discoverTopicProposals(researchStrategy,records,existing);
         for(const proposal of found){const matches=webResearch.filter(group=>String(group.query??"").toLocaleLowerCase("id")===proposal.primaryKeyword.toLocaleLowerCase("id"));proposal.webSources=matches.flatMap(group=>(group.sources??[]).slice(0,5)).slice(0,10);}
@@ -107,6 +107,33 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         const data=record.data??{};
         const analysis=analyzeEditorialContent({title:String(data.title??record.slug??""),metaTitle:String(data.seo_title??data.metaTitle??data.title??""),metaDescription:String(data.seo_description??data.metaDescription??data.excerpt??""),primaryKeyword:String(data.primary_keyword??data.primaryKeyword??""),secondaryKeywords:Array.isArray(data.secondary_keywords)?data.secondary_keywords:Array.isArray(data.secondaryKeywords)?data.secondaryKeywords:[],content:data.content??"",imageAlt:String(data.image_alt??data.imageAlt??"")},records);
         return {ok:true,content:{id:String(record.id??""),slug:String(record.slug??""),title:String(data.title??record.slug??"Untitled"),collection:record.collection,updatedAt:record.updatedAt??record.updated_at??null},analysis};
+      }},
+      "brief/generate":{methods:["POST"],request:{body:"json"},permission:"editorial:manage",handler:async(ctx)=>{
+        const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>,id=typeof body.id==="string"?body.id:"";
+        const proposals=await readProposals(ctx),proposal=proposals.find(item=>item.id===id);
+        if(!proposal)return {ok:false,error:"Topic proposal was not found."};
+        const strategy=await readStrategy(ctx);
+        const brief={objective:"Create a useful, evidence-led article that supports "+strategy.businessFocus, audience:strategy.audience,searchIntent:"Informational: help readers understand "+proposal.primaryKeyword+" and make a more informed decision.",angle:"Answer the reader's practical question behind "+proposal.primaryKeyword+" with clear explanations, useful comparisons and actionable guidance.",outline:[
+          {heading:"Introduction: the reader's question",purpose:"Explain the problem and why the topic matters to the intended audience."},
+          {heading:"What readers need to understand",purpose:"Define the key concepts and clarify common misconceptions."},
+          {heading:"Options, factors and practical considerations",purpose:"Compare relevant options and explain how readers can evaluate them."},
+          {heading:"How to choose or take the next step",purpose:"Provide a practical checklist or step-by-step guidance without unsupported claims."},
+          {heading:"Common mistakes and how to avoid them",purpose:"Address frequent questions and decisions that can lead to confusion."},
+          {heading:"Conclusion and next step",purpose:"Summarise the key points and suggest a relevant Optikal Bahari service or resource where appropriate."}
+        ],faqIdeas:["What should readers know about "+proposal.primaryKeyword+"?","How can readers choose the option that suits their needs?","What should readers check or ask before making a decision?"],internalLinks:(proposal.evidence?.closestMatches??[]).map(match=>({title:match.title,url:"/"+String(match.slug??"").replace(/^\\/+|\\/+$/g,"")+"/"})).filter(item=>item.url!== "//"),sourceUrls:(proposal.webSources??[]).map(source=>source.url).slice(0,5),guardrails:["Do not diagnose eye conditions or prescribe treatment.","Do not invent prices, product specifications, statistics or clinical claims.","Verify technical and medical statements against authoritative sources.","Use natural Indonesian and explain technical terms in plain language.","Keep the article original and do not paraphrase sources as if they were first-hand experience."],createdAt:new Date().toISOString()};
+        const updated={...proposal,briefStatus:"draft" as const,contentBrief:brief,updatedAt:new Date().toISOString()};
+        const next=[updated,...proposals.filter(item=>item.id!==id)];
+        await ctx.kv.set(PROPOSALS_KEY,next);
+        return {ok:true,proposal:updated,proposals:next};
+      }},
+      "brief/approve":{methods:["POST"],request:{body:"json"},permission:"editorial:manage",handler:async(ctx)=>{
+        const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>,id=typeof body.id==="string"?body.id:"";
+        const proposals=await readProposals(ctx),proposal=proposals.find(item=>item.id===id);
+        if(!proposal||!proposal.contentBrief)return {ok:false,error:"Generate and review the content brief before approving it."};
+        const updated={...proposal,status:"approved" as const,briefStatus:"approved" as const,updatedAt:new Date().toISOString()};
+        const next=[updated,...proposals.filter(item=>item.id!==id)];
+        await ctx.kv.set(PROPOSALS_KEY,next);
+        return {ok:true,proposal:updated,proposals:next};
       }},
       "analysis/results":{methods:["GET"],permission:"content:read",handler:async(ctx)=>({ok:true,results:await readAnalyses(ctx)})},
       "analysis/save":{methods:["POST"],request:{body:"json"},permission:"editorial:manage",handler:async(ctx)=>{
