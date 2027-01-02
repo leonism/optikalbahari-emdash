@@ -433,7 +433,8 @@ export function EditorialPage() {
         <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><strong>Editorial quality score: {result.qualityScore ?? "—"}/100</strong><Badge variant={Number(result.qualityScore)>=80?"success":"secondary"}>{Number(result.qualityScore)>=80?"Ready for editor review":"Needs improvement"}</Badge></div>
         {result.qualityChecks?.some((check:any)=>!check.passed)?<ul>{result.qualityChecks.filter((check:any)=>!check.passed).map((check:any)=><li key={check.key}>{check.detail}</li>)}</ul>:null}
         {result.needsFactCheck ? <p role="status"><WarningCircleIcon size={16} /> Fact-checking and source verification are required before publication.</p> : null}
-        {result.imageUrl ? <img src={result.imageUrl} alt={result.title} style={{ display: "block", width: "100%", maxWidth: 560, height: "auto", borderRadius: 8, margin: "12px 0" }} /> : null}
+        {result.imageUrl ? <img src={result.imageUrl} alt={result.imageAlt || result.title} style={{ display: "block", width: "100%", maxWidth: 560, height: "auto", borderRadius: 8, margin: "12px 0" }} /> : null}
+        {result.schemaRecommendations?.length ? <div style={{...panel,marginTop:12}}><h3 style={{display:"flex",alignItems:"center",gap:8,marginTop:0}}><MagnifyingGlassIcon size={17}/> Structured data recommendations</h3><ul>{result.schemaRecommendations.map((item:string,index:number)=><li key={index}>{item}</li>)}</ul><p style={muted}>Recommendations only. Confirm that the site template implements the corresponding schema before assuming it is live.</p></div>:null}
         <a href={result.adminPath}>Open draft in EmDash</a>
       </section> : null}
     </section>
