@@ -95,7 +95,7 @@ export function CloudinaryWorkspacePage() {
     setTags(tagResult.tags ?? []);
   }, []);
 
-  const loadAssets = React.useCallback(async (pageCursor: string | null) => {
+  const loadAssets = React.useCallback(async (pageCursor: string | null, append = false) => {
     setLoading(true);
     setError("");
     try {
@@ -103,14 +103,19 @@ export function CloudinaryWorkspacePage() {
         "/_emdash/api/plugins/cloudinary-media-tools/assets",
         { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder, tag, search, metadataField, metadataValue, recent: view === "recent", cursor: pageCursor, limit: 48 }) },
       );
-      setAssets(result.assets ?? []);
+      const pageAssets = result.assets ?? [];
+      setAssets((current) => append
+        ? [...current, ...pageAssets.filter((item) => !current.some((existing) => existing.asset_id === item.asset_id))]
+        : pageAssets);
       setNextCursor(result.nextCursor ?? null);
       setTotalCount(result.totalCount ?? null);
       setCursor(pageCursor);
     } catch (err) {
-      setAssets([]);
-      setNextCursor(null);
-      setTotalCount(null);
+      if (!append) {
+        setAssets([]);
+        setNextCursor(null);
+        setTotalCount(null);
+      }
       setError(err instanceof Error ? err.message : String(err));
     } finally { setLoading(false); }
   }, [folder, tag, search, metadataField, metadataValue, view]);
@@ -354,7 +359,7 @@ export function CloudinaryWorkspacePage() {
       {loading ? <div style={{ color: muted, fontSize: 13 }}>Fetching assets from Cloudinary…</div> : null}
       <footer style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <span style={{ color: muted, fontSize: 12 }}>{cursor ? "Later page" : "First page"}</span>
-        <button type="button" disabled={!nextCursor || loading} onClick={() => void loadAssets(nextCursor)} style={{ ...buttonStyle, opacity: nextCursor && !loading ? 1 : .5 }}>Load more</button>
+        <button type="button" disabled={!nextCursor || loading} onClick={() => void loadAssets(nextCursor, true)} style={{ ...buttonStyle, opacity: nextCursor && !loading ? 1 : .5 }}>{loading ? "Loading…" : "Load more"}</button>
       </footer>
 
       {editingAsset ? <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setEditingAsset(null); }} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,.58)", display: "grid", placeItems: "center", padding: 18 }}>

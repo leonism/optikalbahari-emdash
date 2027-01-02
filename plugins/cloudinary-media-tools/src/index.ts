@@ -130,7 +130,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
           type: "cloudinaryImage",
           label: "Cloudinary Image",
           icon: "image",
-          description: "Insert an image from the connected Cloudinary media source without leaving the article editor.",
+          description: "Browse or upload a Cloudinary image, then insert it into the article. Reopen this block to replace the image or update its alternative text and caption without leaving the editor.",
           placeholder: "Choose a Cloudinary image…",
           fields: [
             { type: "media_picker", action_id: "id", label: "Image" },
