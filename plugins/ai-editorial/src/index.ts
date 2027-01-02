@@ -407,7 +407,7 @@ function buildImportedAnalyticsContext(snapshots:EditorialOpsState["snapshots"],
   if(provider==="gsc"){
     const clicks=rows.reduce((sum,row)=>sum+(row.clicks??0),0);
     const impressions=rows.reduce((sum,row)=>sum+(row.impressions??0),0);
-    const averagePosition=rows.length?rows.reduce((sum,row)=>sum+(row.averagePosition??0),0)/rows.length:0;
+    const averagePosition=impressions?rows.reduce((sum,row)=>sum+(row.averagePosition??0)*(row.impressions??0),0)/impressions:0;
     return {periodStart:latest.periodStart,periodEnd:latest.periodEnd,clicks,impressions,ctr:impressions?clicks/impressions*100:0,averagePosition,topPages:[...rows].sort((a,b)=>(b.clicks??0)-(a.clicks??0)).slice(0,10).map(row=>({path:row.path,clicks:row.clicks??0,impressions:row.impressions??0,ctr:row.ctrPercent??0,averagePosition:row.averagePosition??0}))};
   }
   const sessions=rows.reduce((sum,row)=>sum+(row.sessions??0),0);
@@ -566,7 +566,7 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
     const operations=await readEditorialOps(ctx);
     const gscContext=editorialSettings.useSearchConsole?buildImportedAnalyticsContext(operations.snapshots,"gsc"):{};
     const ga4Context=editorialSettings.useAnalytics?buildImportedAnalyticsContext(operations.snapshots,"ga4"):{};
-    const existingUrls=[...new Set(operations.snapshots.flatMap(snapshot=>snapshot.rows.map(row=>"https://www.optikalbahari.com"+row.path)))].slice(0,100);
+    const existingUrls=[...new Set(operations.snapshots.flatMap(snapshot=>snapshot.rows.map(row=>typeof row.path==="string"&&row.path.startsWith("/")&&!row.path.startsWith("//")?"https://www.optikalbahari.com"+row.path:"")).filter(Boolean))].slice(0,100);
     const parts=today.split("-").map(Number);
     const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86_400_000);
     const start=((dayNumber%DAILY_TOPICS.length)+DAILY_TOPICS.length)%DAILY_TOPICS.length;
