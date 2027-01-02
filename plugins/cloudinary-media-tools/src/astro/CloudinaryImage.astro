@@ -1,6 +1,6 @@
 ---
 const node = (Astro.props.node ?? {}) as Record<string, unknown>;
-const rawUrl = typeof node.url === "string" ? node.url : "";
+const rawUrl = typeof node.id === "string" ? node.id : "";
 const alt = typeof node.alt === "string" ? node.alt : "";
 const caption = typeof node.caption === "string" ? node.caption : "";
 const transform = (url: string, width: number): string => {
