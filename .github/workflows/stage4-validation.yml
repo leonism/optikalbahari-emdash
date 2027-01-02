@@ -63,6 +63,11 @@ jobs:
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             attempts=6
+            if [[ "$PR_HEAD_REF" == feat/ai-editorial-* ]]; then
+              # Long AI Editorial branch aliases must come from Cloudflare's
+              # deployment metadata, including its generated four-character hash.
+              attempts=36
+            fi
             for attempt in $(seq 1 "$attempts"); do
               comments="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments")"
               payload="$(printf '%s' "$comments" | jq -r '.[] | .body | strings | split("\n")[] | select(startswith("[cloudflare-bot-data]: #")) | ltrimstr("[cloudflare-bot-data]: #")' | tail -n 1)"
@@ -77,12 +82,11 @@ jobs:
               fi
               sleep 10
             done
-            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
             if [[ "$PR_HEAD_REF" == feat/ai-editorial-* ]]; then
-              # Cloudflare's preview metadata exposes a 37-character branch slug
-              # for this worker name; preserve that exact DNS-safe truncation.
-              slug="${slug:0:37}"
+              echo "Cloudflare has not reported a deployed preview URL for commit $PR_HEAD_SHA yet; refusing to guess a branch alias." >&2
+              exit 1
             fi
+            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
             url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
             echo "Using branch-scoped Cloudflare preview hostname: $url"
             echo "url=$url" >> "$GITHUB_OUTPUT"
