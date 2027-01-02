@@ -1,5 +1,6 @@
 import * as React from "react";
 import { apiFetch } from "@emdash-cms/admin";
+import { Tabs } from "@cloudflare/kumo";
 import { parsePerformanceCsv } from "../editorial-operations";
 
 const field:React.CSSProperties={display:"grid",gap:5,fontWeight:600};
@@ -20,6 +21,7 @@ async function request(path:string,body?:unknown){
 }
 
 export function EditorialOperationsPanel(){
+  const [activeTab,setActiveTab]=React.useState("research");
   const [sourceUrls,setSourceUrls]=React.useState("");
   const [claims,setClaims]=React.useState("");
   const [research,setResearch]=React.useState<any>(null);
@@ -99,7 +101,12 @@ export function EditorialOperationsPanel(){
   }
 
   return <section style={{display:"grid",gap:16,marginTop:16}}>
-    <section style={{border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:12,padding:16}}>
+    <Tabs variant="underline" value={activeTab} onValueChange={setActiveTab} tabs={[
+      {value:"research",label:"Research & Fact Check"},
+      {value:"calendar",label:"Editorial Calendar"},
+      {value:"performance",label:"Performance & GEO"}
+    ]}/>
+    <div hidden={activeTab!=="research"}><section style={{border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:12,padding:16}}>
       <h2 style={{fontSize:18,fontWeight:700,marginTop:0}}>Research & Fact-check Workbench</h2>
       <p style={muted}>Retrieve up to three HTTPS sources, inspect their excerpts, and compare claims against the retrieved text. This is an evidence-assistance tool, not an automated truth verdict.</p>
       <label style={field}>Source URLs (one per line)<textarea value={sourceUrls} onChange={e=>setSourceUrls(e.target.value)} rows={3} style={control} placeholder="https://www.who.int/..."/></label>
@@ -120,9 +127,9 @@ export function EditorialOperationsPanel(){
         </article>)}</>:null}
         <p style={muted}>{research.disclaimer}</p>
       </div>:null}
-    </section>
+    </section></div>
 
-    <section style={{border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:12,padding:16}}>
+    <div hidden={activeTab!=="calendar"}><section style={{border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:12,padding:16}}>
       <h2 style={{fontSize:18,fontWeight:700,marginTop:0}}>Editorial Calendar & Content Refresh</h2>
       <p style={muted}>Plan topics and track editorial status. Refresh suggestions combine page age with imported Search Console and Analytics signals.</p>
       <form onSubmit={saveCalendar} style={{display:"grid",gap:10}}>
@@ -144,9 +151,9 @@ export function EditorialOperationsPanel(){
       </li>)}</ul>:<p style={muted}>No editorial items yet.</p>}
       <h3>Refresh recommendations</h3>
       {refreshCandidates.length?<ul>{refreshCandidates.map((item:any)=><li key={item.id||item.slug} style={{marginBottom:8}}><a href={item.url} target="_blank" rel="noreferrer">{item.title}</a> · {item.priority} priority<p style={muted}>{item.reasons.join(" ")} {item.action}</p></li>)}</ul>:<p style={muted}>No refresh candidates found in the available content and performance data.</p>}
-    </section>
+    </section></div>
 
-    <section style={{border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:12,padding:16}}>
+    <div hidden={activeTab!=="performance"}><section style={{border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:12,padding:16}}>
       <h2 style={{fontSize:18,fontWeight:700,marginTop:0}}>SEO & GEO Performance</h2>
       <p style={muted}>Import aggregated page-level exports from Google Search Console or GA4. Imports are stored in the existing EmDash KV store. Live Google API sync is not configured, so no live metrics are implied.</p>
       <form onSubmit={importPerformance} style={{display:"grid",gap:10}}>
@@ -180,7 +187,7 @@ export function EditorialOperationsPanel(){
         </form>
         {performance.visibilityObservations?.length?<ul>{performance.visibilityObservations.slice().reverse().slice(0,10).map((item:any)=><li key={item.id}>{new Date(item.observedAt).toLocaleDateString()} · {item.platform} · {item.mentioned?"Mentioned":"Not mentioned"} · {item.query}</li>)}</ul>:<p style={muted}>No manual AI-search observations recorded yet. This is not automated AI-search monitoring.</p>}
       </div>:null}
-    </section>
+    </section></div>
     {error?<p role="alert" style={{color:"#b91c1c",border:"1px solid #fecaca",borderRadius:8,padding:10}}>{error}</p>:null}
     {message?<p role="status" style={{border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:8,padding:10}}>{message}</p>:null}
   </section>;
