@@ -20,7 +20,24 @@ function taxonomyValues(value:unknown):string[] {
   return [];
 }
 
-async function readProposals(ctx:any):Promise<TopicProposal[]> {
+
+async function searchPublicWeb(query:string){
+  const cleanQuery=query.trim().slice(0,160);
+  if(!cleanQuery)throw new Error("Enter a topic or keyword to research.");
+  const response=await fetch("https://html.duckduckgo.com/html/?q="+encodeURIComponent(cleanQuery),{headers:{Accept:"text/html"},signal:AbortSignal.timeout(12000)});
+  if(!response.ok)throw new Error("The free web search provider returned HTTP "+response.status+". Try again later.");
+  const html=await response.text();
+  const decode=(value:string)=>value.replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#x27;|&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/\\s+/g," ").trim();
+  const anchors=[...html.matchAll(/<a[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)];
+  const snippets=[...html.matchAll(/<a[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\\s\\S]*?)<\\/a>/gi)].map(match=>decode(match[1]));
+  const sources=anchors.slice(0,5).flatMap((match,index)=>{
+    let href=decode(match[1]);
+    try{const parsed=new URL(href.startsWith("//")?"https:"+href:href);if(parsed.hostname.endsWith("duckduckgo.com")&&parsed.searchParams.has("uddg"))href=parsed.searchParams.get("uddg")??href;}catch{}
+    try{const url=new URL(href);if(!["http:","https:"].includes(url.protocol))return[];return[{title:decode(match[2]).slice(0,240),url:url.toString(),snippet:snippets[index]??"",query:cleanQuery}];}catch{return[];}
+  }).filter(item=>item.title&&item.url);
+  return {query:cleanQuery,provider:"DuckDuckGo HTML search",sources,sourceCount:sources.length,researchedAt:new Date().toISOString(),note:"Free web-search results are discovery evidence, not verified keyword volume, rankings or endorsement. Review each source before using it."};
+}
+\nasync function readProposals(ctx:any):Promise<TopicProposal[]> {
   const value=await ctx.kv.get(PROPOSALS_KEY).catch(()=>[]);
   return Array.isArray(value)?value as TopicProposal[]:[];
 }
@@ -63,9 +80,18 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         const published=records.filter((record:any)=>String(record.status??record.data?.status??"").toLowerCase()==="published");
         return {ok:true,total:records.length,published:published.length,posts:published.filter((record:any)=>record.collection==="posts").length,pages:published.filter((record:any)=>record.collection==="pages").length,items:published.slice(0,400).map((record:any)=>({id:String(record.id??""),slug:String(record.slug??""),title:String(record.data?.title??record.slug??"Untitled"),collection:record.collection,updatedAt:record.updatedAt??record.updated_at??null,categories:taxonomyValues(record.data?.categories??record.data?.category),tags:taxonomyValues(record.data?.tags??record.data?.tag)}))};
       }},
+      "research/search":{methods:["POST"],request:{body:"json"},permission:"editorial:manage",handler:async(ctx)=>{
+        const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
+        try{return {ok:true,...await searchPublicWeb(typeof body.query==="string"?body.query:"")};}catch(error){return {ok:false,error:error instanceof Error?error.message:"Web research failed."};}
+      }},
       discover:{methods:["POST"],request:{body:"json"},permission:"editorial:manage",handler:async(ctx)=>{
+        const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
         const [strategy,existing,records]=await Promise.all([readStrategy(ctx),readProposals(ctx),listContent(ctx)]);
-        const found=discoverTopicProposals(strategy,records,existing);
+        const webResearch=Array.isArray(body.webResearch)?body.webResearch as any[]:[];
+        const webSeeds=webResearch.flatMap(group=>Array.isArray(group?.sources)?group.sources.slice(0,5).map((source:any)=>({title:String(source.title??"").slice(0,180),primaryKeyword:String(group.query??"").slice(0,120),category:strategy.categories[0]??"Umum"})).filter(item=>item.title&&item.primaryKeyword):[]);
+        const researchStrategy=webSeeds.length?{...strategy,seedTopics:[...strategy.seedTopics,...webSeeds].slice(0,50)}:strategy;
+        const found=discoverTopicProposals(researchStrategy,records,existing);
+        for(const proposal of found){const matches=webResearch.filter(group=>String(group.query??"").toLocaleLowerCase("id")===proposal.primaryKeyword.toLocaleLowerCase("id"));proposal.webSources=matches.flatMap(group=>(group.sources??[]).slice(0,5)).slice(0,10);}
         const merged=[...found,...existing].slice(0,200);
         await ctx.kv.set(PROPOSALS_KEY,merged);
         return {ok:true,created:found.length,createdProposals:found,proposals:merged,strategy,contentAnalysed:records.filter((record:any)=>String(record.status??record.data?.status??"").toLowerCase()==="published").length};
