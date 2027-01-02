@@ -245,7 +245,6 @@ export function EditorialPage() {
         <Tabs variant="underline" value={activeTab} onValueChange={(value)=>{setActiveTab(value);if(value==="schedule"||value==="overview")void loadStatus();}} tabs={[
           { value: "overview", label: "Overview" },
           { value: "schedule", label: "Schedule" },
-          { value: "seo", label: "SEO Optimiser" },
           { value: "operations", label: "Editorial Operations" },
           { value: "performance", label: "Performance & GEO" },
           { value: "draft", label: "Generate Draft" },
@@ -264,11 +263,11 @@ export function EditorialPage() {
         <div className="ai-integration-grid">
           <div className="ai-integration-item">
             <strong>Cloudflare API</strong>
-            <div className="ai-status-value"><Badge variant={status?.cloudflareTokenReady ? "success" : "error"} icon={status?.cloudflareTokenReady ? CheckCircleIcon : WarningCircleIcon}>{status?.cloudflareTokenReady ? "Connected" : "Not connected"}</Badge></div>
+            <div className="ai-status-value"><Badge variant={!status ? "secondary" : status.cloudflareTokenReady ? "success" : "error"} icon={!status ? undefined : status.cloudflareTokenReady ? CheckCircleIcon : WarningCircleIcon}>{!status ? "Checking…" : status.cloudflareTokenReady ? "Connected" : "Not connected"}</Badge></div>
           </div>
           <div className="ai-integration-item">
             <strong>Workers AI access</strong>
-            <div className="ai-status-value"><Badge variant={status?.aiModelsReady ? "success" : "error"} icon={status?.aiModelsReady ? CheckCircleIcon : WarningCircleIcon}>{status?.aiModelsReady ? "Verified" : "Not verified"}</Badge></div>
+            <div className="ai-status-value"><Badge variant={!status ? "secondary" : status.aiModelsReady ? "success" : "error"} icon={!status ? undefined : status.aiModelsReady ? CheckCircleIcon : WarningCircleIcon}>{!status ? "Checking…" : status.aiModelsReady ? "Verified" : "Not verified"}</Badge></div>
           </div>
           <div className="ai-integration-item">
             <strong>Text model</strong>
@@ -280,7 +279,7 @@ export function EditorialPage() {
           </div>
           <div className="ai-integration-item">
             <strong>Cloudinary plan and usage</strong>
-            <span className="ai-status-value">{cloudinary ? cloudinary.plan + " · " + cloudinary.usedCredits + " / " + cloudinary.limitCredits + " credits" : "Not verified"} <Badge variant={status?.cloudinaryReady ? "success" : "error"}>{status?.cloudinaryReady ? "Ready" : "Unavailable"}</Badge></span>
+            <span className="ai-status-value">{!status ? "Checking…" : cloudinary ? cloudinary.plan + " · " + cloudinary.usedCredits + " / " + cloudinary.limitCredits + " credits" : "Not verified"} <Badge variant={!status ? "secondary" : status.cloudinaryReady ? "success" : "error"}>{!status ? "Checking…" : status.cloudinaryReady ? "Ready" : "Unavailable"}</Badge></span>
           </div>
           <div className="ai-integration-item">
             <strong>Daily workflow budget</strong>
@@ -288,19 +287,16 @@ export function EditorialPage() {
           </div>
           <div className="ai-integration-item">
             <strong>Account Workers AI usage today</strong>
-            <span className="ai-status-value">{freeTier.accountNeuronsToday == null ? "Not verified" : freeTier.accountNeuronsToday + " neurons"} · {freeTier.remainingNeurons == null ? "Remaining allocation unavailable" : freeTier.remainingNeurons + " free neurons remaining"} <Badge variant={freeTier.usageVerified ? "success" : "error"}>{freeTier.usageVerified ? "Verified" : "Unverified"}</Badge></span>
+            <span className="ai-status-value">{!status ? "Checking…" : freeTier.accountNeuronsToday == null ? "Not verified" : freeTier.accountNeuronsToday + " neurons"} · {!status ? "Checking allocation" : freeTier.remainingNeurons == null ? "Remaining allocation unavailable" : freeTier.remainingNeurons + " free neurons remaining"} <Badge variant={!status ? "secondary" : freeTier.usageVerified ? "success" : "error"}>{!status ? "Checking…" : freeTier.usageVerified ? "Verified" : "Unverified"}</Badge></span>
           </div>
           <div className="ai-integration-item">
             <strong>Daily draft schedule</strong>
-            <span className="ai-status-value"><Badge variant={daily.enabled ? "success" : "secondary"}>{daily.enabled ? "Active" : "Inactive"}</Badge>{daily.enabled ? daily.time + " WIB" : "No daily run scheduled"}</span>
+            <span className="ai-status-value"><Badge variant={daily.enabled ? "success" : "secondary"}>{!status ? "Checking…" : daily.enabled ? "Active" : "Inactive"}</Badge>{!status ? "" : daily.enabled ? daily.time + " WIB" : "No daily run scheduled"}</span>
           </div>
         </div>
 
-        {!status?.aiModelsReady && status?.modelCheckError ? <p role="alert"><WarningCircleIcon size={16} /> {status.modelCheckError}</p> : null}
-        {!status?.cloudinaryReady ? <p role="alert"><WarningCircleIcon size={16} /> Image uploads are paused until the Cloudinary Free plan and five-credit safety buffer can be verified.</p> : null}
-        {!freeTier.usageVerified ? <p role="alert"><WarningCircleIcon size={16} /> Draft generation is locked until account-wide Workers AI usage can be verified. {freeTier.usageError ?? "Check the existing token's Account Analytics Read permission."}</p> : null}
-        {freeTier.accountNeuronsToday != null && freeTier.accountNeuronsToday > (freeTier.maxAccountUsageBeforeRunNeurons ?? 7000) ? <p role="alert"><WarningCircleIcon size={16} /> The account usage safety threshold has been reached. Inference is paused to protect the free allocation.</p> : null}
-        <p style={{ ...muted, marginBottom: 0 }}>The workflow selects from the evergreen topic queue, checks for likely title and slug duplicates, and prepares at most one draft per Jakarta day. Drafts require editorial review and fact-checking. Nothing is published automatically.</p>
+        {status ? <>{!status.aiModelsReady && status.modelCheckError ? <p role="alert"><WarningCircleIcon size={16} /> {status.modelCheckError}</p> : null}{!status.cloudinaryReady ? <p role="alert"><WarningCircleIcon size={16} /> Image uploads are paused because the Cloudinary plan or five-credit safety buffer could not be verified.</p> : null}{!freeTier.usageVerified ? <p role="alert"><WarningCircleIcon size={16} /> Draft generation is locked because account-wide Workers AI usage could not be verified. {freeTier.usageError ?? "Check the existing token's Account Analytics Read permission."}</p> : null}{freeTier.accountNeuronsToday != null && freeTier.accountNeuronsToday > (freeTier.maxAccountUsageBeforeRunNeurons ?? 7000) ? <p role="alert"><WarningCircleIcon size={16} /> The account usage safety threshold has been reached. Inference is paused to protect the free allocation.</p> : null}</> : <div aria-busy="true" style={{display:"grid",gap:8}}><div style={{height:12,width:"70%",borderRadius:6,background:"var(--color-kumo-line)"}}/><div style={{height:12,width:"55%",borderRadius:6,background:"var(--color-kumo-line)"}}/><p style={muted}>Verifying integrations and usage safeguards…</p></div>}
+        <p style={{ ...muted, marginBottom: 0 }}>The workflow selects from the approved topic queue managed in SEO & Content Intelligence, checks for likely title and slug duplicates, and prepares at most one draft per Jakarta day. Drafts require editorial review and fact-checking. Nothing is published automatically.</p>
       </div>
 
       
@@ -327,10 +323,11 @@ export function EditorialPage() {
           </div>
         </div>
         <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:10,marginBottom:12}}>
-          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><FileTextIcon size={16}/> Topic queue</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{daily.topicQueueSize ?? "—"}</div><small style={muted}>Curated evergreen topics</small></div>
+          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><FileTextIcon size={16}/> Topic queue</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{daily.topicQueueSize ?? "—"}</div><small style={muted}>Approved and ready to generate</small></div>
           <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><CheckCircleIcon size={16}/> Weekly cadence</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{articlesPerWeek} drafts</div><small style={muted}>Maximum scheduled runs</small></div>
           <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><ArrowsClockwiseIcon size={16}/> Automatic recovery</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>Enabled</div><small style={muted}>Retry after transient generation failures</small></div>
         </div>
+        <div style={{...panel,display:"grid",gap:8,marginBottom:12}}><strong>Upcoming topic queue</strong><p style={muted}>These are the approved topics AI Editorial is eligible to generate. Research, edit and approve proposals in the separate SEO &amp; Content Intelligence workspace.</p>{daily.topicQueue?.length ? daily.topicQueue.map((topic:any,index:number)=><div key={topic.id??index} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--color-kumo-line)",paddingTop:8}}><span><strong>{topic.topic}</strong><small style={{display:"block",...muted}}>Primary keyword: {topic.primaryKeyword}{topic.category?" · "+topic.category:""}</small></span><Badge variant="success">Approved</Badge></div>) : <p style={muted}>No approved topics are queued. Open SEO &amp; Content Intelligence → New Content to discover and approve topics. Automation will skip generation while this queue is empty.</p>}</div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--color-kumo-line)" }}>
           {daily.nextRunAt ? <span style={muted}>Next run: {formatTime(daily.nextRunAt)} WIB</span> : <span style={muted}>Next run: Not scheduled</span>}
           {daily.lastRunAt ? <span style={muted}>Last run: {formatTime(daily.lastRunAt)} WIB</span> : <span style={muted}>Last run: No previous run</span>}
