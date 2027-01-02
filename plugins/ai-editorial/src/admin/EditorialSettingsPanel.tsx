@@ -1,6 +1,6 @@
 import * as React from "react";
 import { apiFetch } from "@emdash-cms/admin";
-import { Button, InputArea, Badge } from "@cloudflare/kumo";
+import { Button, Badge } from "@cloudflare/kumo";
 import { CheckCircleIcon, GearIcon, FloppyDiskIcon, WarningCircleIcon, CalendarBlankIcon, ArticleIcon, ChatCircleTextIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 type Settings = {
@@ -25,7 +25,7 @@ export function EditorialSettingsPanel(){
  const [value,setValue]=React.useState<Settings>(defaults),[loading,setLoading]=React.useState(true),[saving,setSaving]=React.useState(false),[error,setError]=React.useState(""),[notice,setNotice]=React.useState("");
  const update=(key:keyof Settings,next:any)=>setValue(current=>({...current,[key]:next}));
  React.useEffect(()=>{void (async()=>{try{const r=await apiFetch("/_emdash/api/plugins/ai-editorial/settings");const p=await r.json() as any;const d=p?.data??p;if(!r.ok||p?.success===false||d?.ok===false)throw new Error(d?.error||"Unable to load editorial settings.");setValue({...defaults,...d.settings});}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setLoading(false);}})();},[]);
- async function save(){setSaving(true);setError("");setNotice("");try{const r=await apiFetch("/_emdash/api/plugins/ai-editorial/settings",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(value)});const p=await r.json() as any;const d=p?.data??p;if(!r.ok||p?.success===false||d?.ok!==true)throw new Error(d?.error||"Settings were not saved.");const verify=await apiFetch("/_emdash/api/plugins/ai-editorial/settings");const vp=await verify.json() as any;const vd=vp?.data??vp;if(!verify.ok||vp?.success===false||JSON.stringify(vd?.settings)!==JSON.stringify(d.settings))throw new Error("Settings were accepted but could not be verified after reload.");setValue({...defaults,...vd.settings});setNotice("Editorial settings saved and verified.");}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setSaving(false);}}
+ async function save(){setSaving(true);setError("");setNotice("");try{const r=await apiFetch("/_emdash/api/plugins/ai-editorial/settings/save",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(value)});const p=await r.json() as any;const d=p?.data??p;if(!r.ok||p?.success===false||d?.ok!==true)throw new Error(d?.error||"Settings were not saved.");const verify=await apiFetch("/_emdash/api/plugins/ai-editorial/settings");const vp=await verify.json() as any;const vd=vp?.data??vp;if(!verify.ok||vp?.success===false||JSON.stringify(vd?.settings)!==JSON.stringify(d.settings))throw new Error("Settings were accepted but could not be verified after reload.");setValue({...defaults,...vd.settings});setNotice("Editorial settings saved and verified.");}catch(e){setError(e instanceof Error?e.message:String(e));}finally{setSaving(false);}}
  const toggle=(key:keyof Settings,title:string,description:string)=><label style={{display:"flex",gap:10,alignItems:"flex-start",cursor:"pointer"}}><input type="checkbox" checked={Boolean(value[key])} onChange={e=>update(key,e.target.checked)} /><span><strong>{title}</strong><br/><small style={{color:"var(--color-kumo-subtle)"}}>{description}</small></span></label>;
  return <section style={{display:"grid",gap:16}}>
   <header style={{display:"flex",gap:10,alignItems:"center"}}><GearIcon size={22}/><div><h2 style={{margin:0}}>Editorial settings</h2><p style={{margin:"4px 0 0",color:"var(--color-kumo-subtle)",fontSize:13}}>Set reusable defaults for daily automation and manual article generation. Article briefs can override these defaults.</p></div></header>
@@ -50,8 +50,8 @@ export function EditorialSettingsPanel(){
    </div></div>
    <div style={card}><h3 style={{marginTop:0,display:"flex",alignItems:"center",gap:8}}><MagnifyingGlassIcon size={18}/> SEO and research controls</h3><div style={{display:"grid",gap:14}}>
     {toggle("includeSourceResearch","Research source material","Retrieve and ground article claims in supplied or approved public sources.")}
-    {toggle("useSearchConsole","Use Google Search Console insights","Use aggregate queries, impressions, clicks and positions when a connected source is available.")}
-    {toggle("useAnalytics","Use Google Analytics insights","Use aggregate organic sessions and engagement signals when a connected source is available.")}
+    {toggle("useSearchConsole","Use Google Search Console insights","Use aggregate queries, impressions, clicks and positions included in the article brief. Do not infer missing metrics.")}
+    {toggle("useAnalytics","Use Google Analytics insights","Use aggregate organic sessions and engagement signals included in the article brief. Do not infer missing metrics.")}
     {toggle("includeInternalLinks","Recommend internal links","Use the existing Optikal Bahari content library; never invent URLs.")}
     {toggle("includeFaq","Generate useful FAQs","Include reader questions only when they add distinct value.")}
     {toggle("includeSchema","Recommend structured data","Recommend appropriate schema types without claiming they have been deployed.")}
