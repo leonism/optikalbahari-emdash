@@ -51,6 +51,8 @@ test("accepts only HTTPS trusted research URLs and limits the list", () => {
   const settings = normalizeEditorialSettings({ trustedSourceUrls: [
     "https://www.aao.org/eye-health",
     "http://example.com/not-secure",
+    "https://127.0.0.1/private",
+    "https://169.254.169.254/latest/meta-data",
     "javascript:alert(1)",
     ...Array.from({length: 12}, (_, index) => "https://example.org/source-" + index)
   ] });
