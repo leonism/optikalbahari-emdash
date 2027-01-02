@@ -328,7 +328,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
             const assetId = typeof input.assetId === "string" ? input.assetId : "";
             const assetIds = Array.isArray(input.assetIds) ? input.assetIds.filter((item): item is string => typeof item === "string") : [];
-            if (!/^[a-f0-9]{32}$/i.test(assetId) || assetIds.length < 1 || assetIds.length > 100 || assetIds.some((id) => !/^[a-f0-9]{32}$/i.test(id) || id === assetId)) {
+            if (!/^[a-f0-9]{32}$/i.test(assetId) || assetIds.length < 1 || assetIds.length > 10 || assetIds.some((id) => !/^[a-f0-9]{32}$/i.test(id) || id === assetId)) {
               return { ok: false, error: "A valid anchor asset and related asset IDs are required." };
             }
             const related = await Promise.all([assetId, ...assetIds].map((id) => cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(id))));
