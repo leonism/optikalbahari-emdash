@@ -35,7 +35,7 @@ async function getEnv(name: string): Promise<string | undefined> {
   }
 }
 
-async function cloudinaryRequest(path: string, init: RequestInit = {}): Promise<CloudinaryResponse> {
+async function cloudinaryRequest(ctx: any, path: string, init: RequestInit = {}): Promise<CloudinaryResponse> {
   const [apiKey, apiSecret] = await Promise.all([
     getEnv("CLOUDINARY_API_KEY"),
     getEnv("CLOUDINARY_API_SECRET"),
@@ -43,7 +43,7 @@ async function cloudinaryRequest(path: string, init: RequestInit = {}): Promise<
   if (!apiKey || !apiSecret) {
     throw new Error("Cloudinary credentials are missing from the Worker runtime. Configure CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET as Worker secrets.");
   }
-  const response = await fetch(CLOUDINARY_API + path, {
+  const response = await ctx.http.fetch(CLOUDINARY_API + path, {
     ...init,
     headers: {
       Authorization: "Basic " + btoa(apiKey + ":" + apiSecret),
@@ -123,10 +123,10 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         methods: ["GET"],
         handler: async (ctx) => {
           try {
-            const body = await cloudinaryRequest("/folders/search", {
+            const body = await cloudinaryRequest(ctx, "/folders/search", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ max_results: 500, sort_by: [{ path: "asc" }] }),
+              body: JSON.stringify({ max_results: 500 }),
             });
             return { ok: true, folders: body.folders ?? [], nextCursor: body.next_cursor };
           } catch (error) {
@@ -139,7 +139,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         methods: ["GET"],
         handler: async (ctx) => {
           try {
-            const body = await cloudinaryRequest("/tags/image?max_results=500");
+            const body = await cloudinaryRequest(ctx, "/tags/image?max_results=500");
             return { ok: true, tags: body.tags ?? [] };
           } catch (error) {
             ctx.log?.error?.({ err: error }, "Cloudinary tag listing failed");
@@ -157,7 +157,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
               : {};
             const limit = Math.max(1, Math.min(100, Number(input.limit) || 48));
             const cursor = typeof input.cursor === "string" ? input.cursor : "";
-            const body = await cloudinaryRequest("/resources/search", {
+            const body = await cloudinaryRequest(ctx, "/resources/search", {
               method: "POST",
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
