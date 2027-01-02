@@ -92,7 +92,7 @@ jobs:
               echo "Cloudflare has not reported a deployed preview URL for commit $PR_HEAD_SHA yet; refusing to guess a branch alias." >&2
               exit 1
             fi
-            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g' | cut -c1-39)"
+            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g' | cut -c1-39 | sed -E 's/-+$//')"
             url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
             echo "Using branch-scoped Cloudflare preview hostname: $url"
             echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -338,7 +338,17 @@ jobs:
         run: |
           set -euo pipefail
           headers=(-H "Authorization: Bearer $EMDASH_TOKEN" -H "X-EmDash-Request: 1" -H "Accept: application/json")
-          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/status" "${headers[@]}" --output /tmp/seo-intelligence-status.json
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/status" "${headers[@]}" --output /tmp/seo-intelligence-status.json; then
+              echo "Cloudflare preview API became ready on attempt $attempt."
+              break
+            fi
+            if [ "$attempt" -eq 36 ]; then
+              echo "Cloudflare preview did not become ready within 180 seconds."
+              exit 1
+            fi
+            sleep 5
+          done
           jq -e '(.data // .) as $d | $d.version == "1.0.0" and $d.strategy.approvalMode == "manual" and ($d.strategy.seedTopics | length) == 30 and ($d.proposalCount | type == "number")' /tmp/seo-intelligence-status.json >/dev/null
           curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/inventory" "${headers[@]}" --output /tmp/seo-intelligence-inventory.json
           jq -e '(.data // .) as $d | $d.ok == true and ($d.items | type == "array") and ($d.published | type == "number")' /tmp/seo-intelligence-inventory.json >/dev/null
