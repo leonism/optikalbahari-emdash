@@ -45,7 +45,7 @@ New Content turns research into a reviewable opportunity and then a structured c
 | Existing website content | Published posts and pages are compared with candidate topics to identify close matches and apparent content gaps. |
 | Free web research | **Research web & discover** runs up to five configured keyword/topic queries through DuckDuckGo's free HTML search results. Up to five source links are retained per proposal. |
 | Google Search Console | Query metrics can be pasted from a Search Console export using one consistent reporting period. The current plugin does not have a live Google Search Console API connection. Manually entered values are labelled as editor-supplied evidence. |
-| Topic suggestions | Editable starter topics and focus keywords provide the candidate seeds. Candidates are scored against business focus, categories and the published-content sample. They are not live keyword-volume estimates. |
+| AI topic suggestions | Uses the existing AI Editorial Workers AI model to propose topics, keywords, search intent and reader questions. Results are saved as editable seed topics and then scored against the published-content sample. |
 
 Free web search is a discovery aid. It does not provide search volume, keyword difficulty, ranking probability, competitor traffic or proof that a source is authoritative. Review every source before relying on it. The provider may throttle, change markup or return no usable results; retry later if a search fails.
 
@@ -123,7 +123,7 @@ AI Editorial owns:
 - Inventory search, category/tag filtering and pagination operate over that returned sample.
 - Free web search is subject to provider availability and markup changes.
 - Search Console data is not fetched live by this plugin. Paste an export to add query evidence.
-- Topic candidate scoring is a transparent lexical/business-fit heuristic, not an AI ranking forecast or keyword difficulty calculation.
+- AI topic suggestions are model-generated ideas, but candidate scoring remains a transparent lexical/business-fit heuristic, not an AI ranking forecast or keyword difficulty calculation.
 - Brief outlines and FAQ ideas are structured planning suggestions. Editors must verify claims and source quality.
 - The system excludes reviews and unpublished drafts from the inventory.
 
