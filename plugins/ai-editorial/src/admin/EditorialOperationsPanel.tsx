@@ -4,13 +4,11 @@ import { Button, Input, InputArea, Select, Tabs } from "@cloudflare/kumo";
 import {
   ArrowRightIcon,
   CalendarPlusIcon,
-  ChartLineUpIcon,
   CheckCircleIcon,
   EyeIcon,
   FloppyDiskIcon,
   MagnifyingGlassIcon,
   PencilSimpleIcon,
-  SparkleIcon,
   TrashIcon,
   UploadSimpleIcon,
   WarningCircleIcon,
