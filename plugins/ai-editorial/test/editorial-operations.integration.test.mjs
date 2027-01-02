@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPlugin } from "../src/index.ts";
+import { createPlugin, parseJsonObject } from "../src/index.ts";
 
 test("integration: all plugin routes declare valid EmDash RBAC permissions", () => {
   const plugin = createPlugin({ accountId:"test-account" });
@@ -149,4 +149,15 @@ test("integration: AI-search visibility observations persist and can be read bac
   const report = await plugin.routes.performance.handler(context(kv));
   assert.equal(report.visibilityObservations.length,1);
   assert.equal(report.visibilityObservations[0].id,saved.observation.id);
+});
+
+
+test("integration: AI article JSON parser accepts fenced and prose-wrapped complete objects", () => {
+  const article = { title:"Frame {fit} guide", excerpt:"A useful guide", sections:[{heading:"Fit",paragraphs:["Use a comfortable fit."]}] };
+  const parsed = parseJsonObject("Here is the article:\n\n```json\n"+JSON.stringify(article)+"\n```\n");
+  assert.deepEqual(parsed,article);
+});
+
+test("integration: AI article JSON parser rejects truncated model output", () => {
+  assert.throws(() => parseJsonObject('{"title":"Incomplete","sections":['), /malformed or incomplete article JSON/i);
 });
