@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 
 const baseUrl = (process.env.STAGING_URL || "").replace(/\/$/, "");
 const token = process.env.EMDASH_TOKEN || "";
@@ -167,6 +168,13 @@ for (const seedItem of seedMedia) {
   const imageBytes = await sourceResponse.arrayBuffer();
   if (imageBytes.byteLength < 1024) {
     throw new Error("Original seed image is unexpectedly small: " + seedItem.filename);
+  }
+  const sourceHash = "sha1:" + createHash("sha1").update(Buffer.from(imageBytes)).digest("hex");
+  if (item.contentHash && sourceHash !== item.contentHash) {
+    throw new Error("Original seed image checksum does not match the existing media record for " + seedItem.filename + ".");
+  }
+  if (item.size && imageBytes.byteLength !== item.size) {
+    throw new Error("Original seed image size does not match the existing media record for " + seedItem.filename + ".");
   }
 
   const form = new FormData();
