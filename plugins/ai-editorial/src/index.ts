@@ -724,7 +724,6 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
       imageUrl:mediaValue?.src??null,
       imageWarning,
       estimatedNeurons:actualNeurons,
-      needsFactCheck:true,
       factCheckStatus:"pending_editor_review",
       sourceCount:research.length,
       wordCount:article.wordCount,
