@@ -26,7 +26,7 @@ Existing Content has two responsive sub-tabs.
 
 ### Analysis progress
 
-Bulk analysis processes records individually. The progress bar reports completed records against the selected total, and the current item is shown while it runs. A failed record does not stop the remaining analysis. At the end, successful results and per-record failures are saved to plugin KV.
+Bulk analysis processes records in bounded batches of 20. The progress bar reports completed records against the selected total and the current batch while it runs. A failed batch or record does not stop the remaining analysis. At the end, successful results and per-record failures are saved to plugin KV.
 
 ### Analysis results
 
