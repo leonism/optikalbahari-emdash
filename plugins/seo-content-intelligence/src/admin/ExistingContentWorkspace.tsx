@@ -112,37 +112,58 @@ export function ExistingContentWorkspace() {
     setProgress({ done: 0, total: targets.length, label: "Preparing analysis" });
     const completed: AnalysisResult[] = [];
     let failed = 0;
+    const batchSize = 20;
 
-    for (let i = 0; i < targets.length; i++) {
-      const item = targets[i];
-      setProgress({ done: i, total: targets.length, label: "Analyzing " + (i + 1) + " of " + targets.length + ": " + item.title });
+    for (let start = 0; start < targets.length; start += batchSize) {
+      const batch = targets.slice(start, start + batchSize);
+      setProgress({
+        done: start,
+        total: targets.length,
+        label: "Analyzing items " + (start + 1) + "–" + (start + batch.length) + " of " + targets.length,
+      });
       try {
-        const data = await request("analyze-existing", { id: item.id, slug: item.slug });
-        completed.push({
-          id: item.id,
-          slug: item.slug,
-          title: item.title,
-          collection: item.collection,
-          score: Number(data.analysis?.score ?? 0),
-          checks: data.analysis?.checks ?? [],
-          suggestions: data.analysis?.suggestions ?? [],
-          analysedAt: new Date().toISOString(),
-        });
+        const data = await request("analyze-batch", { ids: batch.map(item => item.id) });
+        const batchResults: AnalysisResult[] = data.results ?? [];
+        completed.push(...batchResults);
+        failed += batchResults.filter(result => Boolean(result.error)).length;
+        const returned = new Set(batchResults.map(result => result.id));
+        for (const item of batch) {
+          if (!returned.has(item.id)) {
+            failed++;
+            completed.push({
+              id: item.id,
+              slug: item.slug,
+              title: item.title,
+              collection: item.collection,
+              score: 0,
+              checks: [],
+              suggestions: [],
+              analysedAt: new Date().toISOString(),
+              error: "The analysis service did not return a result for this item.",
+            });
+          }
+        }
       } catch (e) {
-        failed++;
-        completed.push({
-          id: item.id,
-          slug: item.slug,
-          title: item.title,
-          collection: item.collection,
-          score: 0,
-          checks: [],
-          suggestions: [],
-          analysedAt: new Date().toISOString(),
-          error: e instanceof Error ? e.message : String(e),
-        });
+        failed += batch.length;
+        for (const item of batch) {
+          completed.push({
+            id: item.id,
+            slug: item.slug,
+            title: item.title,
+            collection: item.collection,
+            score: 0,
+            checks: [],
+            suggestions: [],
+            analysedAt: new Date().toISOString(),
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
       }
-      setProgress({ done: i + 1, total: targets.length, label: "Analyzed " + (i + 1) + " of " + targets.length });
+      setProgress({
+        done: Math.min(start + batch.length, targets.length),
+        total: targets.length,
+        label: "Analyzed " + Math.min(start + batch.length, targets.length) + " of " + targets.length,
+      });
     }
 
     try {
