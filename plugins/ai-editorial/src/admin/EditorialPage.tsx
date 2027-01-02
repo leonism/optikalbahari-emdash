@@ -3,6 +3,8 @@ import { apiFetch } from "@emdash-cms/admin";
 import { Badge, Button, Input, InputArea, Tabs } from "@cloudflare/kumo";
 import {
   ArrowsClockwiseIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
   CheckCircleIcon,
   FileTextIcon,
   MagnifyingGlassIcon,
@@ -96,6 +98,19 @@ export function EditorialPage() {
       await loadStatus();
       setNotice(remove?"Topic removed from the execution queue.":"Topic updated and saved in the execution queue.");
     } catch(e) { setError(e instanceof Error?e.message:String(e)); }
+  }
+
+  async function reorderQueue(index:number,direction:number) {
+    const items=[...(status?.dailyAutomation?.topicQueue??[])],target=index+direction;
+    if(target<0||target>=items.length)return;
+    [items[index],items[target]]=[items[target],items[index]];
+    setError("");setNotice("");
+    try {
+      const response=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/reorder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:items.map(item=>item.id)})});
+      const payload=await response.json() as any,data=payload?.data??payload;
+      if(!response.ok||payload?.success===false||data?.ok!==true)throw new Error(data?.error||"Queue order could not be saved.");
+      await loadStatus();setNotice("Execution queue order saved. The scheduler follows this priority order.");
+    } catch(e){setError(e instanceof Error?e.message:String(e));}
   }
 
   async function saveSchedule() {
@@ -368,7 +383,7 @@ export function EditorialPage() {
               <Input size="sm" label="Primary keyword" value={queueEdits[topic.id]?.primaryKeyword??topic.primaryKeyword} onChange={(event)=>setQueueEdits(current=>({...current,[topic.id]:{topic:current[topic.id]?.topic??topic.topic,primaryKeyword:event.target.value}}))}/>
               <small style={muted}>Source: {topic.source==="seo-content-intelligence"?"SEO & Content Intelligence":topic.source==="manual-override"?"Edited in AI Editorial":"Manual editorial entry"}{topic.category?" · "+topic.category:""}</small>
             </div>
-            <div style={{display:"grid",gap:6}}><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,false)}>Save</Button><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,true)}>Remove</Button></div>
+            <div style={{display:"grid",gap:6}}><Button size="xs" variant="secondary" icon={ArrowUpIcon} disabled={index===0} onClick={()=>void reorderQueue(index,-1)}>Move up</Button><Button size="xs" variant="secondary" icon={ArrowDownIcon} disabled={index===(daily.topicQueue.length-1)} onClick={()=>void reorderQueue(index,1)}>Move down</Button><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,false)}>Save</Button><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,true)}>Remove</Button></div>
           </div>) : <p style={muted}>No approved topics are queued. Open SEO &amp; Content Intelligence → New Content to discover and approve topics. Automation will skip generation while this queue is empty.</p>}
         </div>
         </div>
