@@ -29,7 +29,9 @@ The score is a heuristic for editorial review. It is not a Google ranking predic
 
 ### Configure topic strategy
 
-The strategy controls the inputs to discovery:
+The strategy controls the inputs to discovery. The first-run configuration includes 30 editable evergreen starter topics migrated from the previous editorial plan. These are seed ideas only, not pre-approved articles. They are compared with published content and must pass the configured opportunity threshold before becoming proposals. Manual approval remains the default.
+
+The strategy settings include:
 
 | Setting | Purpose |
 |---|---|
