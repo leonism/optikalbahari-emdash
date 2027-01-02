@@ -442,3 +442,41 @@ The following distinctions are important when interpreting the feature set:
 - Draft generation is automated, but publishing remains a human action.
 
 The plugin is an editorial assistant. The editor remains responsible for factual accuracy, source quality, legal and medical review where relevant, brand voice, SEO decisions, and final publication.
+
+
+## Admin interface and navigation
+
+The AI Editorial workspace uses the existing EmDash admin and Cloudflare Kumo design system. Buttons, text inputs, text areas, and selects use Kumo components so sizing, light/dark mode colours, focus states, labels, and disabled/loading states remain consistent with the CMS. The **Refresh status** action uses the compact small button size used by other EmDash admin actions.
+
+The Overview integration panel presents the operational information in short, labelled groups:
+
+- Cloudflare API connection and Workers AI model access.
+- The configured text and image models.
+- Cloudinary plan and credit usage.
+- Plugin daily neuron budget and account-wide Workers AI usage.
+- Daily schedule, next run, and last run where available.
+
+Warnings remain visible when generation is blocked by missing model access, Cloudinary safety checks, unverified account usage, or the account usage threshold. The schedule control is separate from service status so editors can find and change the daily run time without interpreting the integration details.
+
+The SEO Optimiser uses a consistent two-column field layout on desktop and a single-column layout on narrow screens. Long-form meta descriptions and article content span the full available width. Kumo's standard field sizes are used throughout.
+
+### Editorial Operations navigation
+
+The three Editorial Operations areas are displayed within one main content card, directly below the workspace navigation:
+
+1. **Research & Fact Check** retrieves source excerpts and displays claim evidence-overlap signals.
+2. **Editorial Calendar** plans topics, tracks status, and lists content refresh candidates.
+3. **Performance & GEO** guides the editor through four ordered stages.
+
+### Performance & GEO: four-stage workflow
+
+The Performance & GEO area uses a numbered sequence so the order and purpose of each stage are clear:
+
+1. **Import data:** choose Google Search Console or Google Analytics 4, set the reporting period, and import an aggregate page-level JSON or CSV export. A successful import moves the editor to Performance insights.
+2. **Performance insights:** review opportunities derived from imported snapshots. Compare equivalent reporting periods before acting on decline signals. Use the Previous and Next controls to move through the workflow.
+3. **GEO readiness:** review the published-content structure score and prioritised improvements. This is a content-readiness heuristic, not a measurement of visibility in AI answers.
+4. **AI-search visibility:** record a manual observation for ChatGPT, Gemini, Perplexity, or another answer engine, including the prompt, whether the site was mentioned, and an optional cited URL.
+
+The stages can also be opened directly from their numbered tabs. Moving between stages does not trigger imports, change published content, or run external AI-search checks. The AI-search history is based only on observations entered by an editor.
+
+The interface is responsive: field groups collapse to one column on smaller screens, and the Kumo tab navigation remains horizontally scrollable rather than compressing labels or forcing page-wide horizontal overflow.
