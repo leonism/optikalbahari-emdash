@@ -62,14 +62,14 @@ jobs:
           set -euo pipefail
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            attempts=6
             if [[ "$PR_HEAD_REF" == feat/ai-editorial-* ]]; then
-              slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
-              url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
-              echo "Resolved branch-scoped AI Editorial preview: $url"
-              echo "url=$url" >> "$GITHUB_OUTPUT"
-              exit 0
+              # AI Editorial branch names can exceed Cloudflare's DNS-label limit.
+              # Resolve the actual alias from the Cloudflare bot comment instead
+              # of guessing a hostname from the untruncated branch name.
+              attempts=24
             fi
-            for attempt in $(seq 1 6); do
+            for attempt in $(seq 1 "$attempts"); do
               comments="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments")"
               payload="$(printf '%s' "$comments" | jq -r '.[] | .body | strings | split("\n")[] | select(startswith("[cloudflare-bot-data]: #")) | ltrimstr("[cloudflare-bot-data]: #")' | tail -n 1)"
               if [[ -n "$payload" ]]; then
@@ -83,6 +83,10 @@ jobs:
               fi
               sleep 10
             done
+            if [[ "$PR_HEAD_REF" == feat/ai-editorial-* ]]; then
+              echo "Cloudflare has not deployed a preview for commit $PR_HEAD_SHA yet; refusing to guess an invalid workers.dev hostname." >&2
+              exit 1
+            fi
             slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
             url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
             echo "Using branch-scoped Cloudflare preview hostname: $url"
