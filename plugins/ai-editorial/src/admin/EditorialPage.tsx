@@ -9,6 +9,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { EditorialOperationsPanel } from "./EditorialOperationsPanel";
+import { EditorialSettingsPanel } from "./EditorialSettingsPanel";
 
 const exampleBrief = {
   topic: "Panduan memilih kacamata untuk aktivitas sehari-hari",
@@ -16,8 +17,8 @@ const exampleBrief = {
   secondaryKeywords: ["tips memilih frame kacamata", "kacamata sesuai bentuk wajah"],
   searchIntent: "Informational",
   audience: "Konsumen di Indonesia yang mencari kacamata pertama atau mengganti frame.",
-  gsc: { impressions: 0, clicks: 0, ctr: 0, averagePosition: 0, topQueries: [] },
-  ga4: { organicSessions: 0, engagementRate: 0, keyEvents: 0 },
+  gsc: {},
+  ga4: {},
   existingUrls: [],
   sourceUrls: [],
   editorialNotes: "Tambahkan insight GSC/GA4 dan URL sumber tepercaya yang sudah diperiksa."
@@ -44,6 +45,9 @@ export function EditorialPage() {
   const [notice, setNotice] = React.useState("");
   const [scheduleTime, setScheduleTime] = React.useState("08:00");
   const [savingSchedule, setSavingSchedule] = React.useState(false);
+  const [retrying, setRetrying] = React.useState(false);
+  const [automationEnabled, setAutomationEnabled] = React.useState(true);
+  const [articlesPerWeek, setArticlesPerWeek] = React.useState(7);
   const [seoInput, setSeoInput] = React.useState({
     title: "",
     metaTitle: "",
@@ -55,6 +59,7 @@ export function EditorialPage() {
   });
   const [seoAnalysis, setSeoAnalysis] = React.useState<any>(null);
   const [analyzing, setAnalyzing] = React.useState(false);
+  const [articleOverrides, setArticleOverrides] = React.useState({wordCountMin:"",wordCountTarget:"",wordCountMax:"",toneOfVoice:"",audience:"",articleType:"",searchIntent:"",primaryKeyword:"",secondaryKeywords:""});
 
   async function loadStatus() {
     setRefreshing(true);
@@ -65,6 +70,8 @@ export function EditorialPage() {
       const data = payload?.data ?? payload;
       setStatus(data);
       if (typeof data?.dailyAutomation?.time === "string") setScheduleTime(data.dailyAutomation.time);
+      setAutomationEnabled(data?.editorialSettings?.dailyEnabled ?? data?.dailyAutomation?.automationEnabled ?? true);
+      setArticlesPerWeek(Number(data?.editorialSettings?.articlesPerWeek ?? data?.dailyAutomation?.articlesPerWeek ?? 7));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -89,20 +96,57 @@ export function EditorialPage() {
         throw new Error(data?.error || payload?.error?.message || "The server did not confirm that the schedule was saved.");
       }
 
+      const currentSettingsResponse = await apiFetch("/_emdash/api/plugins/ai-editorial/settings");
+      const currentSettingsPayload = await currentSettingsResponse.json() as any;
+      const currentSettingsData = currentSettingsPayload?.data ?? currentSettingsPayload;
+      if (!currentSettingsResponse.ok || currentSettingsPayload?.success === false || currentSettingsData?.ok === false) {
+        throw new Error(currentSettingsData?.error || "Unable to load the latest editorial settings.");
+      }
+      const settingsResponse = await apiFetch("/_emdash/api/plugins/ai-editorial/settings/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...(currentSettingsData.settings ?? {}), dailyEnabled: automationEnabled, articlesPerWeek })
+      });
+      const settingsPayload = await settingsResponse.json() as any;
+      const settingsData = settingsPayload?.data ?? settingsPayload;
+      if (!settingsResponse.ok || settingsPayload?.success === false || settingsData?.ok !== true) {
+        throw new Error(settingsData?.error || settingsPayload?.error?.message || "The schedule time was saved, but automation settings could not be saved.");
+      }
+
       const verifyResponse = await apiFetch("/_emdash/api/plugins/ai-editorial/status");
       const verifyPayload = await verifyResponse.json() as any;
       const verified = verifyPayload?.data ?? verifyPayload;
-      if (!verifyResponse.ok || verifyPayload?.success === false || verified?.dailyAutomation?.time !== scheduleTime) {
+      if (!verifyResponse.ok || verifyPayload?.success === false || verified?.dailyAutomation?.time !== scheduleTime || verified?.editorialSettings?.dailyEnabled !== automationEnabled || Number(verified?.editorialSettings?.articlesPerWeek) !== articlesPerWeek) {
         throw new Error("The schedule update was accepted, but the saved time could not be verified. Refresh status and try again.");
       }
 
       setStatus(verified);
       setScheduleTime(verified.dailyAutomation.time);
-      setNotice("Daily schedule saved and verified.");
+      setAutomationEnabled(verified.editorialSettings.dailyEnabled);
+      setArticlesPerWeek(verified.editorialSettings.articlesPerWeek);
+      setNotice("Schedule and automation settings saved and verified.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSavingSchedule(false);
+    }
+  }
+
+  async function retryFailedRun() {
+    setError("");
+    setNotice("");
+    setRetrying(true);
+    try {
+      const response=await apiFetch("/_emdash/api/plugins/ai-editorial/daily-retry",{method:"POST"});
+      const payload=await response.json() as any;
+      const data=payload?.data??payload;
+      await loadStatus();
+      if(!response.ok||payload?.success===false||data?.ok!==true) throw new Error(data?.error||payload?.error?.message||"The daily retry did not complete successfully.");
+      setNotice(data.result?.status==="success"?"The retry created today's unpublished draft.":"The retry completed.");
+    } catch(e) {
+      setError(e instanceof Error?e.message:String(e));
+    } finally {
+      setRetrying(false);
     }
   }
 
@@ -140,6 +184,10 @@ export function EditorialPage() {
     let parsed: unknown;
     try {
       parsed = JSON.parse(brief);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("The SEO brief must be a JSON object.");
+      const keywordOverrides = Object.fromEntries(Object.entries(articleOverrides).filter(([key, value]) => value !== "" && ["primaryKeyword","secondaryKeywords"].includes(key)).map(([key,value]) => [key,key==="secondaryKeywords"?value.split(",").map(item=>item.trim()).filter(Boolean):value]));
+      const overrides = Object.fromEntries(Object.entries(articleOverrides).filter(([key, value]) => value !== "" && !["primaryKeyword","secondaryKeywords"].includes(key)).map(([key, value]) => [key, ["wordCountMin","wordCountTarget","wordCountMax"].includes(key) ? Number(value) : value]));
+      if (Object.keys(overrides).length || Object.keys(keywordOverrides).length) parsed = { ...(parsed as Record<string, unknown>), ...keywordOverrides, editorialSettings: { ...((parsed as any).editorialSettings ?? {}), ...overrides } };
     } catch {
       setError("The SEO brief must be valid JSON.");
       return;
@@ -194,13 +242,14 @@ export function EditorialPage() {
       </header>
 
       <div className="ai-main-tabs">
-        <Tabs variant="underline" value={activeTab} onValueChange={setActiveTab} tabs={[
+        <Tabs variant="underline" value={activeTab} onValueChange={(value)=>{setActiveTab(value);if(value==="schedule"||value==="overview")void loadStatus();}} tabs={[
           { value: "overview", label: "Overview" },
           { value: "schedule", label: "Schedule" },
           { value: "seo", label: "SEO Optimiser" },
           { value: "operations", label: "Editorial Operations" },
           { value: "performance", label: "Performance & GEO" },
-          { value: "draft", label: "Generate Draft" }
+          { value: "draft", label: "Generate Draft" },
+          { value: "settings", label: "Settings" }
         ]} />
       </div>
 
@@ -258,16 +307,29 @@ export function EditorialPage() {
       <div hidden={activeTab !== "schedule"} style={panel}>
         <div>
           <h2>Daily draft schedule</h2>
-          <p style={muted}>Choose when AI Editorial prepares one eligible article draft each day. Time zone: Asia/Jakarta (WIB).</p>
+          <p style={muted}>Control the daily draft runner, its weekly cadence, and generation time. All generated articles remain unpublished. Time zone: Asia/Jakarta (WIB).</p>
         </div>
-        <div style={{ display: "flex", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ width: 240, maxWidth: "100%" }}>
+        <div style={{ ...panel, display:"grid", gap:14, marginBottom:14 }}>
+          <label style={{display:"flex",alignItems:"flex-start",gap:10,cursor:"pointer"}}>
+            <input type="checkbox" checked={automationEnabled} onChange={(event)=>setAutomationEnabled(event.target.checked)} />
+            <span><strong>Enable daily draft automation</strong><br/><small style={muted}>Pause or resume scheduled article generation without removing the existing Worker scheduler.</small></span>
+          </label>
+          <div className="ai-seo-grid">
             <Input label="Draft generation time (WIB)" type="time" size="base" value={scheduleTime} onChange={(event) => setScheduleTime(event.target.value)} />
+            <label style={{display:"grid",gap:6}}><span style={{fontSize:13,fontWeight:600}}>Articles per week</span><select value={articlesPerWeek} onChange={event=>setArticlesPerWeek(Number(event.target.value))} style={{width:"100%",minHeight:38,border:"1px solid var(--color-kumo-line)",borderRadius:7,padding:"8px 10px",background:"var(--color-kumo-elevated)",color:"var(--color-kumo-default)"}}>{[1,2,3,4,5,6,7].map(n=><option key={n} value={n}>{n} article{n===1?"":"s"} per week</option>)}</select></label>
           </div>
-          <Button type="button" variant="primary" size="sm" loading={savingSchedule} icon={CheckCircleIcon} onClick={() => void saveSchedule()} disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)}>
-            Save schedule
-          </Button>
-          <Badge variant={daily.enabled ? "success" : "secondary"}>{daily.enabled ? "Schedule active" : "Schedule inactive"}</Badge>
+          <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+            <Button type="button" variant="primary" size="sm" loading={savingSchedule} icon={CheckCircleIcon} onClick={() => void saveSchedule()} disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)}>
+              Save schedule and automation
+            </Button>
+            <Badge variant={daily.enabled ? "success" : "secondary"}>{daily.enabled ? "Automation active" : "Automation paused"}</Badge>
+            <Badge variant="secondary">{articlesPerWeek} / 7 days per week</Badge>
+          </div>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:10,marginBottom:12}}>
+          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><FileTextIcon size={16}/> Topic queue</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{daily.topicQueueSize ?? "—"}</div><small style={muted}>Curated evergreen topics</small></div>
+          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><CheckCircleIcon size={16}/> Weekly cadence</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{articlesPerWeek} drafts</div><small style={muted}>Maximum scheduled runs</small></div>
+          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><ArrowsClockwiseIcon size={16}/> Automatic recovery</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>Enabled</div><small style={muted}>Retry after transient generation failures</small></div>
         </div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--color-kumo-line)" }}>
           {daily.nextRunAt ? <span style={muted}>Next run: {formatTime(daily.nextRunAt)} WIB</span> : <span style={muted}>Next run: Not scheduled</span>}
@@ -277,6 +339,16 @@ export function EditorialPage() {
         {daily.lastResult?.status === "success" && daily.lastResult?.title ? <p style={{ ...muted, marginTop: 10 }}>Latest draft created: {daily.lastResult.title}</p> : null}
         {daily.lastResult?.status === "success" && daily.lastResult?.imageWarning ? <p style={{ ...muted, marginTop: 6 }}>Draft saved without a featured image: {daily.lastResult.imageWarning}</p> : null}
         {daily.lastResult?.status === "skipped" ? <p style={{ ...muted, marginTop: 10 }}>Today's run was skipped: {daily.lastResult.error || "No eligible topic was available."}</p> : null}
+        {daily.lastResult?.status === "failed" && daily.lastResult?.nextRetryAt ? <p style={{...muted,marginTop:6}}>Automatic retry scheduled: {formatTime(daily.lastResult.nextRetryAt)} WIB</p> : null}
+        {daily.lastResult?.status === "failed" && daily.lastResult?.date === daily.today && Number(daily.lastResult?.attempts ?? 1) < 2 ? <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginTop:8}}><Button type="button" variant="secondary" size="sm" icon={ArrowsClockwiseIcon} loading={retrying} onClick={()=>void retryFailedRun()}>Retry failed draft now</Button><small style={muted}>Uses the one remaining retry allowed for today's schedule.</small></div>:null}
+
+        {daily.history?.length ? <div style={{marginTop:14,borderTop:"1px solid var(--color-kumo-line)",paddingTop:12}}>
+          <h3 style={{display:"flex",alignItems:"center",gap:8,marginTop:0}}><ArrowsClockwiseIcon size={17}/> Recent generation history</h3>
+          <div style={{display:"grid",gap:8}}>{daily.history.slice(0,8).map((entry:any,index:number)=><div key={(entry.startedAt??entry.date??"run")+"-"+index} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",padding:"8px 0",borderBottom:"1px solid var(--color-kumo-line)"}}>
+            <div><strong>{entry.title || (entry.status==="failed"?"Generation failed":entry.status==="skipped"?"Run skipped":"Generation run")}</strong><div style={muted}>{entry.date}{entry.wordCount? " · "+entry.wordCount+" words":""}{entry.qualityScore!=null?" · quality "+entry.qualityScore+"/100":""}</div>{entry.error?<small style={{color:"var(--color-kumo-danger)"}}>{entry.error}</small>:null}</div>
+            <Badge variant={entry.status==="success"?"success":entry.status==="failed"?"error":"secondary"}>{entry.status}</Badge>
+          </div>)}</div>
+        </div>:null}
       </div>
 
       <div hidden={activeTab !== "seo"} style={panel}>
@@ -339,11 +411,29 @@ export function EditorialPage() {
         <EditorialOperationsPanel mode="performance" />
       </div>
 
+      <div hidden={activeTab !== "settings"} style={panel}>
+        <EditorialSettingsPanel />
+      </div>
+
       <div hidden={activeTab !== "draft"} style={panel}>
         <form onSubmit={submit} style={{ display: "grid", gap: 12 }}>
           <div>
             <h2>Generate article draft</h2>
             <p style={muted}>Provide a structured SEO brief with aggregated GSC/GA4 context, target keywords, existing URLs and trusted source URLs. Do not include visitor-level personal information.</p>
+          </div>
+          <div style={{ ...panel, display:"grid", gap:12 }}>
+            <div><h3 style={{margin:"0 0 4px"}}>Per-article overrides</h3><p style={muted}>Optional. Leave any field blank to inherit your global Editorial Settings.</p></div>
+            <div className="ai-seo-grid">
+              <Input label="Primary keyword" size="base" placeholder="Use the keyword in your SEO brief" value={articleOverrides.primaryKeyword} onChange={(event)=>setArticleOverrides(v=>({...v,primaryKeyword:event.target.value}))}/>
+              <Input label="Secondary keywords" size="base" placeholder="Comma-separated; optional override" value={articleOverrides.secondaryKeywords} onChange={(event)=>setArticleOverrides(v=>({...v,secondaryKeywords:event.target.value}))}/>
+              <Input label="Minimum words" type="number" size="base" placeholder="Use global default" value={articleOverrides.wordCountMin} onChange={(event)=>setArticleOverrides(v=>({...v,wordCountMin:event.target.value}))}/>
+              <Input label="Target words" type="number" size="base" placeholder="Use global default" value={articleOverrides.wordCountTarget} onChange={(event)=>setArticleOverrides(v=>({...v,wordCountTarget:event.target.value}))}/>
+              <Input label="Maximum words" type="number" size="base" placeholder="Use global default" value={articleOverrides.wordCountMax} onChange={(event)=>setArticleOverrides(v=>({...v,wordCountMax:event.target.value}))}/>
+              <Input label="Article type" size="base" placeholder="Use global default" value={articleOverrides.articleType} onChange={(event)=>setArticleOverrides(v=>({...v,articleType:event.target.value}))}/>
+              <Input label="Search intent" size="base" placeholder="Use global default" value={articleOverrides.searchIntent} onChange={(event)=>setArticleOverrides(v=>({...v,searchIntent:event.target.value}))}/>
+              <Input label="Target audience" size="base" placeholder="Use global default" value={articleOverrides.audience} onChange={(event)=>setArticleOverrides(v=>({...v,audience:event.target.value}))}/>
+              <InputArea className="ai-seo-full" label="Tone of voice override" size="base" rows={2} placeholder="Leave blank to use your global brand voice" value={articleOverrides.toneOfVoice} onChange={(event)=>setArticleOverrides(v=>({...v,toneOfVoice:event.target.value}))}/>
+            </div>
           </div>
           <InputArea label="SEO brief (JSON)" size="base" rows={22} spellCheck={false} value={brief} onChange={(event) => setBrief(event.target.value)} />
           <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
@@ -360,9 +450,12 @@ export function EditorialPage() {
       {result ? <section style={{ ...panel, marginTop: 16 }}>
         <h2>Draft created successfully</h2>
         <p><strong>{result.title}</strong></p>
-        <p>Status: {result.status}. Estimated usage: {result.estimatedNeurons} neurons.</p>
+        <p>Status: {result.status}. Estimated usage: {result.estimatedNeurons} neurons. · {result.wordCount ?? "—"} words.</p>
+        <div style={{display:"flex",alignItems:"center",gap:10,flexWrap:"wrap"}}><strong>Editorial quality score: {result.qualityScore ?? "—"}/100</strong><Badge variant={Number(result.qualityScore)>=80?"success":"secondary"}>{Number(result.qualityScore)>=80?"Ready for editor review":"Needs improvement"}</Badge>{result.needsFactCheck?<Badge variant="secondary">Fact-check required</Badge>:null}{result.editorialReviewed?<Badge variant="success">AI editorial review completed</Badge>:<Badge variant="secondary">First-pass draft</Badge>}</div>
+        {result.qualityChecks?.some((check:any)=>!check.passed)?<ul>{result.qualityChecks.filter((check:any)=>!check.passed).map((check:any)=><li key={check.key}>{check.detail}</li>)}</ul>:null}
         {result.needsFactCheck ? <p role="status"><WarningCircleIcon size={16} /> Fact-checking and source verification are required before publication.</p> : null}
-        {result.imageUrl ? <img src={result.imageUrl} alt={result.title} style={{ display: "block", width: "100%", maxWidth: 560, height: "auto", borderRadius: 8, margin: "12px 0" }} /> : null}
+        {result.imageUrl ? <img src={result.imageUrl} alt={result.imageAlt || result.title} style={{ display: "block", width: "100%", maxWidth: 560, height: "auto", borderRadius: 8, margin: "12px 0" }} /> : null}
+        {result.schemaRecommendations?.length ? <div style={{...panel,marginTop:12}}><h3 style={{display:"flex",alignItems:"center",gap:8,marginTop:0}}><MagnifyingGlassIcon size={17}/> Structured data recommendations</h3><ul>{result.schemaRecommendations.map((item:string,index:number)=><li key={index}>{item}</li>)}</ul><p style={muted}>Recommendations only. Confirm that the site template implements the corresponding schema before assuming it is live.</p></div>:null}
         <a href={result.adminPath}>Open draft in EmDash</a>
       </section> : null}
     </section>
