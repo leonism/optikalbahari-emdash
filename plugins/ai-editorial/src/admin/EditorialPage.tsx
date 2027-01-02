@@ -93,12 +93,49 @@ export function EditorialPage() {
     finally{setLoading(false);}
   }
 
-  const panel:React.CSSProperties={border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:14,padding:20,marginBottom:18,background:"var(--kumo-panel, light-dark(#ffffff, #171b22))"};
+  const panel:React.CSSProperties={border:"1px solid var(--color-kumo-line)",borderRadius:8,padding:16,marginBottom:16,background:"var(--color-kumo-elevated)",color:"var(--color-kumo-default)"};
   const muted:React.CSSProperties={color:"var(--kumo-muted, #6b7280)",fontSize:13};
   const button:React.CSSProperties={border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:9,padding:"10px 14px",background:"var(--kumo-button-primary, var(--color-brand, #0f5f5c))",color:"var(--color-on-brand, #ffffff)",fontWeight:650,cursor:loading||!status?.ready?"not-allowed":"pointer",opacity:loading||!status?.ready?0.55:1};
 
   return <section className="ai-editorial" style={{maxWidth:1040,margin:"0 auto",padding:24}}>
-    <style>{`.ai-editorial{color:var(--kumo-text, var(--color-text, inherit));line-height:1.55}.ai-editorial h1{font-size:clamp(1.55rem,2.5vw,1.9rem);letter-spacing:-.035em;line-height:1.2}.ai-editorial h2{font-size:1.2rem;letter-spacing:-.02em;line-height:1.3;margin:0 0 8px}.ai-editorial h3{font-size:1rem;font-weight:700;margin:22px 0 8px}.ai-editorial header{margin-bottom:20px}.ai-editorial header p{margin:7px 0 0;max-width:62ch}.ai-editorial [role=tabpanel],.ai-editorial>div[hidden]{display:none}.ai-editorial input,.ai-editorial textarea,.ai-editorial select{color:light-dark(#17212b,#f3f6fa)!important;background:light-dark(#ffffff,#202832)!important;border-color:light-dark(#cbd5e1,#526171)!important;color-scheme:light dark}.ai-editorial input::placeholder,.ai-editorial textarea::placeholder{color:light-dark(#64748b,#aab7c5)!important;opacity:1}.ai-editorial input:focus,.ai-editorial textarea:focus,.ai-editorial select:focus{outline:2px solid var(--color-brand, #0f766e);outline-offset:1px}.ai-editorial label{line-height:1.4}.ai-editorial p{line-height:1.6}.ai-editorial button{transition:filter .15s ease,transform .15s ease}.ai-editorial button:hover:not(:disabled){filter:brightness(1.08)}.ai-editorial button:focus-visible{outline:2px solid var(--color-brand, #0f766e);outline-offset:2px}@media(max-width:640px){.ai-editorial{padding:16px!important}.ai-editorial [style*=grid-template-columns]{grid-template-columns:1fr!important}}`}</style>
+    <style>{`.ai-editorial{color:var(--color-kumo-default);line-height:1.55;min-width:0}
+.ai-editorial h1{font-size:1.75rem;font-weight:650;letter-spacing:-.03em;line-height:1.2}
+.ai-editorial h2{font-size:1.125rem;font-weight:650;letter-spacing:-.02em;line-height:1.35;margin:0 0 8px}
+.ai-editorial h3{font-size:.95rem;font-weight:650;margin:20px 0 8px}
+.ai-editorial header{margin-bottom:20px}
+.ai-editorial header p{margin:7px 0 0;max-width:62ch}
+.ai-editorial [role=tabpanel],.ai-editorial>div[hidden]{display:none}
+.ai-editorial [style*="var(--kumo-border"]{border-color:var(--color-kumo-line)!important}
+.ai-editorial [style*="var(--kumo-panel"]{background:var(--color-kumo-elevated)!important;color:var(--color-kumo-default)!important}
+.ai-editorial input,.ai-editorial textarea,.ai-editorial select{color:var(--color-kumo-default)!important;background:var(--color-kumo-base)!important;border-color:var(--color-kumo-line)!important;color-scheme:light dark;max-width:100%;min-width:0}
+.ai-editorial input::placeholder,.ai-editorial textarea::placeholder{color:var(--color-kumo-subtle)!important;opacity:1}
+.ai-editorial input:focus,.ai-editorial textarea:focus,.ai-editorial select:focus{outline:2px solid var(--color-kumo-accent);outline-offset:1px}
+.ai-editorial label{line-height:1.45;color:var(--color-kumo-default)}
+.ai-editorial p{line-height:1.6}
+.ai-editorial button[style*="var(--kumo-button-primary"]{background:var(--color-kumo-brand)!important;color:white!important;border-color:var(--color-kumo-brand)!important}
+.ai-editorial button{max-width:100%;transition:filter .15s ease,transform .15s ease}
+.ai-editorial button:hover:not(:disabled){filter:brightness(1.08)}
+.ai-editorial button:focus-visible{outline:2px solid var(--color-kumo-accent);outline-offset:2px}
+.ai-editorial .ai-main-tab-gap{height:18px}
+.ai-editorial .ai-integration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;align-items:start}
+.ai-editorial .ai-integration-grid>p{margin:5px 0;min-width:0;overflow-wrap:anywhere}
+.ai-editorial .ai-operations-shell{display:grid;gap:16px;min-width:0}
+.ai-editorial .ai-ops-navigation-card{border:1px solid var(--color-kumo-line);border-radius:8px;background:var(--color-kumo-elevated);padding:12px;min-width:0;overflow-x:auto}
+.ai-editorial .ai-ops-navigation-card [role=tablist]{max-width:100%;overflow-x:auto}
+.ai-editorial .ai-ops-content-card{min-width:0}
+.ai-editorial a{color:var(--color-kumo-accent)}
+@media(max-width:760px){
+ .ai-editorial{padding:16px!important}
+ .ai-editorial .ai-integration-grid{grid-template-columns:minmax(0,1fr)}
+ .ai-editorial [style*=grid-template-columns]{grid-template-columns:minmax(0,1fr)!important}
+ .ai-editorial header{align-items:flex-start!important}
+ .ai-editorial header>div:last-child{justify-items:start!important;width:100%}
+ .ai-editorial header>div:last-child>span{text-align:left!important}
+ .ai-editorial [role=tablist]{max-width:100%;overflow-x:auto;white-space:nowrap}
+ .ai-editorial form{min-width:0}
+ .ai-editorial button{min-height:36px}
+}
+@media(max-width:420px){.ai-editorial{padding:12px!important}.ai-editorial h1{font-size:1.45rem}}`}</style>
     <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap"}}>
       <div><h1 style={{fontSize:28,fontWeight:750,margin:0}}>AI Editorial</h1><p style={muted}>Plan, analyse and prepare search-focused articles. Drafts stay unpublished until reviewed.</p></div>
       <div style={{display:"grid",justifyItems:"end",gap:10}}><button type="button" onClick={()=>void loadStatus()} disabled={refreshing} style={{...button,display:"inline-flex",alignItems:"center",gap:8}}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>{refreshing?"Refreshing…":"Refresh status"}</button><span style={{...muted,textAlign:"right",maxWidth:240}}>Updates integration health and the next scheduled run.</span></div>
@@ -110,7 +147,8 @@ export function EditorialPage() {
       {value:"operations",label:"Editorial Operations"},
       {value:"draft",label:"Generate Draft"}
     ]}/>
-    <div hidden={activeTab!=="overview"}><div style={panel}>
+    <div className="ai-main-tab-gap" aria-hidden="true" />
+    <div hidden={activeTab!=="overview"}><div style={panel}><div className="ai-integration-grid">
       <h2>Integration status</h2><p style={muted}>Check connected services, usage limits and your daily draft schedule.</p>
       <p style={muted}>Workers AI uses models available on the Workers Free plan. The workflow's internal budget is limited to 1,000 neurons per day, below the free allocation of 10,000 neurons per day.</p>
       <p>Automation schedule: {status?.dailyAutomation?.enabled?"Active daily at "+status.dailyAutomation.time+" WIB":"Not active"}</p>
@@ -135,7 +173,7 @@ export function EditorialPage() {
       {!status?.freeTier?.usageVerified?<p role="alert" style={{color:"#b91c1c"}}>Draft generation is locked until account usage can be verified. {status?.freeTier?.usageError??"Check the Account Analytics Read permission on the existing Cloudflare token."}</p>:null}
       {status?.freeTier?.accountNeuronsToday!==null&&status?.freeTier?.accountNeuronsToday!==undefined&&status.freeTier.accountNeuronsToday>(status.freeTier.maxAccountUsageBeforeRunNeurons??7000)?<p role="alert" style={{color:"#92400e"}}>The account's safe usage threshold has been reached. Inference is disabled to protect the free allocation.</p>:null}
       <p style={muted}>The system selects a topic from the evergreen editorial queue, checks for potential title/slug duplicates, and prepares at most one draft per day at your selected time. Articles remain unpublished drafts, require fact-checking, and are never published automatically.</p>
-    </div></div>
+    </div></div></div>
     <div hidden={activeTab!=="seo"}><section style={panel}>
       <h2 style={{fontSize:18,fontWeight:700,marginTop:0}}>SEO Optimiser & Content Intelligence</h2>
       <p style={muted}>Analyse an article before publication. The analysis uses local content checks and the existing published EmDash library. It does not call an AI model or create or modify content.</p>
