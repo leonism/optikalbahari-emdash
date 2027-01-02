@@ -58,7 +58,7 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         const found=discoverTopicProposals(strategy,records,existing);
         const merged=[...found,...existing].slice(0,200);
         await ctx.kv.set(PROPOSALS_KEY,merged);
-        return {ok:true,created:found.length,proposals:merged,strategy,contentAnalysed:records.filter((record:any)=>String(record.status??record.data?.status??"").toLowerCase()==="published").length};
+        return {ok:true,created:found.length,createdProposals:found,proposals:merged,strategy,contentAnalysed:records.filter((record:any)=>String(record.status??record.data?.status??"").toLowerCase()==="published").length};
       }},
       "analyze-existing":{methods:["POST"],request:{body:"json"},permission:"content:read",handler:async(ctx)=>{
         const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
