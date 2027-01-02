@@ -329,6 +329,44 @@ jobs:
 
           echo "Cloudflare preview/staging homepage, non-indexing robots policy, EmDash search, SEO/link analysis, research validation, editorial calendar, and SEO/GEO performance routes are responding."
 
+      - name: Smoke test Cloudinary media workspace APIs
+        env:
+          PREVIEW_URL: ${{ steps.target.outputs.url }}
+          EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          headers=(-H "Authorization: Bearer $EMDASH_TOKEN" -H "X-EmDash-Request: 1" -H "Accept: application/json")
+
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location \
+            "$PREVIEW_URL/_emdash/api/plugins/cloudinary-media-tools/folders" "${headers[@]}" \
+            --output /tmp/cloudinary-folders.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.folders | type == "array") and all($d.folders[]; ((.path // "") != "google-reviews" and ((.path // "") | startswith("google-reviews/") | not)))' /tmp/cloudinary-folders.json >/dev/null
+
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location \
+            "$PREVIEW_URL/_emdash/api/plugins/cloudinary-media-tools/tags" "${headers[@]}" \
+            --output /tmp/cloudinary-tags.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.tags | type == "array")' /tmp/cloudinary-tags.json >/dev/null
+
+          jq -n '{limit: 1}' > /tmp/cloudinary-assets-request.json
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location \
+            -X POST "$PREVIEW_URL/_emdash/api/plugins/cloudinary-media-tools/assets" "${headers[@]}" \
+            -H "Content-Type: application/json" --data-binary @/tmp/cloudinary-assets-request.json \
+            --output /tmp/cloudinary-assets.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.assets | type == "array") and ($d.assets | length <= 1)' /tmp/cloudinary-assets.json >/dev/null
+
+          asset_id="$(jq -r '(.data // .).assets[0].asset_id // empty' /tmp/cloudinary-assets.json)"
+          if [[ -n "$asset_id" ]]; then
+            jq -n --arg assetId "$asset_id" '{assetId: $assetId}' > /tmp/cloudinary-asset-request.json
+            curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location \
+              -X POST "$PREVIEW_URL/_emdash/api/plugins/cloudinary-media-tools/asset" "${headers[@]}" \
+              -H "Content-Type: application/json" --data-binary @/tmp/cloudinary-asset-request.json \
+              --output /tmp/cloudinary-asset.json
+            jq -e --arg assetId "$asset_id" '(.data // .) as $d | $d.ok == true and $d.asset.asset_id == $assetId and ($d.asset.related | type == "array")' /tmp/cloudinary-asset.json >/dev/null
+          fi
+
+          echo "Cloudinary folders, tags, paginated asset search, Google Reviews exclusion, and related-asset detail routes passed."
+
       - name: Restore missing native EmDash Library images
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && contains(github.event.head_commit.message, '[restore-native-library-media]')
         env:
