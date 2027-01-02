@@ -150,6 +150,57 @@ jobs:
             --output /tmp/ai-editorial-calendar.json
           jq -e '(.data // .) as $d | $d.ok == true and ($d.items | type == "array") and ($d.refreshCandidates | type == "array")' /tmp/ai-editorial-calendar.json >/dev/null
 
+          # Verify the daily schedule write path without changing the configured time.
+          DAILY_TIME="$(jq -r '(.data // .).dailyAutomation.time' /tmp/ai-editorial-status.json)"
+          jq -n --arg time "$DAILY_TIME" '{time:$time}' > /tmp/ai-editorial-schedule-save.json
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-schedule-save.json \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/schedule" \
+            --output /tmp/ai-editorial-schedule-save-result.json
+          jq -e '(.data // .) as $d | $d.ok == true and $d.dailyAutomation.enabled == true and $d.dailyAutomation.time == env.DAILY_TIME' /tmp/ai-editorial-schedule-save-result.json >/dev/null
+
+          # Verify calendar create, read-back, and delete without leaving test data behind.
+          SMOKE_ID="ai-editorial-smoke-$(date +%s)"
+          SMOKE_DATE="$(date -u +%F)"
+          jq -n --arg id "$SMOKE_ID" --arg date "$SMOKE_DATE" '{item:{id:$id,title:"AI Editorial save smoke test",primaryKeyword:"editorial save smoke test",scheduledDate:$date,status:"planned"}}' > /tmp/ai-editorial-calendar-save.json
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-calendar-save.json \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/calendar/save" \
+            --output /tmp/ai-editorial-calendar-save-result.json
+          jq -e --arg id "$SMOKE_ID" '(.data // .) as $d | $d.ok == true and $d.item.id == $id' /tmp/ai-editorial-calendar-save-result.json >/dev/null
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/calendar" \
+            --output /tmp/ai-editorial-calendar-readback.json
+          jq -e --arg id "$SMOKE_ID" '(.data // .).items | any(.id == $id)' /tmp/ai-editorial-calendar-readback.json >/dev/null
+          jq -n --arg id "$SMOKE_ID" '{id:$id}' > /tmp/ai-editorial-calendar-delete.json
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-calendar-delete.json \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/calendar/delete" \
+            --output /tmp/ai-editorial-calendar-delete-result.json
+          jq -e '(.data // .).ok == true' /tmp/ai-editorial-calendar-delete-result.json >/dev/null
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/calendar" \
+            --output /tmp/ai-editorial-calendar-after-delete.json
+          jq -e --arg id "$SMOKE_ID" '(.data // .).items | all(.id != $id)' /tmp/ai-editorial-calendar-after-delete.json >/dev/null
+
           curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
             -H "Authorization: Bearer $EMDASH_TOKEN" \
             -H "X-EmDash-Request: 1" \
