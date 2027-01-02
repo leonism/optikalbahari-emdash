@@ -171,7 +171,7 @@ jobs:
             -H "Accept: application/json" \
             -H "Content-Type: application/json" \
             --data-binary @/tmp/ai-editorial-schedule-save.json \
-            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/schedule" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/daily-schedule" \
             --output /tmp/ai-editorial-schedule-save-result.json
           jq -e --arg time "$DAILY_TIME" '(.data // .) as $d | $d.ok == true and $d.dailyAutomation.enabled == true and $d.dailyAutomation.time == $time' /tmp/ai-editorial-schedule-save-result.json >/dev/null || { cat /tmp/ai-editorial-schedule-save-result.json; exit 1; }
 
