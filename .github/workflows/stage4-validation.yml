@@ -330,6 +330,7 @@ jobs:
           echo "Cloudflare preview/staging homepage, non-indexing robots policy, EmDash search, SEO/link analysis, research validation, editorial calendar, and SEO/GEO performance routes are responding."
 
       - name: Smoke test Cloudinary media workspace APIs
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         env:
           PREVIEW_URL: ${{ steps.target.outputs.url }}
           EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
