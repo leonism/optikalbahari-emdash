@@ -3,6 +3,8 @@ import { apiFetch } from "@emdash-cms/admin";
 import { Badge, Button, Input, InputArea, Tabs } from "@cloudflare/kumo";
 import {
   ArrowsClockwiseIcon,
+  ArrowUpIcon,
+  ArrowDownIcon,
   CheckCircleIcon,
   FileTextIcon,
   MagnifyingGlassIcon,
@@ -36,7 +38,9 @@ const panel: React.CSSProperties = {
 
 export function EditorialPage() {
   const [activeTab, setActiveTab] = React.useState("overview");
+  const [planningTab, setPlanningTab] = React.useState("automation");
   const [status, setStatus] = React.useState<any>(null);
+  const [queueEdits, setQueueEdits] = React.useState<Record<string,{topic:string;primaryKeyword:string}>>({});
   const [brief, setBrief] = React.useState(JSON.stringify(exampleBrief, null, 2));
   const [loading, setLoading] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -79,6 +83,35 @@ export function EditorialPage() {
     }
   }
   React.useEffect(() => { void loadStatus(); }, []);
+
+  async function saveQueuedTopic(item:any,remove=false) {
+    setError("");setNotice("");
+    try {
+      const edit=queueEdits[item.id]??{topic:item.topic,primaryKeyword:item.primaryKeyword};
+      const response=await apiFetch("/_emdash/api/plugins/ai-editorial/"+(remove?"topic-queue/remove":"topic-queue/update"),{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(remove?{id:item.id}:{id:item.id,topic:edit.topic,primaryKeyword:edit.primaryKeyword})
+      });
+      const payload=await response.json() as any,data=payload?.data??payload;
+      if(!response.ok||payload?.success===false||data?.ok!==true)throw new Error(data?.error||"The topic queue change could not be verified.");
+      setQueueEdits(current=>{const next={...current};delete next[item.id];return next;});
+      await loadStatus();
+      setNotice(remove?"Topic removed from the execution queue.":"Topic updated and saved in the execution queue.");
+    } catch(e) { setError(e instanceof Error?e.message:String(e)); }
+  }
+
+  async function reorderQueue(index:number,direction:number) {
+    const items=[...(status?.dailyAutomation?.topicQueue??[])],target=index+direction;
+    if(target<0||target>=items.length)return;
+    [items[index],items[target]]=[items[target],items[index]];
+    setError("");setNotice("");
+    try {
+      const response=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/reorder",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ids:items.map(item=>item.id)})});
+      const payload=await response.json() as any,data=payload?.data??payload;
+      if(!response.ok||payload?.success===false||data?.ok!==true)throw new Error(data?.error||"Queue order could not be saved.");
+      await loadStatus();setNotice("Execution queue order saved. The scheduler follows this priority order.");
+    } catch(e){setError(e instanceof Error?e.message:String(e));}
+  }
 
   async function saveSchedule() {
     setError("");
@@ -242,10 +275,10 @@ export function EditorialPage() {
       </header>
 
       <div className="ai-main-tabs">
-        <Tabs variant="underline" value={activeTab} onValueChange={(value)=>{setActiveTab(value);if(value==="schedule"||value==="overview")void loadStatus();}} tabs={[
+        <Tabs variant="underline" value={activeTab} onValueChange={(value)=>{setActiveTab(value);if(value==="planning"||value==="overview")void loadStatus();}} tabs={[
           { value: "overview", label: "Overview" },
-          { value: "schedule", label: "Schedule" },
-          { value: "operations", label: "Editorial Operations" },
+          { value: "planning", label: "Plan & Schedule" },
+          { value: "research", label: "Research & Fact Check" },
           { value: "performance", label: "Performance & GEO" },
           { value: "draft", label: "Generate Draft" },
           { value: "settings", label: "Settings" }
@@ -300,7 +333,9 @@ export function EditorialPage() {
       </div>
 
       
-      <div hidden={activeTab !== "schedule"} style={panel}>
+      <div hidden={activeTab !== "planning"} style={panel}>
+        <Tabs variant="underline" value={planningTab} onValueChange={setPlanningTab} tabs={[{value:"automation",label:"Daily Automation"},{value:"queue",label:"Topic Queue"},{value:"calendar",label:"Editorial Calendar"},{value:"history",label:"Generation History"}]}/>
+        <div hidden={planningTab !== "automation"}>
         <div>
           <h2>Daily draft schedule</h2>
           <p style={muted}>Control the daily draft runner, its weekly cadence, and generation time. All generated articles remain unpublished. Time zone: Asia/Jakarta (WIB).</p>
@@ -327,19 +362,33 @@ export function EditorialPage() {
           <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><CheckCircleIcon size={16}/> Weekly cadence</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{articlesPerWeek} drafts</div><small style={muted}>Maximum scheduled runs</small></div>
           <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><ArrowsClockwiseIcon size={16}/> Automatic recovery</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>Enabled</div><small style={muted}>Retry after transient generation failures</small></div>
         </div>
-        <div style={{...panel,display:"grid",gap:8,marginBottom:12}}><strong>Upcoming topic queue</strong><p style={muted}>These are the approved topics AI Editorial is eligible to generate. Research, edit and approve proposals in the separate SEO &amp; Content Intelligence workspace.</p>{daily.topicQueue?.length ? daily.topicQueue.map((topic:any,index:number)=><div key={topic.id??index} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--color-kumo-line)",paddingTop:8}}><span><strong>{topic.topic}</strong><small style={{display:"block",...muted}}>Primary keyword: {topic.primaryKeyword}{topic.category?" · "+topic.category:""}</small></span><Badge variant="success">Approved</Badge></div>) : <p style={muted}>No approved topics are queued. Open SEO &amp; Content Intelligence → New Content to discover and approve topics. Automation will skip generation while this queue is empty.</p>}</div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--color-kumo-line)" }}>
           {daily.nextRunAt ? <span style={muted}>Next run: {formatTime(daily.nextRunAt)} WIB</span> : <span style={muted}>Next run: Not scheduled</span>}
           {daily.lastRunAt ? <span style={muted}>Last run: {formatTime(daily.lastRunAt)} WIB</span> : <span style={muted}>Last run: No previous run</span>}
         </div>
         {daily.lastResult?.status === "failed" ? <p role="alert" style={{ ...muted, marginTop: 10, color: "var(--color-kumo-danger)" }}>Last generation failed: {daily.lastResult.error || "Unknown error"}</p> : null}
         {daily.lastResult?.status === "success" && daily.lastResult?.title ? <p style={{ ...muted, marginTop: 10 }}>Latest draft created: {daily.lastResult.title}</p> : null}
+        {daily.lastResult?.status === "success" && daily.lastResult?.queueWarning ? <p role="alert" style={{ ...muted, marginTop: 6, color: "var(--color-kumo-danger)" }}>{daily.lastResult.queueWarning}</p> : null}
         {daily.lastResult?.status === "success" && daily.lastResult?.imageWarning ? <p style={{ ...muted, marginTop: 6 }}>Draft saved without a featured image: {daily.lastResult.imageWarning}</p> : null}
         {daily.lastResult?.status === "skipped" ? <p style={{ ...muted, marginTop: 10 }}>Today's run was skipped: {daily.lastResult.error || "No eligible topic was available."}</p> : null}
         {daily.lastResult?.status === "failed" && daily.lastResult?.nextRetryAt ? <p style={{...muted,marginTop:6}}>Automatic retry scheduled: {formatTime(daily.lastResult.nextRetryAt)} WIB</p> : null}
         {daily.lastResult?.status === "failed" && daily.lastResult?.date === daily.today && Number(daily.lastResult?.attempts ?? 1) < 2 ? <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginTop:8}}><Button type="button" variant="secondary" size="sm" icon={ArrowsClockwiseIcon} loading={retrying} onClick={()=>void retryFailedRun()}>Retry failed draft now</Button><small style={muted}>Uses the one remaining retry allowed for today's schedule.</small></div>:null}
 
-        {daily.history?.length ? <div style={{marginTop:14,borderTop:"1px solid var(--color-kumo-line)",paddingTop:12}}>
+        </div>
+        <div hidden={planningTab !== "queue"}><div style={{...panel,display:"grid",gap:10,marginBottom:12}}>
+          <div><strong>Upcoming topic queue</strong><p style={muted}>This is the actual execution queue. SEO &amp; Content Intelligence researches and approves topics; AI Editorial owns the final queued title, keyword, order and generation schedule. A topic is removed automatically after a draft is successfully created.</p></div>
+          {daily.topicQueue?.length ? daily.topicQueue.map((topic:any,index:number)=><div key={topic.id??index} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:10,alignItems:"end",borderTop:"1px solid var(--color-kumo-line)",paddingTop:10}}>
+            <div style={{display:"grid",gap:8,minWidth:0}}>
+              <Input size="sm" label="Article topic" value={queueEdits[topic.id]?.topic??topic.topic} onChange={(event)=>setQueueEdits(current=>({...current,[topic.id]:{topic:event.target.value,primaryKeyword:current[topic.id]?.primaryKeyword??topic.primaryKeyword}}))}/>
+              <Input size="sm" label="Primary keyword" value={queueEdits[topic.id]?.primaryKeyword??topic.primaryKeyword} onChange={(event)=>setQueueEdits(current=>({...current,[topic.id]:{topic:current[topic.id]?.topic??topic.topic,primaryKeyword:event.target.value}}))}/>
+              <small style={muted}>Source: {topic.source==="seo-content-intelligence"?"SEO & Content Intelligence":topic.source==="manual-override"?"Edited in AI Editorial":"Manual editorial entry"}{topic.category?" · "+topic.category:""}</small>
+            </div>
+            <div style={{display:"grid",gap:6}}><Button size="xs" variant="secondary" icon={ArrowUpIcon} disabled={index===0} onClick={()=>void reorderQueue(index,-1)}>Move up</Button><Button size="xs" variant="secondary" icon={ArrowDownIcon} disabled={index===(daily.topicQueue.length-1)} onClick={()=>void reorderQueue(index,1)}>Move down</Button><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,false)}>Save</Button><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,true)}>Remove</Button></div>
+          </div>) : <p style={muted}>No approved topics are queued. Open SEO &amp; Content Intelligence → New Content to discover and approve topics. Automation will skip generation while this queue is empty.</p>}
+        </div>
+        </div>
+        <div hidden={planningTab !== "calendar"}><EditorialOperationsPanel mode="calendar" /></div>
+        <div hidden={planningTab !== "history"}>{daily.history?.length ? <div style={{marginTop:14,borderTop:"1px solid var(--color-kumo-line)",paddingTop:12}}>
           <h3 style={{display:"flex",alignItems:"center",gap:8,marginTop:0}}><ArrowsClockwiseIcon size={17}/> Recent generation history</h3>
           <div style={{display:"grid",gap:8}}>{daily.history.slice(0,8).map((entry:any,index:number)=><div key={(entry.startedAt??entry.date??"run")+"-"+index} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",padding:"8px 0",borderBottom:"1px solid var(--color-kumo-line)"}}>
             <div><strong>{entry.title || (entry.status==="failed"?"Generation failed":entry.status==="skipped"?"Run skipped":"Generation run")}</strong><div style={muted}>{entry.date}{entry.wordCount? " · "+entry.wordCount+" words":""}{entry.qualityScore!=null?" · quality "+entry.qualityScore+"/100":""}</div>{entry.error?<small style={{color:"var(--color-kumo-danger)"}}>{entry.error}</small>:null}</div>
@@ -398,11 +447,11 @@ export function EditorialPage() {
           <h3>Possible keyword overlap</h3>
           {seoAnalysis.cannibalization?.length ? <ul>{seoAnalysis.cannibalization.map((item: any) => <li key={item.slug}><a href={item.url}>{item.title}</a> · {item.score}% overlap</li>)}</ul> : <p style={muted}>No strong keyword overlap detected in the available content sample.</p>}
           <p style={muted}>Scores and similarity are editorial heuristics, not Google ranking predictions. Results cover the first 100 posts and 100 pages returned by EmDash.</p>
-        </div> : null}
+        </div> : null}</div>
       </div>
 
-      <div hidden={activeTab !== "operations"} style={panel}>
-        <EditorialOperationsPanel mode="operations" />
+      <div hidden={activeTab !== "research"} style={panel}>
+        <EditorialOperationsPanel mode="research" />
       </div>
       <div hidden={activeTab !== "performance"} style={panel}>
         <EditorialOperationsPanel mode="performance" />

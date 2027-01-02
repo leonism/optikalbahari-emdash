@@ -59,8 +59,8 @@ const emptyCalendarForm = () => ({
   contentId: "",
 });
 
-export function EditorialOperationsPanel({ mode = "operations" }: { mode?: "operations" | "performance" }) {
-  const [activeTab, setActiveTab] = React.useState(mode === "performance" ? "performance" : "research");
+export function EditorialOperationsPanel({ mode = "operations" }: { mode?: "operations" | "performance" | "calendar" | "research" }) {
+  const [activeTab, setActiveTab] = React.useState(mode === "performance" ? "performance" : mode === "calendar" ? "calendar" : "research");
   const [performanceStep, setPerformanceStep] = React.useState("import");
   const [sourceUrls, setSourceUrls] = React.useState("");
   const [claims, setClaims] = React.useState("");
@@ -235,7 +235,7 @@ export function EditorialOperationsPanel({ mode = "operations" }: { mode?: "oper
         ]}
       /> : null}
 
-      <div hidden={mode !== "operations" || activeTab !== "research"} style={panelStyle}>
+      <div hidden={!["operations","research"].includes(mode) || activeTab !== "research"} style={panelStyle}>
         <div>
           <h2>Research & Fact Check</h2>
           <p style={muted}>Retrieve up to three public sources and review how closely their text matches the claims you provide. This is an evidence aid, not an automated truth verdict.</p>
@@ -292,7 +292,7 @@ export function EditorialOperationsPanel({ mode = "operations" }: { mode?: "oper
         ) : null}
       </div>
 
-      <div hidden={mode !== "operations" || activeTab !== "calendar"} style={panelStyle}>
+      <div hidden={!["operations","calendar"].includes(mode) || activeTab !== "calendar"} style={panelStyle}>
         <div>
           <h2>Editorial Calendar</h2>
           <p style={muted}>Plan topics, set target dates and track editorial progress. Content refresh suggestions use the available content and imported performance snapshots.</p>

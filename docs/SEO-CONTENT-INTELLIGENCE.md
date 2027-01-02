@@ -29,9 +29,7 @@ The score is a heuristic for editorial review. It is not a Google ranking predic
 
 ### Configure topic strategy
 
-The strategy controls the inputs to discovery. The first-run configuration includes 30 editable evergreen starter topics migrated from the previous editorial plan. These are seed ideas only, not pre-approved articles. They are compared with published content and must pass the configured opportunity threshold before becoming proposals. Manual approval remains the default.
-
-The strategy settings include:
+The strategy controls the inputs to discovery:
 
 | Setting | Purpose |
 |---|---|
@@ -92,7 +90,7 @@ Editors can edit the title, primary keyword, category and secondary keyword clus
 - **Require editorial approval** is the default. Proposals remain proposed until an editor approves them.
 - **Automatically approve** marks eligible proposals approved when discovery runs. This is an explicit opt-in setting.
 
-Approved proposals are synchronised to AI Editorial's execution queue. Rejected or removed proposals are excluded from the next queue reconciliation. Queue approval does not publish content or immediately generate an article.
+Approved proposals are synchronised to AI Editorial's execution queue. When an editor rejects a proposal, its SEO-managed queue entry is removed. Manual overrides created in AI Editorial are preserved. Queue approval does not publish content or immediately generate an article.
 
 ## AI Editorial hand-off
 
@@ -100,7 +98,7 @@ SEO & Content Intelligence owns topic research and strategy. AI Editorial owns e
 
 The hand-off contains the proposal ID, topic title, primary keyword, category, opportunity score and rationale. AI Editorial combines an approved topic with its writing defaults, schedule, existing-content collision checks, available analytics context and configured research sources before generating an unpublished Indonesian draft.
 
-Open **Content Ops → AI Editorial → Schedule** to inspect the actual approved queue, including the topic titles and primary keywords. If the queue is empty, scheduled generation records a skipped run instead of inventing a topic.
+Open **Content Ops → AI Editorial → Plan & Schedule → Topic Queue** to inspect the actual approved queue, including topic titles, primary keywords and priority order. Editors can edit, reorder or remove execution items there without changing the research strategy. If the queue is empty, scheduled generation records a skipped run instead of inventing a topic.
 
 ## Data and safety
 

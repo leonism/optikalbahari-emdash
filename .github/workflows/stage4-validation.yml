@@ -346,22 +346,21 @@ jobs:
           jq -e '(.data // .) as $d | $d.ok == true and ($d.proposals | type == "array")' /tmp/seo-intelligence-proposals.json >/dev/null
           curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue" "${headers[@]}" --output /tmp/ai-editorial-topic-queue.json
           jq -e '(.data // .) as $d | $d.ok == true and ($d.topics | type == "array")' /tmp/ai-editorial-topic-queue.json >/dev/null
-          ORIGINAL_TOPICS="$(jq -c '(.data // .).topics' /tmp/ai-editorial-topic-queue.json)"
-          cleanup_topic_queue() {
-            jq -n --argjson topics "$ORIGINAL_TOPICS" '{replace:true,topics:$topics}' > /tmp/restore-topic-queue.json
-            curl --silent --show-error --max-time 20 --location -X POST "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue/import" "${headers[@]}" -H "Content-Type: application/json" --data-binary @/tmp/restore-topic-queue.json >/dev/null || true
-          }
-          trap cleanup_topic_queue EXIT
+          ORIGINAL_COUNT="$(jq '(.data // .).topics | length' /tmp/ai-editorial-topic-queue.json)"
           TEST_TOPIC_ID="stage4-topic-queue-smoke-$(date +%s)"
           TEST_KEYWORD="stage4-topic-queue-smoke-$(date +%s)"
-          jq -n --arg id "$TEST_TOPIC_ID" --arg keyword "$TEST_KEYWORD" '{replace:true,topics:[{id:$id,topic:"Stage 4 temporary topic queue smoke test",primaryKeyword:$keyword,category:"Validation"}]}' > /tmp/test-topic-queue.json
+          cleanup_topic_queue() {
+            jq -n --arg id "$TEST_TOPIC_ID" '{id:$id}' > /tmp/remove-topic-queue-smoke.json
+            curl --silent --show-error --max-time 20 --location -X POST "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue/remove" "${headers[@]}" -H "Content-Type: application/json" --data-binary @/tmp/remove-topic-queue-smoke.json >/dev/null || true
+          }
+          trap cleanup_topic_queue EXIT
+          jq -n --arg id "$TEST_TOPIC_ID" --arg keyword "$TEST_KEYWORD" '{topics:[{id:$id,topic:"Stage 4 temporary topic queue smoke test",primaryKeyword:$keyword,category:"Validation"}]}' > /tmp/test-topic-queue.json
           curl --retry 3 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location -X POST "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue/import" "${headers[@]}" -H "Content-Type: application/json" --data-binary @/tmp/test-topic-queue.json --output /tmp/topic-queue-import.json
-          jq -e '(.data // .) as $d | $d.ok == true and $d.imported == 1 and ($d.topics | length) == 1' /tmp/topic-queue-import.json >/dev/null
-          curl --retry 3 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue" "${headers[@]}" --output /tmp/topic-queue-verify.json
-          jq -e --arg id "$TEST_TOPIC_ID" '(.data // .) as $d | ($d.topics | any(.id == $id))' /tmp/topic-queue-verify.json >/dev/null
-          cleanup_topic_queue
-          trap - EXIT
-          echo "SEO & Content Intelligence status, published-content inventory, topic proposals and AI Editorial execution queue hand-off passed."
+          jq -e --arg id "$TEST_TOPIC_ID" --argjson count "$ORIGINAL_COUNT" '(.data // .) as $d | $d.ok == true and $d.imported == 1 and ($d.topics | length) == ($count + 1) and ($d.topics | any(.id == $id))' /tmp/topic-queue-import.json >/dev/null
+          jq -n --arg id "$TEST_TOPIC_ID" '{id:$id,topic:"Updated temporary topic smoke test",primaryKeyword:"updated temporary topic smoke"}' > /tmp/update-topic-queue.json
+          curl --retry 3 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location -X POST "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue/update" "${headers[@]}" -H "Content-Type: application/json" --data-binary @/tmp/update-topic-queue.json --output /tmp/topic-queue-update.json
+          jq -e --arg id "$TEST_TOPIC_ID" '(.data // .) as $d | $d.ok == true and any($d.topics[]; .id == $id and .topic == "Updated temporary topic smoke test" and .source == "manual-override")' /tmp/topic-queue-update.json >/dev/null
+          echo "SEO & Content Intelligence status, published-content inventory, proposal listing, non-destructive queue import, and editor queue updates passed."
       - name: Smoke test Cloudinary media workspace APIs
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         env:

@@ -36,3 +36,9 @@ test("default topic strategy provides editable starter ideas without auto-approv
  assert.ok(proposals.length>0);
  assert.ok(proposals.every(item=>item.status==="proposed"));
 });
+
+test("very large Search Console volumes cannot push an opportunity score above 100",()=>{
+ const strategy={...DEFAULT_TOPIC_STRATEGY,seedTopics:[],focusKeywords:["kacamata premium titanium"],minimumOpportunityScore:0,searchDemand:[{keyword:"kacamata premium titanium",clicks:500000,impressions:10000000,ctrPercent:100,averagePosition:1}]};
+ const proposal=discoverTopicProposals(strategy,[])[0];
+ assert.ok(proposal.opportunityScore<=100);
+});
