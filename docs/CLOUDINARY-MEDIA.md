@@ -32,7 +32,9 @@ Open **Admin → Media Tools → Cloudinary**.
 - **Folders**: browse the existing Cloudinary asset-folder hierarchy and create a folder.
 - **Collections**: browse curated collections represented by collection-<slug> tags.
 - **Tags**: browse other existing tags.
-- **Recently uploaded**: uses the default newest-first asset ordering.
+- **Recently uploaded**: shows assets created within the last 30 days, newest first.
+
+Use the grid or table layout. The table shows thumbnail, filename, public ID, folder, dimensions, format, file size, upload date, tags, and asset actions.
 
 The gallery loads 48 assets at a time and uses Cloudinary cursor pagination. Search and folder, tag, and structured-metadata filters are applied on the server. Google Reviews assets are excluded by the shared Cloudinary search expression.
 
@@ -44,7 +46,7 @@ Each asset card exposes:
 - **Related**: inspect related assets and remove an individual relationship.
 - **Delete**: permanently delete the selected Cloudinary asset after confirmation.
 
-The edit form changes Cloudinary metadata and folder placement without changing the asset's immutable asset ID. Deleting an asset is permanent and should be used only when the asset is no longer needed anywhere.
+The edit form changes Cloudinary metadata and folder placement without changing the asset's immutable asset ID. Existing contextual metadata keys are preserved when alt text or captions are updated. Deleting an asset is permanent and should be used only when the asset is no longer needed anywhere.
 
 ## Collections
 
