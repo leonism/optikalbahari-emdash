@@ -78,7 +78,7 @@ export function EditorialPage() {
     setNotice("");
     setSavingSchedule(true);
     try {
-      const response = await apiFetch("/_emdash/api/plugins/ai-editorial/schedule", {
+      const response = await apiFetch("/_emdash/api/plugins/ai-editorial/daily-schedule", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ time: scheduleTime })
