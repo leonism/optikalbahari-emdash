@@ -13,9 +13,9 @@ AI Editorial is the AI-assisted article execution and draft workflow built into 
 - [Integration status and daily schedule](#integration-status-and-daily-schedule)
 - [Editorial settings](#editorial-settings)
 - [Generate Draft](#generate-draft)
-- [Editorial Operations](#editorial-operations)
-  - [Research and Fact Check](#research-and-fact-check)
-  - [Editorial Calendar](#editorial-calendar)
+- [Plan & Schedule](#plan--schedule-editorial-calendar)
+  - [Editorial Calendar](#plan--schedule-editorial-calendar)
+- [Research & Fact Check](#research--fact-check)
 - [Performance and GEO](#performance-and-geo)
 - [Recommended editorial workflow](#recommended-editorial-workflow)
 - [Usage limits and safety controls](#usage-limits-and-safety-controls)
@@ -28,7 +28,7 @@ AI Editorial is the AI-assisted article execution and draft workflow built into 
 
 1. Sign in to the EmDash administrator.
 2. Open **Content Ops → AI Editorial**.
-3. Use the workspace tabs: **Overview**, **Schedule**, **Editorial Operations**, **Performance & GEO**, **Generate Draft**, and **Settings**.
+3. Use the workspace tabs: **Overview**, **Plan & Schedule**, **Research & Fact Check**, **Performance & GEO**, **Generate Draft**, and **Settings**. Plan & Schedule contains the separate **Daily Automation**, **Topic Queue**, **Editorial Calendar**, and **Generation History** sections.
 4. Open **Content Strategy → SEO & Content Intelligence** for the separate Existing Content and New Content workspaces.
 
 AI Editorial is a native EmDash plugin page. It is not a separate application and is not installed from the general Plugin Manager.
@@ -40,8 +40,8 @@ The workspace groups the work into six areas:
 | Area | Purpose |
 |---|---|
 | Overview | Check integrations, model access, and usage safeguards. |
-| Schedule | Enable or pause automation, set the daily time and weekly cadence, review the topic queue, generation history, automatic retry status, and latest outcome. |
-| Editorial Operations | Research sources, review claims, and plan topics in the editorial calendar. |
+| Plan & Schedule | Use separate subsections for daily automation, the approved topic execution queue, editorial calendar, and generation history. |
+| Research & Fact Check | Retrieve source excerpts and review evidence for supplied claims. |
 | Performance & GEO | Import page-level analytics, review SEO opportunities, assess GEO content readiness, and record manual AI-search observations. |
 | Generate Draft | Submit a structured SEO brief, set per-article keyword and writing overrides, and create an unpublished article draft. |
 | Settings | Configure reusable writing, research, SEO, automation, and quality defaults. |
@@ -50,11 +50,11 @@ Use **Refresh status** to reload integration health, model access, and usage inf
 
 ## Integration status and daily schedule
 
-The Overview panel reports text-generation readiness, optional featured-image availability, model access, and usage safeguards. Cloudinary and image-model availability do not block article generation. The daily schedule is managed separately in the Schedule tab.
+The Overview panel reports text-generation readiness, optional featured-image availability, model access, and usage safeguards. Cloudinary and image-model availability do not block article generation. Daily automation is managed in **Plan & Schedule → Daily Automation**. The Upcoming topic queue shows the exact approved titles and primary keywords eligible for generation. Editors can change a queued title or keyword, save the override, move topics up or down to set priority, or remove an item directly in AI Editorial. The scheduler processes the visible queue in that order. An edit in AI Editorial is treated as an execution-queue override and is not silently replaced by a later SEO workspace refresh. A topic is consumed and removed from the queue after its draft is successfully created; failed generation attempts leave it available for retry.
 
 ### Configure the daily draft
 
-1. Open **Schedule**.
+1. Open **Plan & Schedule → Daily Automation**.
 2. Enable or pause **daily draft automation**.
 3. Choose the number of articles per week (1–7) and a generation time using the 24-hour clock.
 4. Select **Save schedule and automation**.
@@ -181,11 +181,11 @@ SEO analysis, existing-content audits, topic research and opportunity discovery 
 
 AI Editorial consumes only the approved topic queue. It owns execution, writing defaults, generation schedules and draft creation. It does not independently invent scheduled topics.
 
-## Editorial Operations
+## Research & Fact Check
 
-Editorial Operations contains two work areas: **Research & Fact Check** and **Editorial Calendar**. **Performance & GEO** is a separate top-level workspace tab.
+This top-level workspace retrieves source excerpts and helps editors inspect supplied claims. **Performance & GEO** remains a separate top-level workspace tab.
 
-### Research and Fact Check
+### Workflow
 
 Use this workbench to retrieve source material and inspect whether supplied claims have overlapping terms in the retrieved passages.
 
@@ -370,6 +370,11 @@ All routes are registered by the plugin under:
 | `status` | GET | Integration readiness, model access, schedule, and usage status. |
 | `daily-schedule` | POST | Save the daily generation time in `HH:MM` format (WIB). |
 | `daily-retry` | POST | Manually start the one remaining retry for a failed generation on the current Jakarta day. It respects pause and daily retry limits. |
+| `topic-queue` | GET | Read the actual approved execution queue. |
+| `topic-queue/import` | POST | Add or update an approved topic transferred from SEO & Content Intelligence without replacing manually managed queue items or editor overrides. |
+| `topic-queue/update` | POST | Edit a queued title and primary keyword; the item becomes an AI Editorial override. |
+| `topic-queue/reorder` | POST | Save the exact queue order; every queued topic ID must be supplied once. |
+| `topic-queue/remove` | POST | Remove a topic from the execution queue. |
 | `settings` | GET | Read persistent global editorial settings. |
 | `settings/save` | POST | Save and verify persistent global editorial settings. |
 | `generate` | POST | Generate a draft from a structured brief. |
@@ -442,14 +447,11 @@ Warnings remain visible when generation is blocked by missing model access, Clou
 
 The standalone SEO & Content Intelligence workspace uses responsive content panels and dedicated Existing Content and New Content tabs.
 
-### Editorial Operations navigation
+### Plan & Schedule and Research navigation
 
-The two Editorial Operations areas are displayed within one main content card, directly below the workspace navigation:
+**Plan & Schedule** groups four independent subsections under one parent workspace: **Daily Automation**, **Topic Queue**, **Editorial Calendar**, and **Generation History**. The Topic Queue and Editorial Calendar remain separate features because the former controls what the AI scheduler is eligible to generate, while the latter tracks the broader human editorial plan.
 
-1. **Research & Fact Check** retrieves source excerpts and displays claim evidence-overlap signals.
-2. **Editorial Calendar** plans topics, tracks status, and lists content refresh candidates.
-
-**Performance & GEO** is promoted to its own top-level workspace tab beside Editorial Operations. It retains the four-stage workflow described below.
+**Research & Fact Check** is a separate top-level workspace for retrieving sources and reviewing claim evidence. **Performance & GEO** remains a separate top-level workspace tab and retains the four-stage workflow described below.
 
 ### Performance & GEO: four-stage workflow
 
