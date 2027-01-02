@@ -35,7 +35,7 @@ type Brief = {
   sourceUrls?: string[];
   [key: string]: unknown;
 };
-type TopicQueueItem = { id:string; topic:string; primaryKeyword:string; secondaryKeywords?:string[]; category?:string; opportunityScore?:number; rationale?:string[]; source?:"seo-content-intelligence"|"manual"|"manual-override"; };
+type TopicQueueItem = { id:string; topic:string; primaryKeyword:string; secondaryKeywords?:string[]; category?:string; opportunityScore?:number; rationale?:string[]; sourceUrls?:string[]; contentBrief?:Record<string,unknown>; source?:"seo-content-intelligence"|"manual"|"manual-override"; };
 type Article = {
   title: string;
   subtitle?: string;
@@ -214,7 +214,7 @@ export function createPlugin(options: AiEditorialOptions) {
             if(!topic||!primaryKeyword)continue;
             const id=typeof row.id==="string"?row.id.slice(0,80):primaryKeyword.toLocaleLowerCase("id");
             const index=next.findIndex(item=>item.id===id||item.primaryKeyword.toLocaleLowerCase("id")===primaryKeyword.toLocaleLowerCase("id"));
-            const item:TopicQueueItem={id,topic,primaryKeyword,secondaryKeywords:Array.isArray(row.secondaryKeywords)?row.secondaryKeywords.filter((v):v is string=>typeof v==="string").slice(0,10):[],category:typeof row.category==="string"?row.category.slice(0,80):"",opportunityScore:Number.isFinite(Number(row.opportunityScore))?Number(row.opportunityScore):undefined,rationale:Array.isArray(row.rationale)?row.rationale.filter((v):v is string=>typeof v==="string").slice(0,5):[],source:"seo-content-intelligence"};
+            const item:TopicQueueItem={id,topic,primaryKeyword,secondaryKeywords:Array.isArray(row.secondaryKeywords)?row.secondaryKeywords.filter((v):v is string=>typeof v==="string").slice(0,10):[],category:typeof row.category==="string"?row.category.slice(0,80):"",opportunityScore:Number.isFinite(Number(row.opportunityScore))?Number(row.opportunityScore):undefined,rationale:Array.isArray(row.rationale)?row.rationale.filter((v):v is string=>typeof v==="string").slice(0,5):[],sourceUrls:Array.isArray(row.sourceUrls)?row.sourceUrls.filter((v):v is string=>typeof v==="string").slice(0,5):[],contentBrief:row.contentBrief&&typeof row.contentBrief==="object"&&!Array.isArray(row.contentBrief)?row.contentBrief as Record<string,unknown>:undefined,source:"seo-content-intelligence"};
             if(index>=0){
               if(next[index].source==="seo-content-intelligence"){next[index]=item;updated++;}
               continue;
@@ -305,6 +305,50 @@ export function createPlugin(options: AiEditorialOptions) {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           return generateDraft(ctx, options, body.brief);
         },
+      },
+      "topic-suggestions": {
+        methods:["POST"],request:{body:"json"},permission:"editorial:manage",
+        handler:async(ctx)=>{
+          const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
+          const businessFocus=typeof body.businessFocus==="string"?body.businessFocus.slice(0,1500):"";
+          const audience=typeof body.audience==="string"?body.audience.slice(0,800):"";
+          const keywords=Array.isArray(body.focusKeywords)?body.focusKeywords.filter((v):v is string=>typeof v==="string").slice(0,20):[];
+          const categories=Array.isArray(body.categories)?body.categories.filter((v):v is string=>typeof v==="string").slice(0,20):[];
+          const existingTitles=Array.isArray(body.existingTitles)?body.existingTitles.filter((v):v is string=>typeof v==="string").slice(0,80):[];
+          if(!businessFocus.trim()&&!keywords.length) return {ok:false,error:"Provide business focus or at least one focus keyword before generating topic suggestions."};
+          const token=await getEnv("CLOUDFLARE_API_TOKEN");
+          if(!options.accountId||!token)return {ok:false,error:"Existing Cloudflare Workers AI credentials are not configured for AI Editorial."};
+          const localDate=jakartaDate(),utcDate=new Date().toISOString().slice(0,10);
+          let reservation:{id:string;localDate:string}|null=null,neurons=0;
+          try{
+            const accountUsage=await getAccountNeuronUsage(options.accountId,token);
+            if(accountUsage>MAX_ACCOUNT_USAGE_BEFORE_RUN)return {ok:false,error:"Workers AI account usage is above the experiment safety threshold. Topic suggestions were not generated."};
+            reservation=await reserveBudget(ctx,utcDate,localDate,true);
+            const prompt=[
+              "Generate 6 original SEO topic opportunities for an Indonesian optical retail business.",
+              "Return only JSON with this exact shape: {\"suggestions\":[{\"title\":string,\"primaryKeyword\":string,\"secondaryKeywords\":[string],\"category\":string,\"searchIntent\":string,\"readerQuestion\":string,\"rationale\":string}]}",
+              "Prefer useful, specific informational topics that support the business and audience. Avoid duplicate topics, medical diagnosis, treatment claims, invented search metrics and unsupported product claims.",
+              "Business focus: "+businessFocus,
+              "Audience: "+audience,
+              "Categories: "+JSON.stringify(categories),
+              "Focus keywords: "+JSON.stringify(keywords),
+              "Existing published content titles to avoid duplicating: "+JSON.stringify(existingTitles),
+              "Do not claim search volume, keyword difficulty, rankings or traffic estimates. Use natural Indonesian."
+            ].join("\n\n");
+            const generated=await generateArticle(options.accountId,token,prompt);
+            neurons=generated.neurons;
+            const result=generated.article as any;
+            const suggestions=Array.isArray(result?.suggestions)?result.suggestions.flatMap((item:any)=>{if(!item||typeof item!=="object")return[];const title=typeof item.title==="string"?item.title.trim().slice(0,180):"",primaryKeyword=typeof item.primaryKeyword==="string"?item.primaryKeyword.trim().slice(0,120):"";if(!title||!primaryKeyword)return[];return[{title,primaryKeyword,secondaryKeywords:Array.isArray(item.secondaryKeywords)?item.secondaryKeywords.filter((v:any)=>typeof v==="string").slice(0,10):[],category:typeof item.category==="string"?item.category.slice(0,80):"Umum",searchIntent:typeof item.searchIntent==="string"?item.searchIntent.slice(0,240):"Informational",readerQuestion:typeof item.readerQuestion==="string"?item.readerQuestion.slice(0,300):"",rationale:typeof item.rationale==="string"?item.rationale.slice(0,500):""}];}).slice(0,10):[];
+            if(!suggestions.length)throw new Error("Workers AI did not return valid topic suggestions.");
+            const afterUsage=await getAccountNeuronUsage(options.accountId,token);
+            if(afterUsage>MAX_ACCOUNT_USAGE_BEFORE_RUN)throw new Error("Workers AI account usage reached the experiment safety threshold.");
+            await settleBudget(ctx,reservation,neurons,localDate,false);reservation=null;
+            return {ok:true,suggestions,neuronsUsed:neurons,accountNeuronsAfter:afterUsage};
+          }catch(error){
+            if(reservation)await settleBudget(ctx,reservation,neurons,localDate,false).catch(()=>{});
+            return {ok:false,error:safeError(error)};
+          }
+        }
       },
       analyze: {
         methods: ["POST"],
@@ -656,7 +700,7 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
         gsc:gscContext,
         ga4:ga4Context,
         existingUrls,
-        sourceUrls:editorialSettings.includeSourceResearch?editorialSettings.trustedSourceUrls:[],
+        sourceUrls:[...new Set([...(topic.sourceUrls??[]),...(editorialSettings.includeSourceResearch?editorialSettings.trustedSourceUrls:[])])].slice(0,3),
         editorialNotes:"Artikel edukasi evergreen untuk Optikal Bahari. Jangan mengarang data, spesifikasi produk, harga, atau klaim medis. Tandai needsFactCheck=true jika klaim memerlukan verifikasi. Draft wajib ditinjau editor sebelum publikasi.",
       };
       const result=await generateDraft(ctx,options,brief);
@@ -1282,7 +1326,7 @@ async function getAccountNeuronUsage(accountId:string,token:string):Promise<numb
   return rows.reduce((total:number,row:any)=>total+Number(row?.sum?.totalNeurons??0),0);
 }
 
-async function reserveBudget(ctx:any,utcDate:string,localDate:string):Promise<{id:string;localDate:string}>{
+async function reserveBudget(ctx:any,utcDate:string,localDate:string,allowAfterDraft=false):Promise<{id:string;localDate:string}>{
   for(let attempt=0;attempt<5;attempt++){
     const current=await ctx.kv.getVersioned(BUDGET_KEY);
     const previous=(current?.value??{}) as Partial<Budget>;
@@ -1294,7 +1338,7 @@ async function reserveBudget(ctx:any,utcDate:string,localDate:string):Promise<{i
       inProgress:previous.inProgress??null,
     };
     if(state.utcDate!==utcDate)state={...state,utcDate,usedNeurons:0,reservedNeurons:0,inProgress:null};
-    if(state.lastDraftDate===localDate)throw new Error("Satu draft editorial sudah dibuat hari ini (Waktu Jakarta).");
+    if(!allowAfterDraft&&state.lastDraftDate===localDate)throw new Error("Satu draft editorial sudah dibuat hari ini (Waktu Jakarta).");
     if(state.inProgress && Date.now()-state.inProgress.startedAt<20*60*1000)throw new Error("Proses editorial lain masih berjalan.");
     if(state.inProgress){state.reservedNeurons=Math.max(0,state.reservedNeurons-RESERVE);state.inProgress=null;}
     if(state.usedNeurons+state.reservedNeurons+RESERVE>DAILY_BUDGET)throw new Error("Batas aman Workers AI harian eksperimen sudah tercapai.");

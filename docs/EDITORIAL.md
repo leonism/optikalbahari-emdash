@@ -50,7 +50,7 @@ Use **Refresh status** to reload integration health, model access, and usage inf
 
 ## Integration status and daily schedule
 
-The Overview panel reports text-generation readiness, optional featured-image availability, model access, and usage safeguards. Cloudinary and image-model availability do not block article generation. Daily automation is managed in **Plan & Schedule → Daily Automation**. The Upcoming topic queue shows the exact approved titles and primary keywords eligible for generation. Editors can change a queued title or keyword, save the override, move topics up or down to set priority, or remove an item directly in AI Editorial. The scheduler processes the visible queue in that order. An edit in AI Editorial is treated as an execution-queue override and is not silently replaced by a later SEO workspace refresh. A topic is consumed and removed from the queue after its draft is successfully created; failed generation attempts leave it available for retry.
+The Overview panel reports text-generation readiness, optional featured-image availability, model access, and usage safeguards. Cloudinary and image-model availability do not block article generation. Daily automation is managed in **Plan & Schedule → Daily Automation**. The Upcoming topic queue shows the exact approved titles, primary keywords and approved SEO brief context eligible for generation. Editors can change a queued title or keyword, save the override, move topics up or down to set priority, or remove an item directly in AI Editorial. The scheduler processes the visible queue in that order. An edit in AI Editorial is treated as an execution-queue override and is not silently replaced by a later SEO workspace refresh. A topic is consumed and removed from the queue after its draft is successfully created; failed generation attempts leave it available for retry.
 
 ### Configure the daily draft
 
@@ -77,6 +77,18 @@ The schedule is a generation schedule, not a publishing schedule. A generated po
 - **Account-wide usage:** the latest available account usage reading and remaining free allocation. Generation is blocked when usage cannot be verified or the safety threshold is exceeded.
 
 A status of “not ready” is intentional protection. Resolve the underlying configuration or quota issue before trying to generate again.
+
+### AI topic suggestions and SEO brief hand-off
+
+SEO & Content Intelligence can request AI-generated topic suggestions through the `topic-suggestions` route. The route uses the existing Workers AI text model and Cloudflare credentials configured for AI Editorial. It receives the business focus, audience, topic categories, focus keywords and published-content titles so it can suggest original Indonesian topic ideas with secondary keywords, search intent, reader questions and rationale.
+
+This route is separate from article generation. It uses the existing account-usage verification and shared experimental daily neuron budget. It reserves and settles usage without marking the daily draft as completed. Suggestions are refused when account usage cannot be verified, the configured safety threshold is exceeded, or the shared budget is unavailable. It does not create an article draft.
+
+The SEO workspace owns the two-stage approval workflow:
+1. An editor approves an opportunity and generates a structured content brief.
+2. The editor reviews and approves the brief before it is transferred to the AI Editorial execution queue.
+
+The queue item retains the approved brief and up to five research source URLs. The daily scheduler passes that context into the existing generation prompt. Source retrieval still follows the editor's **Include source research** setting and the configured source safety checks. AI Editorial retains ownership of writing defaults, execution order, generation scheduling, usage controls and unpublished draft creation. Editing an approved brief in SEO resets its approval and removes its old queue entry so the revised brief must be reviewed again.
 
 ## Editorial settings
 
@@ -370,6 +382,7 @@ All routes are registered by the plugin under:
 | `status` | GET | Integration readiness, model access, schedule, and usage status. |
 | `daily-schedule` | POST | Save the daily generation time in `HH:MM` format (WIB). |
 | `daily-retry` | POST | Manually start the one remaining retry for a failed generation on the current Jakarta day. It respects pause and daily retry limits. |
+| `topic-suggestions` | POST | Generate topic ideas using the existing Workers AI model and shared usage safeguards; does not create an article draft. |
 | `topic-queue` | GET | Read the actual approved execution queue. |
 | `topic-queue/import` | POST | Add or update an approved topic transferred from SEO & Content Intelligence without replacing manually managed queue items or editor overrides. |
 | `topic-queue/update` | POST | Edit a queued title and primary keyword; the item becomes an AI Editorial override. |
