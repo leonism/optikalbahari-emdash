@@ -25,7 +25,7 @@ jobs:
   preflight:
     name: Verify AI Editorial readiness and daily schedule
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     env:
       BASE_URL: ${{ inputs.base_url || 'https://v2.optikalbahari.com' }}
       EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
@@ -37,15 +37,26 @@ jobs:
           test -n "$EMDASH_TOKEN" || { echo "The existing EMDASH_TOKEN GitHub Actions secret is missing." >&2; exit 1; }
           BASE_URL="${BASE_URL%/}"
 
-          curl --fail --silent --show-error --location \
-            --retry 5 --retry-delay 2 --retry-all-errors \
-            -H "Authorization: Bearer $EMDASH_TOKEN" \
-            -H "X-EmDash-Request: 1" \
-            -H "Accept: application/json" \
-            "$BASE_URL/_emdash/api/plugins/ai-editorial/status" \
-            --output /tmp/ai-editorial-status.json
+          # Wait until the dev Worker has finished deploying this plugin version.
+          STATUS_READY=false
+          for attempt in $(seq 1 36); do
+            STATUS_CODE="$(curl --silent --show-error --location --max-time 15 \
+              -H "Authorization: Bearer $EMDASH_TOKEN" \
+              -H "X-EmDash-Request: 1" \
+              -H "Accept: application/json" \
+              -w "%{http_code}" \
+              "$BASE_URL/_emdash/api/plugins/ai-editorial/status" \
+              --output /tmp/ai-editorial-status.json || true)"
+            if [[ "$STATUS_CODE" == "200" ]] && jq -e '(.data // .).version == "1.0.1"' /tmp/ai-editorial-status.json >/dev/null 2>&1; then
+              STATUS_READY=true
+              break
+            fi
+            sleep 5
+          done
+          [[ "$STATUS_READY" == "true" ]] || { cat /tmp/ai-editorial-status.json; echo "The staging Worker did not report AI Editorial version 1.0.1 within three minutes." >&2; exit 1; }
 
           jq -c '(.data // .) | {
+            version,
             ready,
             cloudflareTokenReady,
             aiModelsReady,
@@ -64,7 +75,7 @@ jobs:
             }
           }' /tmp/ai-editorial-status.json
 
-          jq -e '(.data // .) as $d | $d.ready == true and $d.dailyAutomation.enabled == true and ($d.dailyAutomation.time | test("^([01][0-9]|2[0-3]):[0-5][0-9]$")) and ($d.dailyAutomation.scheduleUtc | test("^[0-5]?[0-9] ([0-9]|1[0-9]|2[0-3]) \\* \\* \\*$"))' /tmp/ai-editorial-status.json >/dev/null
+          jq -e '(.data // .) as $d | $d.version == "1.0.1" and $d.ready == true and $d.dailyAutomation.enabled == true and ($d.dailyAutomation.time | test("^([01][0-9]|2[0-3]):[0-5][0-9]$")) and ($d.dailyAutomation.scheduleUtc | test("^[0-5]?[0-9] ([0-9]|1[0-9]|2[0-3]) \\* \\* \\*$"))' /tmp/ai-editorial-status.json >/dev/null
 
           jq -n '{
             title: "Panduan memilih kacamata untuk aktivitas sehari-hari",
