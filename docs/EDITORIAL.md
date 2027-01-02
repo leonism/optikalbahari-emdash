@@ -502,3 +502,5 @@ The daily schedule uses EmDash's cron API and checks the existing named task bef
 The native plugin runtime and package are versioned `1.0.1` so the installed plugin definition includes the updated route registry. No additional Worker, binding, database, or storage resource is required.
 
 **Authorization note:** plugin capabilities and route permissions are separate EmDash checks. The plugin keeps `content:write` as a capability for its content operations, while write routes use the valid `editorial:manage` RBAC permission. Do not use API-token scopes such as `content:write` in a route's `permission` field.
+
+The staging smoke suite validates the daily schedule save and status read-back, calendar create/read/delete, and the validation paths for performance imports and AI visibility observations. The invalid-payload checks do not persist test records.
