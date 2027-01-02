@@ -378,7 +378,7 @@ export function CloudinaryWorkspacePage() {
       {layout === "table" ? <div style={{ overflowX: "auto", border, borderRadius: 10 }}>
         <table style={{ width: "100%", minWidth: 1050, borderCollapse: "collapse", fontSize: 12 }}>
           <thead><tr style={{ textAlign: "left", borderBottom: border }}>
-            {["","Filename","Public ID","Folder","Dimensions","Format","File size","Uploaded","Tags","Actions"].map((label) => <th key={label} style={{ padding: "10px 8px", color: muted, fontWeight: 650, whiteSpace: "nowrap" }}>{label}</th>)}
+            {["","Filename","Public ID","Folder","Dimensions","Format","File size","Uploaded","Tags","⋯"].map((label) => <th key={label} aria-label={label === "⋯" ? "Actions" : undefined} title={label === "⋯" ? "Actions" : undefined} style={{ padding: "10px 8px", color: muted, fontWeight: 650, whiteSpace: "nowrap", textAlign: label === "⋯" ? "center" : undefined }}>{label}</th>)}
           </tr></thead>
           <tbody>{assets.map((asset) => <tr key={asset.asset_id || asset.public_id} style={{ borderBottom: border }}>
             <td style={{ padding: 8 }}><input type="checkbox" aria-label={"Select " + asset.public_id} checked={selectedIds.includes(asset.asset_id)} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((ids) => checked ? [...ids, asset.asset_id] : ids.filter((id) => id !== asset.asset_id)); }} /></td>
