@@ -512,9 +512,9 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
   const today=jakartaDate();
   const editorialSettings=await getEditorialSettings(ctx);
   if(!editorialSettings.dailyEnabled) return;
-  const [year,month,day]=today.split("-").map(Number);
-  const runDay=Math.floor(Date.UTC(year,month-1,day)/86_400_000);
-  if(editorialSettings.articlesPerWeek<7 && (runDay%7)>=editorialSettings.articlesPerWeek) return;
+  const weekday=new Date(today+"T12:00:00+07:00").getDay();
+  const eligibleWeekdays=new Set(Array.from({length:editorialSettings.articlesPerWeek},(_,index)=>Math.floor(index*7/editorialSettings.articlesPerWeek)));
+  if(!eligibleWeekdays.has(weekday)) return;
   const scheduledTime=await getDailyTime(ctx);
   const [scheduledHour,scheduledMinute]=scheduledTime.split(":").map(Number);
   const nowParts=new Intl.DateTimeFormat("en-GB",{timeZone:SCHEDULE_TIMEZONE,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
@@ -733,7 +733,7 @@ function isUnsafeResearchHost(hostname:string):boolean{
     const [a,b]=octets;
     return a===0||a===10||a===127||a>=224||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===100&&b>=64&&b<=127)||(a===198&&(b===18||b===19));
   }
-  if(host.includes(":"))return host==="::"||host==="::1"||host.startsWith("fc")||host.startsWith("fd")||host.startsWith("fe80");
+  if(host.includes(":"))return true;
   return false;
 }
 
@@ -877,7 +877,6 @@ function validateArticle(value: unknown, sourceUrls: string[], settings: ReturnT
     {key:"sourceEvidence",passed:sources.length>0,detail:"At least one approved source was retrieved and cited."}
   ];
   const qualityScore=Math.round(qualityChecks.filter(check=>check.passed).length/qualityChecks.length*100);
-  const qualityIssues=qualityChecks.filter(check=>!check.passed).map(check=>check.detail);
   return {
     title:title.slice(0,160),
     subtitle:typeof item.subtitle==="string"?item.subtitle.slice(0,220):"",
