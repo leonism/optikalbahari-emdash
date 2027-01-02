@@ -37,7 +37,8 @@ async function searchPublicWeb(query:string){
   }).filter(item=>item.title&&item.url);
   return {query:cleanQuery,provider:"DuckDuckGo HTML search",sources,sourceCount:sources.length,researchedAt:new Date().toISOString(),note:"Free web-search results are discovery evidence, not verified keyword volume, rankings or endorsement. Review each source before using it."};
 }
-\nasync function readProposals(ctx:any):Promise<TopicProposal[]> {
+
+async function readProposals(ctx:any):Promise<TopicProposal[]> {
   const value=await ctx.kv.get(PROPOSALS_KEY).catch(()=>[]);
   return Array.isArray(value)?value as TopicProposal[]:[];
 }
