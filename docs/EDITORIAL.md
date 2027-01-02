@@ -150,7 +150,7 @@ After the brief is submitted, the plugin:
 3. Checks Cloudinary plan and remaining-credit safeguards.
 4. Searches the existing EmDash posts and pages for possible topic or keyword collisions.
 5. Retrieves up to three valid research sources when supplied.
-6. Generates an Indonesian article structure and content with SEO metadata, keywords, FAQs, and a featured-image prompt.
+6. Generates an Indonesian article structure and content with SEO metadata, keywords, FAQs, and a featured-image prompt. When deep research is selected, runs a second AI editorial review and keeps the revision only when its deterministic quality score or target-length fit improves.
 7. Validates the model response and source references. If the model returns malformed or truncated JSON, the generator automatically retries once with stricter JSON-only instructions and a larger output allowance before reporting failure.
 8. Attempts to generate a photorealistic editorial featured image and upload it to the existing Cloudinary account; image failure is non-fatal.
 9. Creates a post in EmDash with Indonesian language metadata, SEO fields, Open Graph/Twitter metadata, article body, FAQs, and allowed source references. A featured image is attached when the optional image step succeeds.
