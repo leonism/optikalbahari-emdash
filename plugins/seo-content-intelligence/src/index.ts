@@ -27,9 +27,9 @@ async function searchPublicWeb(query:string){
   const response=await fetch("https://html.duckduckgo.com/html/?q="+encodeURIComponent(cleanQuery),{headers:{Accept:"text/html"},signal:AbortSignal.timeout(12000)});
   if(!response.ok)throw new Error("The free web search provider returned HTTP "+response.status+". Try again later.");
   const html=await response.text();
-  const decode=(value:string)=>value.replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#x27;|&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/\\s+/g," ").trim();
-  const anchors=[...html.matchAll(/<a[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\\s\\S]*?)<\\/a>/gi)];
-  const snippets=[...html.matchAll(/<a[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\\s\\S]*?)<\\/a>/gi)].map(match=>decode(match[1]));
+  const decode=(value:string)=>value.replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&quot;/g,'"').replace(/&#x27;|&#39;/g,"'").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(Number(n))).replace(/\s+/g," ").trim();
+  const anchors=[...html.matchAll(/<a[^>]*class=["'][^"']*result__a[^"']*["'][^>]*href=["']([^"']+)["'][^>]*>([\s\\S]*?)<\/a>/gi)];
+  const snippets=[...html.matchAll(/<a[^>]*class=["'][^"']*result__snippet[^"']*["'][^>]*>([\s\\S]*?)<\/a>/gi)].map(match=>decode(match[1]));
   const sources=anchors.slice(0,5).flatMap((match,index)=>{
     let href=decode(match[1]);
     try{const parsed=new URL(href.startsWith("//")?"https:"+href:href);if(parsed.hostname.endsWith("duckduckgo.com")&&parsed.searchParams.has("uddg"))href=parsed.searchParams.get("uddg")??href;}catch{}
@@ -88,7 +88,8 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
         const [strategy,existing,records]=await Promise.all([readStrategy(ctx),readProposals(ctx),listContent(ctx)]);
         const webResearch=Array.isArray(body.webResearch)?body.webResearch as any[]:[];
-        const configuredKeywords=new Set(strategy.focusKeywords.map(value=>value.toLocaleLowerCase("id")));\n        const webSeeds=webResearch.flatMap(group=>configuredKeywords.has(String(group?.query??"").toLocaleLowerCase("id"))?[]:Array.isArray(group?.sources)?group.sources.slice(0,1).map((source:any)=>({title:String(source.title??"").slice(0,180),primaryKeyword:String(group.query??"").slice(0,120),category:strategy.categories[0]??"Umum"})).filter(item=>item.title&&item.primaryKeyword):[]);
+        const configuredKeywords=new Set(strategy.focusKeywords.map(value=>value.toLocaleLowerCase("id")));
+        const webSeeds=webResearch.flatMap(group=>configuredKeywords.has(String(group?.query??"").toLocaleLowerCase("id"))?[]:Array.isArray(group?.sources)?group.sources.slice(0,1).map((source:any)=>({title:String(source.title??"").slice(0,180),primaryKeyword:String(group.query??"").slice(0,120),category:strategy.categories[0]??"Umum"})).filter(item=>item.title&&item.primaryKeyword):[]);
         const researchStrategy=webSeeds.length?{...strategy,seedTopics:[...strategy.seedTopics,...webSeeds].slice(0,50)}:strategy;
         const found=discoverTopicProposals(researchStrategy,records,existing);
         for(const proposal of found){const matches=webResearch.filter(group=>String(group.query??"").toLocaleLowerCase("id")===proposal.primaryKeyword.toLocaleLowerCase("id"));proposal.webSources=matches.flatMap(group=>(group.sources??[]).slice(0,5)).slice(0,10);}
