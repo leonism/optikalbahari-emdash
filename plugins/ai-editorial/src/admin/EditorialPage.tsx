@@ -56,6 +56,7 @@ export function EditorialPage() {
   });
   const [seoAnalysis, setSeoAnalysis] = React.useState<any>(null);
   const [analyzing, setAnalyzing] = React.useState(false);
+  const [articleOverrides, setArticleOverrides] = React.useState({wordCountMin:"",wordCountTarget:"",wordCountMax:"",toneOfVoice:"",audience:"",articleType:"",searchIntent:""});
 
   async function loadStatus() {
     setRefreshing(true);
@@ -141,6 +142,9 @@ export function EditorialPage() {
     let parsed: unknown;
     try {
       parsed = JSON.parse(brief);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("The SEO brief must be a JSON object.");
+      const overrides = Object.fromEntries(Object.entries(articleOverrides).filter(([, value]) => value !== "").map(([key, value]) => [key, ["wordCountMin","wordCountTarget","wordCountMax"].includes(key) ? Number(value) : value]));
+      if (Object.keys(overrides).length) parsed = { ...(parsed as Record<string, unknown>), editorialSettings: { ...((parsed as any).editorialSettings ?? {}), ...overrides } };
     } catch {
       setError("The SEO brief must be valid JSON.");
       return;
@@ -350,6 +354,18 @@ export function EditorialPage() {
           <div>
             <h2>Generate article draft</h2>
             <p style={muted}>Provide a structured SEO brief with aggregated GSC/GA4 context, target keywords, existing URLs and trusted source URLs. Do not include visitor-level personal information.</p>
+          </div>
+          <div style={{ ...panel, display:"grid", gap:12 }}>
+            <div><h3 style={{margin:"0 0 4px"}}>Per-article overrides</h3><p style={muted}>Optional. Leave any field blank to inherit your global Editorial Settings.</p></div>
+            <div className="ai-seo-grid">
+              <Input label="Minimum words" type="number" size="base" placeholder="Use global default" value={articleOverrides.wordCountMin} onChange={(event)=>setArticleOverrides(v=>({...v,wordCountMin:event.target.value}))}/>
+              <Input label="Target words" type="number" size="base" placeholder="Use global default" value={articleOverrides.wordCountTarget} onChange={(event)=>setArticleOverrides(v=>({...v,wordCountTarget:event.target.value}))}/>
+              <Input label="Maximum words" type="number" size="base" placeholder="Use global default" value={articleOverrides.wordCountMax} onChange={(event)=>setArticleOverrides(v=>({...v,wordCountMax:event.target.value}))}/>
+              <Input label="Article type" size="base" placeholder="Use global default" value={articleOverrides.articleType} onChange={(event)=>setArticleOverrides(v=>({...v,articleType:event.target.value}))}/>
+              <Input label="Search intent" size="base" placeholder="Use global default" value={articleOverrides.searchIntent} onChange={(event)=>setArticleOverrides(v=>({...v,searchIntent:event.target.value}))}/>
+              <Input label="Target audience" size="base" placeholder="Use global default" value={articleOverrides.audience} onChange={(event)=>setArticleOverrides(v=>({...v,audience:event.target.value}))}/>
+              <InputArea className="ai-seo-full" label="Tone of voice override" size="base" rows={2} placeholder="Leave blank to use your global brand voice" value={articleOverrides.toneOfVoice} onChange={(event)=>setArticleOverrides(v=>({...v,toneOfVoice:event.target.value}))}/>
+            </div>
           </div>
           <InputArea label="SEO brief (JSON)" size="base" rows={22} spellCheck={false} value={brief} onChange={(event) => setBrief(event.target.value)} />
           <div style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
