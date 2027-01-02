@@ -480,3 +480,14 @@ The Performance & GEO area uses a numbered sequence so the order and purpose of 
 The stages can also be opened directly from their numbered tabs. Moving between stages does not trigger imports, change published content, or run external AI-search checks. The AI-search history is based only on observations entered by an editor.
 
 The interface is responsive: field groups collapse to one column on smaller screens, and the Kumo tab navigation remains horizontally scrollable rather than compressing labels or forcing page-wide horizontal overflow.
+
+
+## Latest interface refinements
+
+The AI Editorial page header keeps the page title and explanatory sentence horizontally aligned with the compact **Refresh status** action on desktop. The header wraps naturally on narrow screens without shrinking the text or causing horizontal overflow.
+
+The workspace navigation separates **Overview** and **Schedule**. Overview is reserved for integration health and usage safeguards. The Schedule tab contains the daily draft time, active/inactive state, and next/last run details, making scheduling a distinct task rather than a secondary section at the bottom of the status panel.
+
+Cloudflare API and Workers AI access are shown as inline Kumo status badges beside their labels: green for connected/verified and red when unavailable or unverified. Cloudinary readiness, account usage verification, and schedule state use the same concise status treatment. Editorial Operations status labels (source retrieval, calendar progress, priority, and manual AI-search observations) use Kumo badges rather than inconsistent free-form status text.
+
+Across the workspace, controls retain native Kumo sizing and semantic light/dark mode styling. Form fields in Research, Calendar, Performance, SEO, and Schedule use the standard Kumo field size. Existing responsive field grids continue to collapse on narrow viewports.
