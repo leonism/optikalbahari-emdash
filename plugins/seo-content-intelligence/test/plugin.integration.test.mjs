@@ -47,6 +47,19 @@ test("inventory includes published posts and pages, not review records or drafts
  assert.deepEqual(result.items.find(item=>item.id==="1").tags,["Fit"]);
 });
 
+test("batch analysis reads the published corpus once and reports invalid records individually",async()=>{
+ const plugin=createPlugin(),ctx=context([
+  {collection:"posts",id:"post-1",slug:"frame-guide",status:"published",data:{title:"Panduan memilih frame kacamata",content:"Panduan ukuran frame, bahan, kenyamanan dan cara memilih frame kacamata yang sesuai kebutuhan."}},
+  {collection:"pages",id:"page-1",slug:"layanan-optik",status:"published",data:{title:"Layanan optik",content:"Informasi layanan optik dan konsultasi pemilihan kacamata."}},
+  {collection:"posts",id:"draft-1",slug:"draft",status:"draft",data:{title:"Draft"}}
+ ]);
+ const result=await plugin.routes["analyze-batch"].handler({input:{ids:["post-1","page-1","draft-1","missing"]},...ctx});
+ assert.equal(result.ok,true);
+ assert.equal(result.results.length,4);
+ assert.equal(typeof result.results[0].score,"number");
+ assert.equal(result.results.find(item=>item.id==="draft-1").error,"Only published posts and pages can be analyzed here.");
+ assert.match(result.results.find(item=>item.id==="missing").error,/not found/);
+});
 test("free web research sources are attached to a proposal and a brief must be approved before hand-off",async()=>{
  const plugin=createPlugin(),ctx=context([]);
  const originalFetch=globalThis.fetch;
