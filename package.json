@@ -26,7 +26,7 @@
     "reviews:sync": "node scripts/sync-google-reviews.mjs --mode delta",
     "reviews:sync:full": "node scripts/sync-google-reviews.mjs --mode full",
     "reviews:export": "node scripts/export-reviews-from-emdash.mjs",
-    "test": "node --loader ./plugins/ai-editorial/test/resolve-ts-loader.mjs --test plugins/ai-editorial/test/*.test.mjs",
+    "test": "node --loader ./plugins/ai-editorial/test/resolve-ts-loader.mjs --test plugins/ai-editorial/test/*.test.mjs src/media/*.test.mjs",
     "test:ai-editorial": "node --loader ./plugins/ai-editorial/test/resolve-ts-loader.mjs --test plugins/ai-editorial/test/*.test.mjs"
   },
   "dependencies": {
