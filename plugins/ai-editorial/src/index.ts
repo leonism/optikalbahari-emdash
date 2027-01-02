@@ -654,9 +654,13 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
       const result=await generateDraft(ctx,options,brief);
       if(result?.ok){
         const successResult={status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null,wordCount:result.draft?.wordCount??null,qualityScore:result.draft?.qualityScore??null,needsFactCheck:result.draft?.needsFactCheck??true,editorialReviewed:result.draft?.editorialReviewed??false};
-        await ctx.kv.set(LAST_RUN_RESULT_KEY,successResult);
-        await removeTopicFromQueue(ctx,topic.id);
-        await recordDailyHistory(ctx,successResult);
+        const queueRemoved=await removeTopicFromQueue(ctx,topic.id).then(()=>true).catch((error)=>{
+          ctx.log?.warn?.("AI editorial draft succeeded but its queue item could not be removed",{topicId:topic.id,error:safeError(error)});
+          return false;
+        });
+        const completedResult={...successResult,queueWarning:queueRemoved?null:"Draft created successfully, but the completed topic could not be removed from the execution queue. Please review the queue before the next run."};
+        await ctx.kv.set(LAST_RUN_RESULT_KEY,completedResult);
+        await recordDailyHistory(ctx,completedResult);
         ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug,attempts});
         return;
       }
