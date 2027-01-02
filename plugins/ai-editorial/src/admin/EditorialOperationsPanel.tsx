@@ -278,7 +278,6 @@ export function EditorialOperationsPanel() {
             <Select
               size="base"
               label="Editorial status"
-              size="base"
               value={calendarForm.status}
               onValueChange={(value) => setCalendarForm((v) => ({ ...v, status: value ?? "planned" }))}
               items={{ planned: "Planned", researching: "Researching", drafting: "Drafting", review: "In review", completed: "Completed" }}
