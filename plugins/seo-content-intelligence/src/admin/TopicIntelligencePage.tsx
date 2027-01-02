@@ -32,7 +32,7 @@ export function TopicIntelligencePage(){
  async function saveStrategy(){
   setBusy(true);setError("");setNotice("");
   try{
-   const seeds=seedsText.split("\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>({title:x[0],primaryKeyword:x[1],category:x[2]||"Umum"}));
+   const seeds=seedsText.split("\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>({title:x[0],primaryKeyword:x[1],category:x[2]||"Umum",secondaryKeywords:x[3]?x[3].split(",").map(v=>v.trim()).filter(Boolean):[],searchIntent:x[4]||"",readerQuestion:x[5]||"",rationale:x[6]||"",source:x[7]==="ai"?"ai":"editor"}));
    const data=await request("settings/save",{...strategy,categories:categoriesText.split("\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\n").map(x=>x.trim()).filter(Boolean),seedTopics:seeds,searchDemand:searchDemandText.split("\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x[0]&&x.length>=5).map(x=>({keyword:x[0],clicks:Number(x[1]),impressions:Number(x[2]),ctrPercent:Number(x[3]),averagePosition:Number(x[4])})),excludedTopics:excludedText.split("\n").map(x=>x.trim()).filter(Boolean)});
    setStrategy(data.settings);setNotice("Topic strategy saved and verified.");return true;
   }catch(e){setError(e instanceof Error?e.message:String(e));return false;}finally{setBusy(false);}
@@ -65,7 +65,7 @@ export function TopicIntelligencePage(){
    const seen=new Set(existing.map(x=>x.primaryKeyword.toLocaleLowerCase("id")));
    const combined=[...existing,...generated.filter((x:any)=>!seen.has(String(x.primaryKeyword).toLocaleLowerCase("id")))];
    const nextStrategy={...strategy,categories:categoriesText.split("\\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\\n").map(x=>x.trim()).filter(Boolean),seedTopics:combined,searchDemand:searchDemandText.split("\\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x[0]&&x.length>=5).map(x=>({keyword:x[0],clicks:Number(x[1]),impressions:Number(x[2]),ctrPercent:Number(x[3]),averagePosition:Number(x[4])})),excludedTopics:excludedText.split("\\n").map(x=>x.trim()).filter(Boolean)};
-   const saved=await request("settings/save",nextStrategy);setStrategy(saved.settings);setSeedsText(combined.map(x=>[x.title,x.primaryKeyword,x.category].join(" | ")).join("\\n"));
+   const saved=await request("settings/save",nextStrategy);setStrategy(saved.settings);setSeedsText(combined.map(x=>[x.title,x.primaryKeyword,x.category,x.secondaryKeywords?.join(", ")??"",x.searchIntent??"",x.readerQuestion??"",x.rationale??"",x.source??"editor"].join(" | ")).join("\\n"));
    const discovered=await request("discover",{});
    setProposals(discovered.proposals??[]);
    setNotice((generated.length)+" AI-generated topic suggestion(s) added to your strategy. "+(discovered.created??0)+" new opportunity proposal(s) are ready for review. Estimated Workers AI usage: "+Number(data.neuronsUsed??0)+" neurons.");
@@ -138,7 +138,7 @@ export function TopicIntelligencePage(){
      {field("Target audience","Who should benefit from this content?",strategy.audience,v=>setStrategy({...strategy,audience:v}),4)}
      {field("Topic categories","One category per line.",categoriesText,setCategoriesText,4)}
      {field("Focus keywords","One keyword per line. These become candidate topics.",keywordsText,setKeywordsText,5)}
-     {field("Seed topics","The 30 starter ideas were carried over from the previous evergreen editorial plan. They are research inputs only, not approved or queued articles. Edit or remove them freely. Format: Article title | primary keyword | category.",seedsText,setSeedsText,5)}
+     {field("Seed topics","The 30 starter ideas were carried over from the previous evergreen editorial plan. They are research inputs only, not approved or queued articles. Edit or remove them freely. Format: title | primary keyword | category | secondary keywords | search intent | reader question | rationale | source. One topic per line.",seedsText,setSeedsText,5)}
      {field("Search Console query evidence","Optional manual paste from a Search Console export. One per line: query | clicks | impressions | CTR percent | average position. Use one consistent reporting period.",searchDemandText,setSearchDemandText,5)}
      {field("Excluded topics","Topics or phrases the discovery process must not propose.",excludedText,setExcludedText,4)}
     </div>
