@@ -597,7 +597,7 @@ function buildPrompt(brief: Brief, research: Array<{url:string;title:string;text
   ].join("\n\n");
 }
 
-async function generateArticle(accountId: string, token: string, prompt: string): Promise<{article:unknown;neurons:number}> {
+export async function generateArticle(accountId: string, token: string, prompt: string): Promise<{article:unknown;neurons:number}> {
   let lastParseError: unknown = null;
   for (let attempt=1; attempt<=2; attempt++) {
     const retryInstruction = attempt===1 ? "" : [
