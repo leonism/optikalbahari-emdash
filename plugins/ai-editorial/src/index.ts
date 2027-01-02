@@ -25,7 +25,7 @@ const RUN_HISTORY_KEY = "editorial:run-history:v1";
 const EDITORIAL_OPS_KEY = "editorial:operations:v1";
 const DEFAULT_DAILY_TIME = "08:00";
 const SCHEDULE_TIMEZONE = "Asia/Jakarta";
-const TOPIC_QUEUE_KEY = "editorial:topic-queue:v1";
+const TOPIC_QUEUE_KEY = "editorial:topic-queue:v1"; // ordered execution queue; SEO owns proposals, editors own execution order
 // AI inference is gated by account-wide usage, model eligibility, and Cloudinary Free-plan checks.
 
 type Brief = {
@@ -35,7 +35,7 @@ type Brief = {
   sourceUrls?: string[];
   [key: string]: unknown;
 };
-type TopicQueueItem = { id:string; topic:string; primaryKeyword:string; secondaryKeywords?:string[]; category?:string; opportunityScore?:number; rationale?:string[]; };
+type TopicQueueItem = { id:string; topic:string; primaryKeyword:string; secondaryKeywords?:string[]; category?:string; opportunityScore?:number; rationale?:string[]; source?:"seo-content-intelligence"|"manual"|"manual-override"; };
 type Article = {
   title: string;
   subtitle?: string;
@@ -65,6 +65,16 @@ type Budget = {
 async function getTopicQueue(ctx:any):Promise<TopicQueueItem[]> {
   const value=await ctx.kv.get(TOPIC_QUEUE_KEY).catch(()=>[]);
   return Array.isArray(value)?value.filter((item:any)=>item&&typeof item.topic==="string"&&typeof item.primaryKeyword==="string") as TopicQueueItem[]:[];
+}
+
+async function removeTopicFromQueue(ctx:any,id:string):Promise<void>{
+  for(let attempt=0;attempt<5;attempt++){
+    const current=await ctx.kv.getVersioned(TOPIC_QUEUE_KEY);
+    const items=Array.isArray(current?.value)?current!.value as TopicQueueItem[]:[];
+    const result=await ctx.kv.compareAndSet(TOPIC_QUEUE_KEY,current?.revision??null,items.filter(item=>item.id!==id));
+    if(result.applied)return;
+  }
+  throw new Error("Draft was created but the completed topic could not be removed from the queue. Please review the queue.");
 }
 
 export function aiEditorial(options: AiEditorialOptions): PluginDescriptor<AiEditorialOptions> {
@@ -197,25 +207,59 @@ export function createPlugin(options: AiEditorialOptions) {
           const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
           const incoming=Array.isArray(body.topics)?body.topics:[];
           if(incoming.length>100)return {ok:false,error:"Import at most 100 approved topics at a time."};
-          const current=await getTopicQueue(ctx),byId=new Map((body.replace===true?[]:current).map(item=>[item.id,item]));
-          let imported=0;
+          const current=await getTopicQueue(ctx),next=[...current];let imported=0,updated=0;
           for(const raw of incoming){
             if(!raw||typeof raw!=="object")continue;
-            const row=raw as Record<string,unknown>;
-            const topic=typeof row.topic==="string"?row.topic.trim().slice(0,180):"";
-            const primaryKeyword=typeof row.primaryKeyword==="string"?row.primaryKeyword.trim().slice(0,120):"";
+            const row=raw as Record<string,unknown>,topic=typeof row.topic==="string"?row.topic.trim().slice(0,180):"",primaryKeyword=typeof row.primaryKeyword==="string"?row.primaryKeyword.trim().slice(0,120):"";
             if(!topic||!primaryKeyword)continue;
-            const id=typeof row.id==="string"?row.id.slice(0,80):"";
-            const key=id||primaryKeyword.toLocaleLowerCase("id");
-            const existing=[...byId.values()].find(item=>item.id===key||item.primaryKeyword.toLocaleLowerCase("id")===primaryKeyword.toLocaleLowerCase("id"));
-            if(existing)continue;
-            byId.set(key,{id:key,topic,primaryKeyword,secondaryKeywords:Array.isArray(row.secondaryKeywords)?row.secondaryKeywords.filter((v):v is string=>typeof v==="string").slice(0,10):[],category:typeof row.category==="string"?row.category.slice(0,80):"",opportunityScore:Number.isFinite(Number(row.opportunityScore))?Number(row.opportunityScore):undefined,rationale:Array.isArray(row.rationale)?row.rationale.filter((v):v is string=>typeof v==="string").slice(0,5):[]});
-            imported++;
+            const id=typeof row.id==="string"?row.id.slice(0,80):primaryKeyword.toLocaleLowerCase("id");
+            const index=next.findIndex(item=>item.id===id||item.primaryKeyword.toLocaleLowerCase("id")===primaryKeyword.toLocaleLowerCase("id"));
+            const item:TopicQueueItem={id,topic,primaryKeyword,secondaryKeywords:Array.isArray(row.secondaryKeywords)?row.secondaryKeywords.filter((v):v is string=>typeof v==="string").slice(0,10):[],category:typeof row.category==="string"?row.category.slice(0,80):"",opportunityScore:Number.isFinite(Number(row.opportunityScore))?Number(row.opportunityScore):undefined,rationale:Array.isArray(row.rationale)?row.rationale.filter((v):v is string=>typeof v==="string").slice(0,5):[],source:"seo-content-intelligence"};
+            if(index>=0){
+              if(next[index].source==="seo-content-intelligence"){next[index]=item;updated++;}
+              continue;
+            }
+            if(next.length>=100)break;
+            next.push(item);imported++;
           }
-          const topics=[...byId.values()].slice(0,100);
-          await ctx.kv.set(TOPIC_QUEUE_KEY,topics);
-          return {ok:true,imported,topics:await getTopicQueue(ctx)};
-        },
+          await ctx.kv.set(TOPIC_QUEUE_KEY,next);
+          return {ok:true,imported,updated,topics:await getTopicQueue(ctx)};
+        }
+      },
+      "topic-queue/update": {
+        methods:["POST"], request:{body:"json"}, permission:"editorial:manage",
+        handler:async(ctx)=>{
+          const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>,id=typeof body.id==="string"?body.id:"",items=await getTopicQueue(ctx),index=items.findIndex(item=>item.id===id);
+          if(index<0)return {ok:false,error:"Queued topic was not found."};
+          const topic=typeof body.topic==="string"?body.topic.trim().slice(0,180):items[index].topic,primaryKeyword=typeof body.primaryKeyword==="string"?body.primaryKeyword.trim().slice(0,120):items[index].primaryKeyword;
+          if(!topic||!primaryKeyword)return {ok:false,error:"A topic title and primary keyword are required."};
+          if(items.some((item,i)=>i!==index&&item.primaryKeyword.toLocaleLowerCase("id")===primaryKeyword.toLocaleLowerCase("id")))return {ok:false,error:"Another queued topic already uses this primary keyword."};
+          items[index]={...items[index],topic,primaryKeyword,source:"manual-override"};
+          await ctx.kv.set(TOPIC_QUEUE_KEY,items);
+          return {ok:true,topics:await getTopicQueue(ctx)};
+        }
+      },
+      "topic-queue/remove": {
+        methods:["POST"], request:{body:"json"}, permission:"editorial:manage",
+        handler:async(ctx)=>{
+          const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>,id=typeof body.id==="string"?body.id:"";
+          if(!id)return {ok:false,error:"A topic ID is required."};
+          const current=await getTopicQueue(ctx),source=body.source==="seo-content-intelligence"?"seo-content-intelligence":null;
+          const next=current.filter(item=>item.id!==id||(source!==null&&item.source!==source));
+          await ctx.kv.set(TOPIC_QUEUE_KEY,next);
+          return {ok:true,removed:next.length!==current.length,topics:await getTopicQueue(ctx)};
+        }
+      },
+      "topic-queue/reorder": {
+        methods:["POST"], request:{body:"json"}, permission:"editorial:manage",
+        handler:async(ctx)=>{
+          const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>,ids=Array.isArray(body.ids)?body.ids.filter((id):id is string=>typeof id==="string").slice(0,100):[];
+          const current=await getTopicQueue(ctx);
+          if(ids.length!==current.length||new Set(ids).size!==current.length||ids.some(id=>!current.some(item=>item.id===id)))return {ok:false,error:"Provide every queued topic ID exactly once to reorder the queue."};
+          const byId=new Map(current.map(item=>[item.id,item])),next=ids.map(id=>byId.get(id)!);
+          await ctx.kv.set(TOPIC_QUEUE_KEY,next);
+          return {ok:true,topics:await getTopicQueue(ctx)};
+        }
       },
       "daily-retry": {
         methods: ["POST"],
@@ -601,11 +645,7 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
       ctx.log?.info?.("AI editorial daily run skipped: approved topic queue is empty",{date:today});
       return;
     }
-    const parts=today.split("-").map(Number);
-    const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86_400_000);
-    const start=((dayNumber%topicQueue.length)+topicQueue.length)%topicQueue.length;
-    for(let offset=0;offset<topicQueue.length;offset++){
-      const topic=topicQueue[(start+offset)%topicQueue.length];
+    for(const topic of topicQueue){
       const collisions=await findTopicCollision(ctx,topic.primaryKeyword);
       if(collisions.length) continue;
       const brief:Brief={
@@ -622,8 +662,13 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
       const result=await generateDraft(ctx,options,brief);
       if(result?.ok){
         const successResult={status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null,wordCount:result.draft?.wordCount??null,qualityScore:result.draft?.qualityScore??null,needsFactCheck:result.draft?.needsFactCheck??true,editorialReviewed:result.draft?.editorialReviewed??false};
-        await ctx.kv.set(LAST_RUN_RESULT_KEY,successResult);
-        await recordDailyHistory(ctx,successResult);
+        const queueRemoved=await removeTopicFromQueue(ctx,topic.id).then(()=>true).catch((error)=>{
+          ctx.log?.warn?.("AI editorial draft succeeded but its queue item could not be removed",{topicId:topic.id,error:safeError(error)});
+          return false;
+        });
+        const completedResult={...successResult,queueWarning:queueRemoved?null:"Draft created successfully, but the completed topic could not be removed from the execution queue. Please review the queue before the next run."};
+        await ctx.kv.set(LAST_RUN_RESULT_KEY,completedResult);
+        await recordDailyHistory(ctx,completedResult);
         ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug,attempts});
         return;
       }
