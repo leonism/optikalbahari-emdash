@@ -70,7 +70,7 @@ export default defineConfig({
               baseUrl: "/_emdash/api/media/file",
             }),
             mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k", allowDelete: true })],
-            plugins: [cloudinaryMediaTools(), reviewsAdmin(), aiEditorial({ accountId: "281c94c282b3dbbc3feaaf8705972800" })],
+            plugins: [cloudinaryMediaTools(), reviewsAdmin(), seoContentIntelligence(), aiEditorial({ accountId: "281c94c282b3dbbc3feaaf8705972800" })],
           },
     ),
   ],
