@@ -154,6 +154,14 @@ jobs:
             --output /tmp/ai-editorial-calendar.json
           jq -e '(.data // .) as $d | $d.ok == true and ($d.items | type == "array") and ($d.refreshCandidates | type == "array")' /tmp/ai-editorial-calendar.json >/dev/null
 
+          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/status" \
+            --output /tmp/ai-editorial-status.json
+          jq -e '(.data // .) as $d | $d.dailyAutomation.enabled == true and ($d.dailyAutomation.time | test("^([01][0-9]|2[0-3]):[0-5][0-9]$"))' /tmp/ai-editorial-status.json >/dev/null
+
           # Verify the daily schedule write path without changing the configured time.
           DAILY_TIME="$(jq -r '(.data // .).dailyAutomation.time' /tmp/ai-editorial-status.json)"
           jq -n --arg time "$DAILY_TIME" '{time:$time}' > /tmp/ai-editorial-schedule-save.json
