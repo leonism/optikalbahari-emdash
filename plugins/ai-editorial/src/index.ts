@@ -183,7 +183,7 @@ export function createPlugin(options: AiEditorialOptions) {
         permission: "content:read",
         handler: async (ctx) => ({ ok:true, settings:await getEditorialSettings(ctx) }),
       },
-      "settings": {
+      "settings/save": {
         methods: ["POST"],
         request: { body:"json" },
         permission: "editorial:manage",
@@ -576,7 +576,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
     const localDate=jakartaDate();
     const utcDate=new Date().toISOString().slice(0,10);
     reservation=await reserveBudget(ctx,utcDate,localDate);
-    const research=await fetchResearchSources(brief.sourceUrls??[]);
+    const research=brief.editorialSettings.includeSourceResearch?await fetchResearchSources(brief.sourceUrls??[]):[];
     const researchedUrls=research.map((source)=>source.url);
     const generated=await generateArticle(options.accountId,token,buildPrompt(brief,research));
     actualNeurons+=generated.neurons;
@@ -804,8 +804,8 @@ function validateArticle(value: unknown, sourceUrls: string[], settings: ReturnT
   const sourceSet = new Set(sourceUrls);
   const sources = Array.isArray(item.sources) ? item.sources.filter((source:any)=>source && typeof source.url==="string" && sourceSet.has(source.url))
     .map((source:any)=>({title:typeof source.title==="string"?source.title.slice(0,180):source.url,url:source.url})) : [];
-  const faqs = Array.isArray(item.faqs) ? item.faqs.filter((faq:any)=>faq && typeof faq.question==="string" && typeof faq.answer==="string")
-    .slice(0,8).map((faq:any)=>({question:faq.question.slice(0,250),answer:faq.answer.slice(0,1200)})) : [];
+  const faqs = settings.includeFaq && Array.isArray(item.faqs) ? item.faqs.filter((faq:any)=>faq && typeof faq.question==="string" && typeof faq.answer==="string")
+    .slice(0,settings.faqCount).map((faq:any)=>({question:faq.question.slice(0,250),answer:faq.answer.slice(0,1200)})) : [];
   const keywords = Array.isArray(item.keywords) ? item.keywords.filter((v):v is string=>typeof v==="string").map((v)=>v.slice(0,80)).slice(0,20) : [];
   return {
     title:title.slice(0,160),
