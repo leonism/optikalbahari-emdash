@@ -108,6 +108,7 @@ export function TopicIntelligencePage(){
    const data=await request("proposal/save",{...item,...patch});
    if(data.proposal?.status==="approved"){
     const brief=await request("brief/generate",{id:data.proposal.id});
+    if(item.briefStatus==="approved")await removeFromEditorialQueue(data.proposal.id);
     setProposals(brief.proposals??[]);
     setNotice("Opportunity approved. A content brief is ready for your review. It has not been sent to AI Editorial yet.");
    }else{
