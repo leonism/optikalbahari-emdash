@@ -12,6 +12,7 @@ import { cloudinaryMediaTools } from "@optikalbahari/cloudinary-media-tools";
 import { reviewsAdmin } from "@optikalbahari/reviews-admin";
 // AI Editorial is an in-process EmDash plugin; it reuses the existing CMS Worker and bindings.
 import { aiEditorial } from "@optikalbahari/ai-editorial";
+import { seoContentIntelligence } from "@optikalbahari/seo-content-intelligence";
 
 const isCF = process.env.DEPLOY_TARGET === "cloudflare";
 
@@ -60,7 +61,7 @@ export default defineConfig({
             // Keep schema changes under an explicitly reviewed, manual migration process.
             migrations: { runtime: "manual" },
             mediaProviders: [cloudinaryMedia({ cloudName: "divkqrf7k", allowDelete: true })],
-            plugins: [cloudinaryMediaTools(), reviewsAdmin(), aiEditorial({ accountId: "281c94c282b3dbbc3feaaf8705972800" })],
+            plugins: [cloudinaryMediaTools(), reviewsAdmin(), seoContentIntelligence(), aiEditorial({ accountId: "281c94c282b3dbbc3feaaf8705972800" })],
           }
         : {
             database: sqlite({ url: "file:./data.db" }),
