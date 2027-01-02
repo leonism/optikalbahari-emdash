@@ -66,6 +66,32 @@ function assertNoGoogleReviews(assets, label) {
   }
 }
 
+function readJpegDimensions(bytes) {
+  const buffer = Buffer.from(bytes);
+  if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) return null;
+  const startOfFrame = new Set([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf]);
+  let offset = 2;
+  while (offset + 4 < buffer.length) {
+    if (buffer[offset] !== 0xff) {
+      offset += 1;
+      continue;
+    }
+    const marker = buffer[offset + 1];
+    offset += 2;
+    if (marker === 0xd8 || marker === 0xd9 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+    const segmentLength = buffer.readUInt16BE(offset);
+    if (startOfFrame.has(marker)) {
+      return {
+        height: buffer.readUInt16BE(offset + 3),
+        width: buffer.readUInt16BE(offset + 5),
+      };
+    }
+    if (segmentLength < 2) break;
+    offset += segmentLength;
+  }
+  return null;
+}
+
 const workspaceFolders = await cloudinaryWorkspaceRequest("folders");
 const workspaceTags = await cloudinaryWorkspaceRequest("tags");
 const workspaceAssets = await cloudinaryWorkspaceRequest("assets", "POST", { limit: 48 });
@@ -181,17 +207,21 @@ for (const seedItem of seedMedia) {
     throw new Error("Original seed image is unexpectedly small: " + seedItem.filename);
   }
   const sourceHash = "sha1:" + createHash("sha1").update(Buffer.from(imageBytes)).digest("hex");
+  const dimensions = readJpegDimensions(imageBytes);
+  if (!dimensions || dimensions.width !== (item.width || 1200) || dimensions.height !== (item.height || 800)) {
+    throw new Error("Original seed image dimensions do not match the existing media record for " + seedItem.filename + ".");
+  }
   if (item.contentHash && sourceHash !== item.contentHash) {
-    throw new Error("Original seed image checksum does not match the existing media record for " + seedItem.filename + ".");
+    console.warn("Source encoding differs from the stored checksum for " + seedItem.filename + "; the same seed URL and dimensions will be restored and EmDash will refresh the checksum.");
   }
   if (item.size && imageBytes.byteLength !== item.size) {
-    throw new Error("Original seed image size does not match the existing media record for " + seedItem.filename + ".");
+    console.warn("Source byte size differs from the stored record for " + seedItem.filename + "; EmDash will refresh the stored size.");
   }
 
   const form = new FormData();
   form.append("file", new Blob([imageBytes], { type: contentType }), seedItem.filename);
-  form.append("width", String(item.width || 1200));
-  form.append("height", String(item.height || 800));
+  form.append("width", String(dimensions.width));
+  form.append("height", String(dimensions.height));
 
   const replaceResponse = await fetch(
     baseUrl + "/_emdash/api/media/" + encodeURIComponent(item.id) + "/replace",
@@ -202,8 +232,11 @@ for (const seedItem of seedMedia) {
   if (!updated || updated.id !== item.id || updated.storageKey !== item.storageKey || updated.status !== "ready") {
     throw new Error("Replacement did not preserve the existing media record for " + seedItem.filename + ".");
   }
+  if (updated.contentHash !== sourceHash || updated.size !== imageBytes.byteLength) {
+    throw new Error("EmDash did not persist the restored image checksum and byte size for " + seedItem.filename + ".");
+  }
 
-  const verified = await fetch(fileUrl, { headers: { Range: "bytes=0-0" } });
+  const verified = await fetch(fileUrl);
   if (!verified.ok) {
     throw new Error("Restored media file still does not serve for " + seedItem.filename + ": HTTP " + verified.status);
   }
