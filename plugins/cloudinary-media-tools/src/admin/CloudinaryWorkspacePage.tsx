@@ -83,8 +83,8 @@ export function CloudinaryWorkspacePage() {
 
   const loadFilters = React.useCallback(async () => {
     const [folderResult, tagResult] = await Promise.all([
-      requestJson<{ ok: boolean; folders: Folder[] }>(" /_emdash/api/plugins/cloudinary-media-tools/folders".trim()),
-      requestJson<{ ok: boolean; tags: string[] }>(" /_emdash/api/plugins/cloudinary-media-tools/tags".trim()),
+      requestJson<{ ok: boolean; folders: Folder[] }>("/_emdash/api/plugins/cloudinary-media-tools/folders"),
+      requestJson<{ ok: boolean; tags: string[] }>("/_emdash/api/plugins/cloudinary-media-tools/tags"),
     ]);
     setFolders(folderResult.folders ?? []);
     setTags(tagResult.tags ?? []);
@@ -285,7 +285,7 @@ export function CloudinaryWorkspacePage() {
                 <img src={asset.secure_url} alt={contextValue(asset, "alt") || asset.display_name || asset.public_id} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               </a>
               <label style={{ position: "absolute", top: 8, left: 8, display: "flex", alignItems: "center", gap: 6, borderRadius: 7, padding: "5px 7px", background: "rgba(0,0,0,.72)", color: "white", fontSize: 11 }}>
-                <input type="checkbox" checked={selected} onChange={(event) => setSelectedIds((ids) => event.currentTarget.checked ? [...ids, asset.asset_id] : ids.filter((id) => id !== asset.asset_id))} /> Select
+                <input type="checkbox" checked={selected} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((ids) => checked ? [...ids, asset.asset_id] : ids.filter((id) => id !== asset.asset_id)); }} /> Select
               </label>
             </div>
             <div style={{ display: "grid", gap: 6, padding: 10 }}>
