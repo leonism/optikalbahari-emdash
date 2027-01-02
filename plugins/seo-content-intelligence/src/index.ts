@@ -100,7 +100,7 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
       }},
       "analyze-batch":{methods:["POST"],request:{body:"json"},permission:"content:read",handler:async(ctx)=>{
         const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
-        const ids=Array.isArray(body.ids)?[...new Set(body.ids.filter((value):value is string=>typeof value==="string"&&value.trim()).map(value=>value.trim())].slice(0,25):[];
+        const ids=Array.isArray(body.ids)?[...new Set(body.ids.filter((value):value is string=>typeof value==="string"&&value.trim()).map(value=>value.trim()))].slice(0,25):[];
         if(!ids.length)return {ok:false,error:"Select at least one content item to analyze."};
         const records=await listContent(ctx);
         const results=ids.map(id=>{
