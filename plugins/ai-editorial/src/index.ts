@@ -21,6 +21,7 @@ const SCHEDULE_KEY = "editorial:schedule";
 const SETTINGS_KEY = "editorial:settings:v1";
 const LAST_RUN_KEY = "editorial:last-run-at";
 const LAST_RUN_RESULT_KEY = "editorial:last-run-result";
+const RUN_HISTORY_KEY = "editorial:run-history:v1";
 const EDITORIAL_OPS_KEY = "editorial:operations:v1";
 const DEFAULT_DAILY_TIME = "08:00";
 const SCHEDULE_TIMEZONE = "Asia/Jakarta";
@@ -129,6 +130,7 @@ export function createPlugin(options: AiEditorialOptions) {
           const today = new Date().toISOString().slice(0,10);
           const current = budget && budget.utcDate === today ? budget : null;
           const lastResult = await ctx.kv.get(LAST_RUN_RESULT_KEY).catch(()=>null) as any;
+          const runHistory = await ctx.kv.get(RUN_HISTORY_KEY).catch(()=>[]) as any;
           const editorialSettings = await getEditorialSettings(ctx);
           let accountNeurons: number | null = null;
           let usageError: string | null = null;
@@ -496,6 +498,13 @@ async function ensureDailySchedule(ctx:any,overrideTime?:string):Promise<{name:s
   return {name:DAILY_TASK,schedule,nextRunAt:nextDailyRunAt(time),lastRunAt:typeof lastRun==="string"?lastRun:null};
 }
 
+async function recordDailyHistory(ctx:any,entry:Record<string,unknown>):Promise<void>{
+  const current=await ctx.kv.get(RUN_HISTORY_KEY).catch(()=>[]);
+  const history=Array.isArray(current)?current:[];
+  const next=[entry,...history.filter((item:any)=>!(item?.date===entry.date&&item?.startedAt===entry.startedAt))].slice(0,30);
+  await ctx.kv.set(RUN_HISTORY_KEY,next);
+}
+
 async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<void>{
   const today=jakartaDate();
   const editorialSettings=await getEditorialSettings(ctx);
@@ -527,7 +536,9 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
   try{
     const existing=await ctx.kv.get(BUDGET_KEY).catch(()=>null) as Budget|null;
     if(existing?.lastDraftDate===today){
-      await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,message:"A draft for today already exists."});
+      const duplicateResult={status:"skipped",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,message:"A draft for today already exists."};
+      await ctx.kv.set(LAST_RUN_RESULT_KEY,duplicateResult);
+      await recordDailyHistory(ctx,duplicateResult);
       ctx.log?.info?.("AI editorial daily run skipped: today's draft already exists", {date:today});
       return;
     }
@@ -555,23 +566,31 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
       };
       const result=await generateDraft(ctx,options,brief);
       if(result?.ok){
-        await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null,imageWarning:result.draft?.imageWarning??null});
+        const successResult={status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null,wordCount:result.draft?.wordCount??null};
+        await ctx.kv.set(LAST_RUN_RESULT_KEY,successResult);
+        await recordDailyHistory(ctx,successResult);
         ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug,attempts});
         return;
       }
       if(result?.code==="POSSIBLE_CANNIBALIZATION") continue;
       const message=result?.error??"Unknown generation error";
       const finishedAt=new Date().toISOString();
-      await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"failed",date:today,startedAt,finishedAt,attempts,error:message,nextRetryAt:attempts<2?new Date(Date.now()+15*60*1000).toISOString():null});
+      const failureResult={status:"failed",date:today,startedAt,finishedAt,attempts,error:message,nextRetryAt:attempts<2?new Date(Date.now()+15*60*1000).toISOString():null};
+      await ctx.kv.set(LAST_RUN_RESULT_KEY,failureResult);
+      await recordDailyHistory(ctx,failureResult);
       ctx.log?.error?.("AI editorial daily draft failed", {date:today,error:message,attempts});
       return;
     }
     const message="All queued topics overlap existing content.";
-    await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"skipped",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,error:message});
+    const skippedResult={status:"skipped",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,error:message};
+    await ctx.kv.set(LAST_RUN_RESULT_KEY,skippedResult);
+    await recordDailyHistory(ctx,skippedResult);
     ctx.log?.error?.("AI editorial daily run skipped: all queued topics overlap existing content", {date:today});
   }catch(error){
     const message=safeError(error);
-    await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"failed",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,error:message,nextRetryAt:attempts<2?new Date(Date.now()+15*60*1000).toISOString():null}).catch(()=>undefined);
+    const failureResult={status:"failed",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,error:message,nextRetryAt:attempts<2?new Date(Date.now()+15*60*1000).toISOString():null};
+    await ctx.kv.set(LAST_RUN_RESULT_KEY,failureResult).catch(()=>undefined);
+    await recordDailyHistory(ctx,failureResult).catch(()=>undefined);
     ctx.log?.error?.("AI editorial daily run failed unexpectedly", {date:today,error:message,attempts});
   }
 }
