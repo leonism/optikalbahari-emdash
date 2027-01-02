@@ -29,7 +29,6 @@ export function cloudinaryMedia(
   return {
     id: "cloudinary",
     name: "Cloudinary",
-    icon: "cloud",
     entrypoint,
     capabilities: {
       browse: true,
