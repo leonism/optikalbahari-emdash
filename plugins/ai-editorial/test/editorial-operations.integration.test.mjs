@@ -3,22 +3,26 @@ import assert from "node:assert/strict";
 import { createPlugin } from "../src/index.ts";
 
 function fakeKv(){
-  let value = null;
-  let revision = 0;
+  const values = new Map();
+  const revisions = new Map();
   return {
-    get: async () => value,
-    getVersioned: async () => value === null ? null : { value, revision },
-    compareAndSet: async (_key, expected, next) => {
-      if ((value === null ? null : revision) !== expected) return { applied:false };
-      value = next; revision++;
+    get: async (key) => values.get(key) ?? null,
+    set: async (key, value) => { values.set(key, value); },
+    getVersioned: async (key) => values.has(key) ? { value:values.get(key), revision:revisions.get(key) } : null,
+    compareAndSet: async (key, expected, next) => {
+      const currentRevision = revisions.get(key) ?? null;
+      if (currentRevision !== expected) return { applied:false };
+      values.set(key, next);
+      revisions.set(key, (currentRevision ?? 0) + 1);
       return { applied:true };
     }
   };
 }
 
-function context(kv, records = []){
+function context(kv, records = [], cron = { schedule:async () => {} }){
   return {
     kv,
+    cron,
     content: { list: async () => ({ items:records }) },
     log: { error() {} }
   };
@@ -65,4 +69,46 @@ test("integration: research route rejects non-HTTPS and local URLs without fetch
   });
   assert.equal(result.ok,false);
   assert.match(result.error,/valid HTTPS source URL/);
+});
+
+
+test("integration: schedule save registers the daily cron and persists Jakarta time", async () => {
+  const plugin = createPlugin({ accountId:"test-account" });
+  const kv = fakeKv();
+  const scheduled = [];
+  const ctx = context(kv, [], { schedule:async (name, options) => { scheduled.push({ name, options }); } });
+  const result = await plugin.routes.schedule.handler({ input:{ time:"09:15" }, ...ctx });
+  assert.equal(result.ok,true);
+  assert.equal(result.dailyAutomation.time,"09:15");
+  assert.equal(result.dailyAutomation.timezone,"Asia/Jakarta");
+  assert.equal(scheduled.length,1);
+  assert.equal(scheduled[0].name,"daily-editorial");
+  assert.equal(scheduled[0].options.schedule,"15 2 * * *");
+  assert.equal((await kv.get("editorial:schedule")).time,"09:15");
+});
+
+test("integration: schedule save rejects an unavailable scheduler without claiming success", async () => {
+  const plugin = createPlugin({ accountId:"test-account" });
+  const result = await plugin.routes.schedule.handler({
+    input:{ time:"08:00" },
+    kv:fakeKv(),
+    content:{ list:async()=>({items:[]}) },
+    log:{ error() {} }
+  });
+  assert.equal(result.ok,false);
+  assert.match(result.error,/scheduler is unavailable/i);
+});
+
+test("integration: AI-search visibility observations persist and can be read back", async () => {
+  const plugin = createPlugin({ accountId:"test-account" });
+  const kv = fakeKv();
+  const saved = await plugin.routes["performance/visibility"].handler({
+    input:{ platform:"ChatGPT", query:"best optical store in Jakarta", mentioned:true, citedUrl:"https://www.optikalbahari.com/" },
+    ...context(kv)
+  });
+  assert.equal(saved.ok,true);
+  assert.equal(saved.observation.mentioned,true);
+  const report = await plugin.routes.performance.handler(context(kv));
+  assert.equal(report.visibilityObservations.length,1);
+  assert.equal(report.visibilityObservations[0].id,saved.observation.id);
 });
