@@ -45,7 +45,7 @@ export const DEFAULT_EDITORIAL_SETTINGS: EditorialSettings = {
 function isSafeResearchUrl(value:string):boolean {
   try {
     const url = new URL(value);
-    const host = url.hostname.toLowerCase().replace("[","").replace("]","");
+    const host = url.hostname.toLowerCase().replace("[","").replace("]","").replace(/\.$/,"");
     if (url.protocol !== "https:" || url.username || url.password || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return false;
     const parts = host.split(".").map(Number);
     if (parts.length === 4 && parts.every(n => Number.isInteger(n) && n >= 0 && n <= 255)) {
@@ -87,7 +87,7 @@ export function normalizeEditorialSettings(value: unknown): EditorialSettings {
     useSearchConsole: input.useSearchConsole !== false,
     useAnalytics: input.useAnalytics !== false,
     editorialGuardrails: text("editorialGuardrails", base.editorialGuardrails, 3000),
-    trustedSourceUrls: Array.isArray(input.trustedSourceUrls) ? input.trustedSourceUrls.filter((value):value is string=>typeof value==="string"&&isSafeResearchUrl(value)).map(value=>new URL(value).toString()).slice(0,10) : base.trustedSourceUrls
+    trustedSourceUrls: Array.isArray(input.trustedSourceUrls) ? input.trustedSourceUrls.filter((value):value is string=>typeof value==="string"&&isSafeResearchUrl(value)).map(value=>new URL(value).toString()).slice(0,3) : base.trustedSourceUrls
   };
 }
 export function buildEditorialPromptRules(settings: EditorialSettings): string[] {
