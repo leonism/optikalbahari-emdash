@@ -403,7 +403,7 @@ async function saveDailyTime(ctx:any,time:string):Promise<void>{
 function dailyTimeToUtcCron(time:string):string{
   const [hour,minute]=time.split(":").map(Number);
   const utcHour=(hour-7+24)%24;
-  return String(minute)+" "+String(utcHour)+" * * *";
+  return "* * * * *";
 }
 
 function nextDailyRunAt(time:string):string{
@@ -433,14 +433,32 @@ async function ensureDailySchedule(ctx:any,overrideTime?:string):Promise<{name:s
 }
 
 async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<void>{
-  const startedAt=new Date().toISOString();
   const today=jakartaDate();
+  const scheduledTime=await getDailyTime(ctx);
+  const [scheduledHour,scheduledMinute]=scheduledTime.split(":").map(Number);
+  const nowParts=new Intl.DateTimeFormat("en-GB",{timeZone:SCHEDULE_TIMEZONE,hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date());
+  const currentHour=Number(nowParts.find((part)=>part.type==="hour")?.value??0);
+  const currentMinute=Number(nowParts.find((part)=>part.type==="minute")?.value??0);
+  if(currentHour*60+currentMinute<scheduledHour*60+scheduledMinute)return;
+
+  const previous=await ctx.kv.get(LAST_RUN_RESULT_KEY).catch(()=>null) as any;
+  if(previous?.date===today){
+    if(previous.status==="success"||previous.status==="skipped")return;
+    if(previous.status==="running"&&Date.now()-Date.parse(previous.startedAt??"")<20*60*1000)return;
+    if(previous.status==="failed"){
+      if(Number(previous.attempts??1)>=2)return;
+      if(previous.nextRetryAt&&Date.now()<Date.parse(previous.nextRetryAt))return;
+    }
+  }
+
+  const attempts=previous?.date===today?Number(previous.attempts??1)+1:1;
+  const startedAt=new Date().toISOString();
   await ctx.kv.set(LAST_RUN_KEY,startedAt);
-  await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"running",date:today,startedAt});
+  await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"running",date:today,startedAt,attempts});
   try{
     const existing=await ctx.kv.get(BUDGET_KEY).catch(()=>null) as Budget|null;
     if(existing?.lastDraftDate===today){
-      await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),message:"A draft for today already exists."});
+      await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,message:"A draft for today already exists."});
       ctx.log?.info?.("AI editorial daily run skipped: today's draft already exists", {date:today});
       return;
     }
@@ -463,24 +481,24 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
       };
       const result=await generateDraft(ctx,options,brief);
       if(result?.ok){
-        const lastResult={status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null};
-        await ctx.kv.set(LAST_RUN_RESULT_KEY,lastResult);
-        ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug});
+        await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null});
+        ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug,attempts});
         return;
       }
       if(result?.code==="POSSIBLE_CANNIBALIZATION") continue;
       const message=result?.error??"Unknown generation error";
-      await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"failed",date:today,startedAt,finishedAt:new Date().toISOString(),error:message});
-      ctx.log?.error?.("AI editorial daily draft failed", {date:today,error:message});
+      const finishedAt=new Date().toISOString();
+      await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"failed",date:today,startedAt,finishedAt,attempts,error:message,nextRetryAt:attempts<2?new Date(Date.now()+15*60*1000).toISOString():null});
+      ctx.log?.error?.("AI editorial daily draft failed", {date:today,error:message,attempts});
       return;
     }
     const message="All queued topics overlap existing content.";
-    await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"skipped",date:today,startedAt,finishedAt:new Date().toISOString(),error:message});
+    await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"skipped",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,error:message});
     ctx.log?.error?.("AI editorial daily run skipped: all queued topics overlap existing content", {date:today});
   }catch(error){
     const message=safeError(error);
-    await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"failed",date:today,startedAt,finishedAt:new Date().toISOString(),error:message}).catch(()=>undefined);
-    ctx.log?.error?.("AI editorial daily run failed unexpectedly", {date:today,error:message});
+    await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"failed",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,error:message,nextRetryAt:attempts<2?new Date(Date.now()+15*60*1000).toISOString():null}).catch(()=>undefined);
+    ctx.log?.error?.("AI editorial daily run failed unexpectedly", {date:today,error:message,attempts});
   }
 }
 
