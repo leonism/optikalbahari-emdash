@@ -45,6 +45,8 @@ export function EditorialPage() {
   const [notice, setNotice] = React.useState("");
   const [scheduleTime, setScheduleTime] = React.useState("08:00");
   const [savingSchedule, setSavingSchedule] = React.useState(false);
+  const [automationEnabled, setAutomationEnabled] = React.useState(true);
+  const [articlesPerWeek, setArticlesPerWeek] = React.useState(7);
   const [seoInput, setSeoInput] = React.useState({
     title: "",
     metaTitle: "",
@@ -67,6 +69,8 @@ export function EditorialPage() {
       const data = payload?.data ?? payload;
       setStatus(data);
       if (typeof data?.dailyAutomation?.time === "string") setScheduleTime(data.dailyAutomation.time);
+      setAutomationEnabled(data?.editorialSettings?.dailyEnabled ?? data?.dailyAutomation?.automationEnabled ?? true);
+      setArticlesPerWeek(Number(data?.editorialSettings?.articlesPerWeek ?? data?.dailyAutomation?.articlesPerWeek ?? 7));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -91,16 +95,29 @@ export function EditorialPage() {
         throw new Error(data?.error || payload?.error?.message || "The server did not confirm that the schedule was saved.");
       }
 
+      const settingsResponse = await apiFetch("/_emdash/api/plugins/ai-editorial/settings/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...(status?.editorialSettings ?? {}), dailyEnabled: automationEnabled, articlesPerWeek })
+      });
+      const settingsPayload = await settingsResponse.json() as any;
+      const settingsData = settingsPayload?.data ?? settingsPayload;
+      if (!settingsResponse.ok || settingsPayload?.success === false || settingsData?.ok !== true) {
+        throw new Error(settingsData?.error || settingsPayload?.error?.message || "The schedule time was saved, but automation settings could not be saved.");
+      }
+
       const verifyResponse = await apiFetch("/_emdash/api/plugins/ai-editorial/status");
       const verifyPayload = await verifyResponse.json() as any;
       const verified = verifyPayload?.data ?? verifyPayload;
-      if (!verifyResponse.ok || verifyPayload?.success === false || verified?.dailyAutomation?.time !== scheduleTime) {
+      if (!verifyResponse.ok || verifyPayload?.success === false || verified?.dailyAutomation?.time !== scheduleTime || verified?.editorialSettings?.dailyEnabled !== automationEnabled || Number(verified?.editorialSettings?.articlesPerWeek) !== articlesPerWeek) {
         throw new Error("The schedule update was accepted, but the saved time could not be verified. Refresh status and try again.");
       }
 
       setStatus(verified);
       setScheduleTime(verified.dailyAutomation.time);
-      setNotice("Daily schedule saved and verified.");
+      setAutomationEnabled(verified.editorialSettings.dailyEnabled);
+      setArticlesPerWeek(verified.editorialSettings.articlesPerWeek);
+      setNotice("Schedule and automation settings saved and verified.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -264,16 +281,29 @@ export function EditorialPage() {
       <div hidden={activeTab !== "schedule"} style={panel}>
         <div>
           <h2>Daily draft schedule</h2>
-          <p style={muted}>Choose when AI Editorial prepares one eligible article draft each day. Time zone: Asia/Jakarta (WIB).</p>
+          <p style={muted}>Control the daily draft runner, its weekly cadence, and generation time. All generated articles remain unpublished. Time zone: Asia/Jakarta (WIB).</p>
         </div>
-        <div style={{ display: "flex", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
-          <div style={{ width: 240, maxWidth: "100%" }}>
+        <div style={{ ...panel, display:"grid", gap:14, marginBottom:14 }}>
+          <label style={{display:"flex",alignItems:"flex-start",gap:10,cursor:"pointer"}}>
+            <input type="checkbox" checked={automationEnabled} onChange={(event)=>setAutomationEnabled(event.target.checked)} />
+            <span><strong>Enable daily draft automation</strong><br/><small style={muted}>Pause or resume scheduled article generation without removing the existing Worker scheduler.</small></span>
+          </label>
+          <div className="ai-seo-grid">
             <Input label="Draft generation time (WIB)" type="time" size="base" value={scheduleTime} onChange={(event) => setScheduleTime(event.target.value)} />
+            <label style={{display:"grid",gap:6}}><span style={{fontSize:13,fontWeight:600}}>Articles per week</span><select value={articlesPerWeek} onChange={event=>setArticlesPerWeek(Number(event.target.value))} style={{width:"100%",minHeight:38,border:"1px solid var(--color-kumo-line)",borderRadius:7,padding:"8px 10px",background:"var(--color-kumo-elevated)",color:"var(--color-kumo-default)"}}>{[1,2,3,4,5,6,7].map(n=><option key={n} value={n}>{n} article{n===1?"":"s"} per week</option>)}</select></label>
           </div>
-          <Button type="button" variant="primary" size="sm" loading={savingSchedule} icon={CheckCircleIcon} onClick={() => void saveSchedule()} disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)}>
-            Save schedule
-          </Button>
-          <Badge variant={daily.enabled ? "success" : "secondary"}>{daily.enabled ? "Schedule active" : "Schedule inactive"}</Badge>
+          <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
+            <Button type="button" variant="primary" size="sm" loading={savingSchedule} icon={CheckCircleIcon} onClick={() => void saveSchedule()} disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)}>
+              Save schedule and automation
+            </Button>
+            <Badge variant={daily.enabled ? "success" : "secondary"}>{daily.enabled ? "Automation active" : "Automation paused"}</Badge>
+            <Badge variant="secondary">{articlesPerWeek} / 7 days per week</Badge>
+          </div>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:10,marginBottom:12}}>
+          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><FileTextIcon size={16}/> Topic queue</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{daily.topicQueueSize ?? "—"}</div><small style={muted}>Curated evergreen topics</small></div>
+          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><CheckCircleIcon size={16}/> Weekly cadence</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{articlesPerWeek} drafts</div><small style={muted}>Maximum scheduled runs</small></div>
+          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><ArrowsClockwiseIcon size={16}/> Automatic recovery</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>Enabled</div><small style={muted}>Retry after transient generation failures</small></div>
         </div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--color-kumo-line)" }}>
           {daily.nextRunAt ? <span style={muted}>Next run: {formatTime(daily.nextRunAt)} WIB</span> : <span style={muted}>Next run: Not scheduled</span>}
