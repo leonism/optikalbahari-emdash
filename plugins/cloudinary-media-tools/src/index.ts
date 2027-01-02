@@ -20,6 +20,7 @@ type CloudinaryResponse = {
   tags?: string[];
   next_cursor?: string;
   total_count?: number;
+  context?: Record<string, unknown>;
 };
 
 async function getEnv(name: string): Promise<string | undefined> {
@@ -213,14 +214,28 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             const assetId = typeof input.assetId === "string" ? input.assetId : "";
             if (!/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
             const body: Record<string, unknown> = {};
-            if (typeof input.displayName === "string") body.display_name = input.displayName.trim().slice(0, 255);
+            if (typeof input.displayName === "string") {
+              const displayName = input.displayName.trim().slice(0, 255);
+              if (displayName.includes("/")) return { ok: false, error: "Display names cannot contain a forward slash." };
+              body.display_name = displayName;
+            }
             if (typeof input.folder === "string") body.asset_folder = input.folder.trim().replace(/^\/+|\/+$/g, "");
             if (Array.isArray(input.tags)) body.tags = input.tags.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean).join(",");
             if (typeof input.alt === "string" || typeof input.caption === "string") {
-              const context: string[] = [];
-              if (typeof input.alt === "string" && input.alt.trim()) context.push("alt=" + input.alt.trim().replace(/[|=]/g, " "));
-              if (typeof input.caption === "string" && input.caption.trim()) context.push("caption=" + input.caption.trim().replace(/[|=]/g, " "));
-              body.context = context.join("|");
+              const current = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId));
+              const context = { ...(current.context ?? {}) };
+              if (typeof input.alt === "string") {
+                if (input.alt.trim()) context.alt = input.alt.trim().replace(/[|=]/g, " ");
+                else delete context.alt;
+              }
+              if (typeof input.caption === "string") {
+                if (input.caption.trim()) context.caption = input.caption.trim().replace(/[|=]/g, " ");
+                else delete context.caption;
+              }
+              body.context = Object.entries(context)
+                .filter(([, value]) => typeof value === "string" || typeof value === "number" || typeof value === "boolean")
+                .map(([key, value]) => key.replace(/[|=]/g, " ") + "=" + String(value).replace(/[|=]/g, " "))
+                .join("|");
             }
             if (!Object.keys(body).length) return { ok: false, error: "No supported asset changes were provided." };
             const params = new URLSearchParams();
