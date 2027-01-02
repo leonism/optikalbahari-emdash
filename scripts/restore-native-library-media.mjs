@@ -82,6 +82,15 @@ if (workspaceFolders.folders.some((folder) => {
 assertNoGoogleReviews(workspaceAssets.assets, "Cloudinary workspace image listing");
 
 const firstWorkspaceAsset = workspaceAssets.assets[0];
+if (typeof firstWorkspaceAsset.secure_url !== "string") {
+  throw new Error("Cloudinary workspace asset response omitted its image URL.");
+}
+const cloudinaryImage = await fetch(firstWorkspaceAsset.secure_url);
+const cloudinaryImageType = (cloudinaryImage.headers.get("content-type") || "").split(";")[0].trim();
+const cloudinaryImageBytes = await cloudinaryImage.arrayBuffer();
+if (!cloudinaryImage.ok || !cloudinaryImageType.startsWith("image/") || cloudinaryImageBytes.byteLength < 1024) {
+  throw new Error("Cloudinary workspace image preview could not be downloaded successfully.");
+}
 const folderAsset = workspaceAssets.assets.find((asset) => typeof asset.asset_folder === "string" && asset.asset_folder);
 if (folderAsset) {
   const folderAssets = await cloudinaryWorkspaceRequest("assets", "POST", {
