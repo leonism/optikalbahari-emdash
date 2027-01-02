@@ -177,7 +177,7 @@ jobs:
               -w "%{http_code}" \
               "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/status" \
               --output /tmp/ai-editorial-status.json || true)"
-            if [[ "$STATUS_CODE" == "200" ]] && jq -e '(.data // .).version == "1.0.3"' /tmp/ai-editorial-status.json >/dev/null 2>&1; then
+            if [[ "$STATUS_CODE" == "200" ]] && jq -e '(.data // .).version == "1.0.3" and (.data // .).dailyAutomation.taskName == "daily-editorial-runner"' /tmp/ai-editorial-status.json >/dev/null 2>&1; then
               STATUS_READY=true
               break
             fi
