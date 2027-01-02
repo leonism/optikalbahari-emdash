@@ -66,6 +66,7 @@ function buildAssetExpression(input: Record<string, unknown>): string {
   const search = typeof input.search === "string" ? input.search.trim() : "";
   const metadataField = typeof input.metadataField === "string" ? input.metadataField.trim() : "";
   const metadataValue = typeof input.metadataValue === "string" ? input.metadataValue.trim() : "";
+  const recent = input.recent === true;
 
   if (folder) {
     const safe = escapeCloudinarySearchTerm(folder);
@@ -75,6 +76,7 @@ function buildAssetExpression(input: Record<string, unknown>): string {
   if (metadataField && metadataValue && /^[a-zA-Z0-9_-]+$/.test(metadataField)) {
     filters.push("metadata." + metadataField + "=" + escapeCloudinarySearchTerm(metadataValue));
   }
+  if (recent) filters.push("created_at>30d");
   if (search) {
     const safe = escapeCloudinarySearchTerm(search);
     filters.push("(public_id:" + safe + "* OR display_name:" + safe + "* OR filename:" + safe + "*)");
