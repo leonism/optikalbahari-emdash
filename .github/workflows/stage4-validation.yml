@@ -307,4 +307,48 @@ jobs:
             --output /tmp/ai-editorial-research-result.json
           jq -e '(.data // .) as $d | $d.ok == false and ($d.error | test("HTTPS source URL"))' /tmp/ai-editorial-research-result.json >/dev/null
 
+
           echo "Cloudflare preview/staging homepage, non-indexing robots policy, EmDash search, SEO/link analysis, research validation, editorial calendar, and SEO/GEO performance routes are responding."
+
+      # One-off authenticated integration test for the Cloudinary provider upload
+      # endpoint used by the EmDash Media Library upload control.
+      - name: Verify Cloudinary media provider upload and browse
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/cloudinary-library-query-and-previews'
+        env:
+          PREVIEW_URL: ${{ steps.target.outputs.url }}
+          EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAeklEQVR4nO3PUQkAIBTAwFfDiLYyqiH8OITBAtxm7fN1wwUNaEEDWtCAFjSgBQ1oQQNa0IAWNKAFjSgBQ1oQQNa0IAWNKAFDWhBA1rQgBY0oAUNaEEDWtCAFjSgBQ1oQQNa0IAWNKAFDWhBA1rQgBY0oAUNaEEDWtCAFjSgBQ1oQQNa0IAWNKAFDWhBA1rQgBY0oAUNaEEDWtCAFjSgBQ1oQQNa0IAWPHYBYDshD1FEot8AAAAASUVORK5CYII=' | base64 --decode > /tmp/ob-emdash-temporary-media-test.png
+
+          UPLOAD_STATUS="$(curl --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -F "file=@/tmp/ob-emdash-temporary-media-test.png;type=image/png;filename=ob-emdash-temporary-media-test-20270102.png" \
+            -F "alt=TEMPORARY TEST IMAGE. Optikal Bahari EmDash Cloudinary upload integration test. Delete after verification." \
+            -w "%{http_code}" \
+            "$PREVIEW_URL/_emdash/api/media/providers/cloudinary" \
+            --output /tmp/ob-emdash-cloudinary-upload.json)"
+          [[ "$UPLOAD_STATUS" == "201" ]] || { cat /tmp/ob-emdash-cloudinary-upload.json; echo "Cloudinary provider upload returned HTTP $UPLOAD_STATUS" >&2; exit 1; }
+
+          ASSET_ID="$(jq -r '(.data // .).item.meta.assetId // empty' /tmp/ob-emdash-cloudinary-upload.json)"
+          PUBLIC_ID="$(jq -r '(.data // .).item.meta.publicId // empty' /tmp/ob-emdash-cloudinary-upload.json)"
+          PREVIEW_IMAGE_URL="$(jq -r '(.data // .).item.previewUrl // empty' /tmp/ob-emdash-cloudinary-upload.json)"
+          [[ -n "$ASSET_ID" && -n "$PUBLIC_ID" && -n "$PREVIEW_IMAGE_URL" ]] || { cat /tmp/ob-emdash-cloudinary-upload.json; echo "Cloudinary upload response omitted asset metadata or preview URL." >&2; exit 1; }
+          echo "::notice title=Temporary Cloudinary asset::Uploaded $PUBLIC_ID (asset_id=$ASSET_ID). Delete this temporary test asset after validation."
+
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/media/providers/cloudinary?query=ob-emdash-temporary-media-test-20270102&limit=10" \
+            --output /tmp/ob-emdash-cloudinary-list.json
+          jq -e --arg public_id "$PUBLIC_ID" '(.data // .).items | any(.[]; .meta.publicId == $public_id and (.previewUrl | type == "string" and length > 0))' /tmp/ob-emdash-cloudinary-list.json >/dev/null || { cat /tmp/ob-emdash-cloudinary-list.json; echo "Uploaded Cloudinary asset was not returned by the EmDash provider list endpoint." >&2; exit 1; }
+
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            "$PREVIEW_IMAGE_URL" --output /tmp/ob-emdash-cloudinary-preview.png
+          test -s /tmp/ob-emdash-cloudinary-preview.png
+          file /tmp/ob-emdash-cloudinary-preview.png
+          echo "Cloudinary Media Library upload endpoint, provider listing, metadata round-trip, and preview image delivery passed."
