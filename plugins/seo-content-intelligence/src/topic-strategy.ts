@@ -90,7 +90,7 @@ export function discoverTopicProposals(strategyInput: unknown, records: ContentR
     const relevanceScore=candidateTokens.size?Math.min(100,Math.round(relevance/candidateTokens.size*100)):0;
     const gapScore=Math.max(0,100-closest);
     const demand=strategy.searchDemand.find(row=>row.keyword.toLocaleLowerCase("id")===candidate.primaryKeyword.toLocaleLowerCase("id")||row.keyword.toLocaleLowerCase("id").includes(candidate.primaryKeyword.toLocaleLowerCase("id")));
-    const demandScore=demand?Math.round(Math.min(100,Math.log10(demand.impressions+1)/4*55+Math.min(1,demand.ctrPercent/5)*25+(demand.averagePosition>0?Math.max(0,20-(demand.averagePosition-1)):0))):0;
+    const demandScore=demand?Math.min(100,Math.round(Math.log10(demand.impressions+1)/4*55+Math.min(1,demand.ctrPercent/5)*25+(demand.averagePosition>0?Math.max(0,20-(demand.averagePosition-1)):0))):0;
     const score=demand?Math.round(relevanceScore*0.4+gapScore*0.3+demandScore*0.3):Math.round(relevanceScore*0.55+gapScore*0.45);
     const rationale=[
       relevanceScore>=35?"Strong lexical relevance to the configured business focus or topic categories.":"Business relevance should be reviewed against the configured focus.",
