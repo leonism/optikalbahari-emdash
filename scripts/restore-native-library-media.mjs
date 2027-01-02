@@ -69,7 +69,7 @@ const workspaceFolders = await cloudinaryWorkspaceRequest("folders");
 const workspaceTags = await cloudinaryWorkspaceRequest("tags");
 const workspaceAssets = await cloudinaryWorkspaceRequest("assets", "POST", { limit: 10 });
 if (!Array.isArray(workspaceFolders.folders) || !Array.isArray(workspaceTags.tags) ||
-    !Array.isArray(workspaceAssets.assets) || workspaceAssets.assets.length === 0) {
+    !Array.isArray(workspaceAssets.assets) || workspaceAssets.assets.length === 0 || workspaceFolders.folders.length === 0 || workspaceTags.tags.length === 0) {
   throw new Error("Cloudinary workspace did not return folders, tags, and image assets.");
 }
 if (workspaceFolders.folders.some((folder) => {
@@ -91,16 +91,15 @@ if (firstWorkspaceAsset.asset_folder) {
   }
   assertNoGoogleReviews(folderAssets.assets, "Cloudinary workspace folder filter");
 }
-if (Array.isArray(firstWorkspaceAsset.tags) && firstWorkspaceAsset.tags.length) {
-  const tagAssets = await cloudinaryWorkspaceRequest("assets", "POST", {
-    tag: firstWorkspaceAsset.tags[0],
-    limit: 10,
-  });
-  if (!tagAssets.assets.length) {
-    throw new Error("Cloudinary workspace tag filtering returned no assets for an image's existing tag.");
-  }
-  assertNoGoogleReviews(tagAssets.assets, "Cloudinary workspace tag filter");
+const selectedTag = workspaceTags.tags[0];
+const tagAssets = await cloudinaryWorkspaceRequest("assets", "POST", {
+  tag: selectedTag,
+  limit: 10,
+});
+if (!tagAssets.assets.length) {
+  throw new Error("Cloudinary workspace tag filtering returned no assets for the first existing tag.");
 }
+assertNoGoogleReviews(tagAssets.assets, "Cloudinary workspace tag filter");
 const searchFilename = String(firstWorkspaceAsset.public_id || "").split("/").pop().split(".")[0].slice(0, 8);
 if (searchFilename) {
   const searchedAssets = await cloudinaryWorkspaceRequest("assets", "POST", {
