@@ -647,7 +647,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
     actualNeurons+=generated.neurons;
     let article=validateArticle(generated.article,researchedUrls,brief.editorialSettings,brief.primaryKeyword);
     let editorialReviewed=false;
-    if(brief.editorialSettings.researchDepth==="deep"){
+    if(brief.editorialSettings.researchDepth==="deep"&&actualNeurons<=RESERVE/2){
       try{
         const reviewPrompt=buildPrompt(brief,research)+"\n\nEDITORIAL SECOND-PASS REVIEW: Improve the draft below before it is saved. Strengthen depth, originality, usefulness, clarity, flow, semantic coverage, and non-repetition. Check every factual statement against the supplied source excerpts. Keep Indonesian language, the exact topic and keywords, the configured word-count range, and all editorial guardrails. Do not invent sources, data, product specifications, medical claims, or URLs. Return the complete revised JSON using the exact required schema.\nDRAFT TO REVIEW:\n"+JSON.stringify(generated.article);
         const reviewed=await generateArticle(options.accountId,token,reviewPrompt);
@@ -663,6 +663,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
         ctx.log?.warn?.("AI editorial second-pass review was unavailable; retaining the validated first draft",{error:safeError(reviewError)});
       }
     }
+    if(brief.editorialSettings.researchDepth==="deep"&&!editorialReviewed&&actualNeurons>RESERVE/2){ctx.log?.info?.("AI editorial second-pass review skipped to preserve the daily neuron reserve",{actualNeurons,reserve:RESERVE});}
     let mediaValue:any=null;
     let imageWarning:string|null=null;
     const imageResult=await generateOptionalImage(async()=>{
