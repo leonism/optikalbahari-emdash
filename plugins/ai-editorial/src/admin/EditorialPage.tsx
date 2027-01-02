@@ -40,6 +40,8 @@ export function EditorialPage() {
   const [activeTab, setActiveTab] = React.useState("overview");
   const [planningTab, setPlanningTab] = React.useState("automation");
   const [status, setStatus] = React.useState<any>(null);
+  const [statusLoaded, setStatusLoaded] = React.useState(false);
+  const [statusLoadError, setStatusLoadError] = React.useState("");
   const [queueEdits, setQueueEdits] = React.useState<Record<string,{topic:string;primaryKeyword:string}>>({});
   const [brief, setBrief] = React.useState(JSON.stringify(exampleBrief, null, 2));
   const [loading, setLoading] = React.useState(false);
@@ -67,6 +69,7 @@ export function EditorialPage() {
 
   async function loadStatus() {
     setRefreshing(true);
+    setStatusLoadError("");
     try {
       const response = await apiFetch("/_emdash/api/plugins/ai-editorial/status");
       const payload = await response.json() as any;
@@ -77,9 +80,10 @@ export function EditorialPage() {
       setAutomationEnabled(data?.editorialSettings?.dailyEnabled ?? data?.dailyAutomation?.automationEnabled ?? true);
       setArticlesPerWeek(Number(data?.editorialSettings?.articlesPerWeek ?? data?.dailyAutomation?.articlesPerWeek ?? 7));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setStatusLoadError(e instanceof Error ? e.message : String(e));
     } finally {
       setRefreshing(false);
+      setStatusLoaded(true);
     }
   }
   React.useEffect(() => { void loadStatus(); }, []);
@@ -328,7 +332,7 @@ export function EditorialPage() {
           </div>
         </div>
 
-        {status ? <>{!status.aiModelsReady && status.modelCheckError ? <p role="alert"><WarningCircleIcon size={16} /> {status.modelCheckError}</p> : null}{!status.cloudinaryReady ? <p role="alert"><WarningCircleIcon size={16} /> Image uploads are paused because the Cloudinary plan or five-credit safety buffer could not be verified.</p> : null}{!freeTier.usageVerified ? <p role="alert"><WarningCircleIcon size={16} /> Draft generation is locked because account-wide Workers AI usage could not be verified. {freeTier.usageError ?? "Check the existing token's Account Analytics Read permission."}</p> : null}{freeTier.accountNeuronsToday != null && freeTier.accountNeuronsToday > (freeTier.maxAccountUsageBeforeRunNeurons ?? 7000) ? <p role="alert"><WarningCircleIcon size={16} /> The account usage safety threshold has been reached. Inference is paused to protect the free allocation.</p> : null}</> : <div aria-busy="true" style={{display:"grid",gap:8}}><div style={{height:12,width:"70%",borderRadius:6,background:"var(--color-kumo-line)"}}/><div style={{height:12,width:"55%",borderRadius:6,background:"var(--color-kumo-line)"}}/><p style={muted}>Verifying integrations and usage safeguards…</p></div>}
+        {status ? <>{!status.aiModelsReady && status.modelCheckError ? <p role="alert"><WarningCircleIcon size={16} /> {status.modelCheckError}</p> : null}{!status.cloudinaryReady ? <p role="alert"><WarningCircleIcon size={16} /> Image uploads are paused because the Cloudinary plan or five-credit safety buffer could not be verified.</p> : null}{!freeTier.usageVerified ? <p role="alert"><WarningCircleIcon size={16} /> Draft generation is locked because account-wide Workers AI usage could not be verified. {freeTier.usageError ?? "Check the existing token's Account Analytics Read permission."}</p> : null}{freeTier.accountNeuronsToday != null && freeTier.accountNeuronsToday > (freeTier.maxAccountUsageBeforeRunNeurons ?? 7000) ? <p role="alert"><WarningCircleIcon size={16} /> The account usage safety threshold has been reached. Inference is paused to protect the free allocation.</p> : null}</> : !statusLoaded ? <div aria-busy="true" style={{display:"grid",gap:8}}><div style={{height:12,width:"70%",borderRadius:6,background:"var(--color-kumo-line)"}}/><div style={{height:12,width:"55%",borderRadius:6,background:"var(--color-kumo-line)"}}/><p style={muted}>Verifying integrations and usage safeguards…</p></div> : <p role="alert"><WarningCircleIcon size={16}/> Workspace status could not be verified. {statusLoadError || "Refresh the status check and try again."}</p>}
         <p style={{ ...muted, marginBottom: 0 }}>The workflow selects from the approved topic queue managed in SEO & Content Intelligence, checks for likely title and slug duplicates, and prepares at most one draft per Jakarta day. Drafts require editorial review and fact-checking. Nothing is published automatically.</p>
       </div>
 
