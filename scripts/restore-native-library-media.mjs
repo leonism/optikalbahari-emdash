@@ -236,7 +236,7 @@ for (const seedItem of seedMedia) {
     throw new Error("EmDash did not persist the restored image checksum and byte size for " + seedItem.filename + ".");
   }
 
-  const verified = await fetch(fileUrl, { headers: { Range: "bytes=0-0" } });
+  const verified = await fetch(fileUrl);
   if (!verified.ok) {
     throw new Error("Restored media file still does not serve for " + seedItem.filename + ": HTTP " + verified.status);
   }
