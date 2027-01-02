@@ -1,6 +1,7 @@
 import { definePlugin } from "emdash";
 import type { PluginDescriptor } from "emdash";
 import { DEFAULT_TOPIC_STRATEGY, normalizeTopicStrategy, discoverTopicProposals, parseTopicProposal, type TopicProposal } from "./topic-strategy";
+import { analyzeEditorialContent } from "./seo-analysis";
 
 export interface SeoContentIntelligenceOptions { siteOrigin?: string; }
 const ID="seo-content-intelligence";
@@ -22,7 +23,7 @@ async function listContent(ctx:any) {
     ctx.content.list("posts",{limit:200}),
     ctx.content.list("pages",{limit:200}),
   ]);
-  return [...(posts.items??[]),...(pages.items??[])];
+  return [...(posts.items??[]).map((item:any)=>({...item,collection:"posts"})),...(pages.items??[]).map((item:any)=>({...item,collection:"pages"}))];
 }
 export function seoContentIntelligence(options:SeoContentIntelligenceOptions={}):PluginDescriptor<SeoContentIntelligenceOptions> {
   return {id:ID,version:VERSION,format:"native",entrypoint:"@optikalbahari/seo-content-intelligence",adminEntry:ADMIN,options};
@@ -58,6 +59,18 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         const merged=[...found,...existing].slice(0,200);
         await ctx.kv.set(PROPOSALS_KEY,merged);
         return {ok:true,created:found.length,proposals:merged,strategy,contentAnalysed:records.filter((record:any)=>String(record.status??record.data?.status??"").toLowerCase()==="published").length};
+      }},
+      "analyze-existing":{methods:["POST"],request:{body:"json"},permission:"content:read",handler:async(ctx)=>{
+        const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
+        const id=typeof body.id==="string"?body.id:"",slug=typeof body.slug==="string"?body.slug:"";
+        if(!id&&!slug)return {ok:false,error:"Provide a content ID or slug."};
+        const records=await listContent(ctx);
+        const record=records.find((item:any)=>(id&&String(item.id??"")===id)||(slug&&String(item.slug??"")===slug));
+        if(!record)return {ok:false,error:"The requested post or page was not found in the available content inventory."};
+        if(String(record.status??record.data?.status??"").toLowerCase()!=="published")return {ok:false,error:"Only published posts and pages can be analysed here."};
+        const data=record.data??{};
+        const analysis=analyzeEditorialContent({title:String(data.title??record.slug??""),metaTitle:String(data.seo_title??data.metaTitle??data.title??""),metaDescription:String(data.seo_description??data.metaDescription??data.excerpt??""),primaryKeyword:String(data.primary_keyword??data.primaryKeyword??""),secondaryKeywords:Array.isArray(data.secondary_keywords)?data.secondary_keywords:Array.isArray(data.secondaryKeywords)?data.secondaryKeywords:[],content:data.content??"",imageAlt:String(data.image_alt??data.imageAlt??"")},records);
+        return {ok:true,content:{id:String(record.id??""),slug:String(record.slug??""),title:String(data.title??record.slug??"Untitled"),collection:record.collection},analysis};
       }},
       proposals:{methods:["GET"],permission:"content:read",handler:async(ctx)=>({ok:true,proposals:await readProposals(ctx)})},
       "proposal/save":{methods:["POST"],request:{body:"json"},permission:"editorial:manage",handler:async(ctx)=>{
