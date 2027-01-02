@@ -14,7 +14,7 @@ export type ContentRecord = { id?: string; slug?: string; status?: string; data?
 export type TopicProposal = {
   id: string; title: string; primaryKeyword: string; secondaryKeywords: string[]; category: string; status: "proposed" | "approved" | "rejected";
   opportunityScore: number; rationale: string[]; evidence: { analysedContent: number; closestMatches: Array<{title:string;slug:string;similarity:number}>; demandEvidence: "not-connected" | "provided-by-editor"; searchSignals?: {clicks:number;impressions:number;ctrPercent:number;averagePosition:number} | null };
-  createdAt: string; updatedAt: string;
+  createdAt: string; updatedAt: string; webSources?: Array<{title:string;url:string;snippet:string;query:string}>;
 };
 export const DEFAULT_TOPIC_STRATEGY: TopicStrategy = {
   businessFocus: "Optik ritel, pemilihan kacamata, lensa, frame, pengukuran optik, dan perawatan kacamata.",
@@ -137,5 +137,5 @@ export function parseTopicProposal(value: unknown, previous?: TopicProposal, now
   if(!title||!primaryKeyword) throw new Error("A topic title and primary keyword are required.");
   const status=row.status==="approved"||row.status==="rejected"||row.status==="proposed"?row.status:previous?.status??"proposed";
   const secondaryKeywords=Array.isArray(row.secondaryKeywords)?[...new Set((row.secondaryKeywords as unknown[]).map(item=>clean(item,120)).filter(Boolean))].slice(0,10):previous?.secondaryKeywords??[];
-  return {id:previous?.id ?? (clean(row.id,80) || crypto.randomUUID()),title,primaryKeyword,secondaryKeywords,category:clean(row.category,80)||"Umum",status,opportunityScore:previous?.opportunityScore??0,rationale:previous?.rationale??["Manually added by an editor."],evidence:previous?.evidence??{analysedContent:0,closestMatches:[],demandEvidence:"not-connected"},createdAt:previous?.createdAt??now,updatedAt:now};
+  return {id:previous?.id ?? (clean(row.id,80) || crypto.randomUUID()),title,primaryKeyword,secondaryKeywords,category:clean(row.category,80)||"Umum",status,opportunityScore:previous?.opportunityScore??0,rationale:previous?.rationale??["Manually added by an editor."],evidence:previous?.evidence??{analysedContent:0,closestMatches:[],demandEvidence:"not-connected"},createdAt:previous?.createdAt??now,updatedAt:now,webSources:Array.isArray(row.webSources)?(row.webSources as any[]).filter(item=>item&&typeof item.url==="string"&&typeof item.title==="string").slice(0,10):previous?.webSources??[]};
 }
