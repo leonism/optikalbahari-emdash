@@ -94,8 +94,8 @@ export function EditorialPage() {
   }
 
   const panel:React.CSSProperties={border:"1px solid var(--color-kumo-line)",borderRadius:8,padding:16,marginBottom:16,background:"var(--color-kumo-elevated)",color:"var(--color-kumo-default)"};
-  const muted:React.CSSProperties={color:"var(--kumo-muted, #6b7280)",fontSize:13};
-  const button:React.CSSProperties={border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:9,padding:"10px 14px",background:"var(--kumo-button-primary, var(--color-brand, #0f5f5c))",color:"var(--color-on-brand, #ffffff)",fontWeight:650,cursor:loading||!status?.ready?"not-allowed":"pointer",opacity:loading||!status?.ready?0.55:1};
+  const muted:React.CSSProperties={color:"var(--color-kumo-subtle)",fontSize:13};
+  const button:React.CSSProperties={border:"1px solid var(--color-kumo-brand)",borderRadius:6,padding:"8px 12px",background:"var(--color-kumo-brand)",color:"white",fontWeight:600,cursor:loading||!status?.ready?"not-allowed":"pointer",opacity:loading||!status?.ready?0.55:1};
 
   return <section className="ai-editorial" style={{maxWidth:1040,margin:"0 auto",padding:24}}>
     <style>{`.ai-editorial{color:var(--color-kumo-default);line-height:1.55;min-width:0}
@@ -107,6 +107,8 @@ export function EditorialPage() {
 .ai-editorial [role=tabpanel],.ai-editorial>div[hidden]{display:none}
 .ai-editorial [style*="var(--kumo-border"]{border-color:var(--color-kumo-line)!important}
 .ai-editorial [style*="var(--kumo-panel"]{background:var(--color-kumo-elevated)!important;color:var(--color-kumo-default)!important}
+.ai-editorial [role=alert]{color:var(--color-kumo-danger)!important;border-color:var(--color-kumo-line)!important;background:var(--color-kumo-elevated)}
+.ai-editorial article[style*="var(--kumo-border"]{border-color:var(--color-kumo-line)!important}
 .ai-editorial input,.ai-editorial textarea,.ai-editorial select{color:var(--color-kumo-default)!important;background:var(--color-kumo-base)!important;border-color:var(--color-kumo-line)!important;color-scheme:light dark;max-width:100%;min-width:0}
 .ai-editorial input::placeholder,.ai-editorial textarea::placeholder{color:var(--color-kumo-subtle)!important;opacity:1}
 .ai-editorial input:focus,.ai-editorial textarea:focus,.ai-editorial select:focus{outline:2px solid var(--color-kumo-accent);outline-offset:1px}
@@ -118,7 +120,7 @@ export function EditorialPage() {
 .ai-editorial button:focus-visible{outline:2px solid var(--color-kumo-accent);outline-offset:2px}
 .ai-editorial .ai-main-tab-gap{height:18px}
 .ai-editorial .ai-integration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px;align-items:start}
-.ai-editorial .ai-integration-grid>p{margin:5px 0;min-width:0;overflow-wrap:anywhere}
+.ai-editorial .ai-integration-grid>h2,.ai-editorial .ai-integration-grid>p:first-of-type{grid-column:1/-1}.ai-editorial .ai-integration-grid>p{margin:5px 0;min-width:0;overflow-wrap:anywhere}
 .ai-editorial .ai-operations-shell{display:grid;gap:16px;min-width:0}
 .ai-editorial .ai-ops-navigation-card{border:1px solid var(--color-kumo-line);border-radius:8px;background:var(--color-kumo-elevated);padding:12px;min-width:0;overflow-x:auto}
 .ai-editorial .ai-ops-navigation-card [role=tablist]{max-width:100%;overflow-x:auto}
