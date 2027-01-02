@@ -25,7 +25,7 @@ const RUN_HISTORY_KEY = "editorial:run-history:v1";
 const EDITORIAL_OPS_KEY = "editorial:operations:v1";
 const DEFAULT_DAILY_TIME = "08:00";
 const SCHEDULE_TIMEZONE = "Asia/Jakarta";
-const TOPIC_QUEUE_KEY = "editorial:topic-queue:v1";
+const TOPIC_QUEUE_KEY = "editorial:topic-queue:v1"; // ordered execution queue; SEO owns proposals, editors own execution order
 // AI inference is gated by account-wide usage, model eligibility, and Cloudinary Free-plan checks.
 
 type Brief = {
