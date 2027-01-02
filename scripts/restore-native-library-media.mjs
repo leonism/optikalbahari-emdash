@@ -68,7 +68,7 @@ function assertNoGoogleReviews(assets, label) {
 
 const workspaceFolders = await cloudinaryWorkspaceRequest("folders");
 const workspaceTags = await cloudinaryWorkspaceRequest("tags");
-const workspaceAssets = await cloudinaryWorkspaceRequest("assets", "POST", { limit: 10 });
+const workspaceAssets = await cloudinaryWorkspaceRequest("assets", "POST", { limit: 48 });
 if (!Array.isArray(workspaceFolders.folders) || !Array.isArray(workspaceTags.tags) ||
     !Array.isArray(workspaceAssets.assets) || workspaceAssets.assets.length === 0 || workspaceFolders.folders.length === 0 || workspaceTags.tags.length === 0) {
   throw new Error("Cloudinary workspace did not return folders, tags, and image assets.");
