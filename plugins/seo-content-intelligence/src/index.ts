@@ -9,6 +9,16 @@ const VERSION="1.0.0";
 const ADMIN="@optikalbahari/seo-content-intelligence/admin";
 const SETTINGS_KEY="seo-content-intelligence:strategy:v1";
 const PROPOSALS_KEY="seo-content-intelligence:proposals:v1";
+const ANALYSES_KEY="seo-content-intelligence:analyses:v1";
+async function readAnalyses(ctx:any):Promise<any[]> {
+  const value=await ctx.kv.get(ANALYSES_KEY).catch(()=>[]);
+  return Array.isArray(value)?value:[];
+}
+function taxonomyValues(value:unknown):string[] {
+  if(Array.isArray(value))return value.map(item=>typeof item==="string"?item:String((item as any)?.name??(item as any)?.title??"")).map(item=>item.trim()).filter(Boolean);
+  if(typeof value==="string")return value.split(/[,|]/).map(item=>item.trim()).filter(Boolean);
+  return [];
+}
 
 async function readProposals(ctx:any):Promise<TopicProposal[]> {
   const value=await ctx.kv.get(PROPOSALS_KEY).catch(()=>[]);
@@ -51,7 +61,7 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
       inventory:{methods:["GET"],permission:"content:read",handler:async(ctx)=>{
         const records=await listContent(ctx);
         const published=records.filter((record:any)=>String(record.status??record.data?.status??"").toLowerCase()==="published");
-        return {ok:true,total:records.length,published:published.length,posts:records.filter((record:any)=>record.collection==="posts").length,pages:records.filter((record:any)=>record.collection==="pages").length,items:published.slice(0,200).map((record:any)=>({id:String(record.id??""),slug:String(record.slug??""),title:String(record.data?.title??record.slug??"Untitled"),updatedAt:record.updatedAt??record.updated_at??null}))};
+        return {ok:true,total:records.length,published:published.length,posts:published.filter((record:any)=>record.collection==="posts").length,pages:published.filter((record:any)=>record.collection==="pages").length,items:published.slice(0,400).map((record:any)=>({id:String(record.id??""),slug:String(record.slug??""),title:String(record.data?.title??record.slug??"Untitled"),collection:record.collection,updatedAt:record.updatedAt??record.updated_at??null,categories:taxonomyValues(record.data?.categories??record.data?.category),tags:taxonomyValues(record.data?.tags??record.data?.tag)}))};
       }},
       discover:{methods:["POST"],request:{body:"json"},permission:"editorial:manage",handler:async(ctx)=>{
         const [strategy,existing,records]=await Promise.all([readStrategy(ctx),readProposals(ctx),listContent(ctx)]);
@@ -70,7 +80,17 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         if(String(record.status??record.data?.status??"").toLowerCase()!=="published")return {ok:false,error:"Only published posts and pages can be analysed here."};
         const data=record.data??{};
         const analysis=analyzeEditorialContent({title:String(data.title??record.slug??""),metaTitle:String(data.seo_title??data.metaTitle??data.title??""),metaDescription:String(data.seo_description??data.metaDescription??data.excerpt??""),primaryKeyword:String(data.primary_keyword??data.primaryKeyword??""),secondaryKeywords:Array.isArray(data.secondary_keywords)?data.secondary_keywords:Array.isArray(data.secondaryKeywords)?data.secondaryKeywords:[],content:data.content??"",imageAlt:String(data.image_alt??data.imageAlt??"")},records);
-        return {ok:true,content:{id:String(record.id??""),slug:String(record.slug??""),title:String(data.title??record.slug??"Untitled"),collection:record.collection},analysis};
+        return {ok:true,content:{id:String(record.id??""),slug:String(record.slug??""),title:String(data.title??record.slug??"Untitled"),collection:record.collection,updatedAt:record.updatedAt??record.updated_at??null},analysis};
+      }},
+      "analysis/results":{methods:["GET"],permission:"content:read",handler:async(ctx)=>({ok:true,results:await readAnalyses(ctx)})},
+      "analysis/save":{methods:["POST"],request:{body:"json"},permission:"editorial:manage",handler:async(ctx)=>{
+        const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
+        const incoming=Array.isArray(body.results)?body.results.slice(0,400):[];
+        const existing=await readAnalyses(ctx),byId=new Map(existing.map((item:any)=>[String(item.id),item]));
+        for(const item of incoming){if(item&&typeof item==="object"&&typeof (item as any).id==="string")byId.set((item as any).id,item);}
+        const results=[...byId.values()].sort((a:any,b:any)=>String(b.analysedAt??"").localeCompare(String(a.analysedAt??""))).slice(0,1000);
+        await ctx.kv.set(ANALYSES_KEY,results);
+        return {ok:true,saved:incoming.length,results};
       }},
       proposals:{methods:["GET"],permission:"content:read",handler:async(ctx)=>({ok:true,proposals:await readProposals(ctx)})},
       "proposal/save":{methods:["POST"],request:{body:"json"},permission:"editorial:manage",handler:async(ctx)=>{
