@@ -352,7 +352,9 @@ jobs:
             curl --silent --show-error --max-time 20 --location -X POST "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue/import" "${headers[@]}" -H "Content-Type: application/json" --data-binary @/tmp/restore-topic-queue.json >/dev/null || true
           }
           trap cleanup_topic_queue EXIT
-          TEST_TOPIC_ID="stage4-topic-queue-smoke-$(date +%s)"\n          TEST_KEYWORD="stage4-topic-queue-smoke-$(date +%s)"\n          jq -n --arg id "$TEST_TOPIC_ID" --arg keyword "$TEST_KEYWORD" '{replace:true,topics:[{id:$id,topic:"Stage 4 temporary topic queue smoke test",primaryKeyword:$keyword,category:"Validation"}]}' > /tmp/test-topic-queue.json
+          TEST_TOPIC_ID="stage4-topic-queue-smoke-$(date +%s)"
+          TEST_KEYWORD="stage4-topic-queue-smoke-$(date +%s)"
+          jq -n --arg id "$TEST_TOPIC_ID" --arg keyword "$TEST_KEYWORD" '{replace:true,topics:[{id:$id,topic:"Stage 4 temporary topic queue smoke test",primaryKeyword:$keyword,category:"Validation"}]}' > /tmp/test-topic-queue.json
           curl --retry 3 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location -X POST "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue/import" "${headers[@]}" -H "Content-Type: application/json" --data-binary @/tmp/test-topic-queue.json --output /tmp/topic-queue-import.json
           jq -e '(.data // .) as $d | $d.ok == true and $d.imported == 1 and ($d.topics | length) == 1' /tmp/topic-queue-import.json >/dev/null
           curl --retry 3 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue" "${headers[@]}" --output /tmp/topic-queue-verify.json
