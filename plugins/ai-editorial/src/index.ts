@@ -208,6 +208,22 @@ export function createPlugin(options: AiEditorialOptions) {
           return {ok:true,settings:verified};
         },
       },
+      "daily-retry": {
+        methods: ["POST"],
+        permission: "editorial:manage",
+        handler: async (ctx) => {
+          const previous=await ctx.kv.get(LAST_RUN_RESULT_KEY).catch(()=>null) as any;
+          const today=jakartaDate();
+          const settings=await getEditorialSettings(ctx);
+          if(!settings.dailyEnabled) return {ok:false,error:"Daily automation is paused. Enable it before retrying."};
+          if(previous?.date!==today||previous?.status!=="failed") return {ok:false,error:"There is no failed generation attempt today to retry."};
+          if(Number(previous.attempts??1)>=2) return {ok:false,error:"The daily retry limit has already been reached."};
+          await ctx.kv.set(LAST_RUN_RESULT_KEY,{...previous,nextRetryAt:new Date().toISOString()});
+          await runDailyEditorial(ctx,options);
+          const result=await ctx.kv.get(LAST_RUN_RESULT_KEY).catch(()=>null);
+          return {ok:result?.status==="success",result,error:result?.status==="failed"?result.error:undefined};
+        },
+      },
       "daily-schedule": {
         methods: ["POST"],
         request: { body: "json" },
