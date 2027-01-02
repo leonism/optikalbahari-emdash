@@ -587,7 +587,7 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
       };
       const result=await generateDraft(ctx,options,brief);
       if(result?.ok){
-        const successResult={status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null,wordCount:result.draft?.wordCount??null};
+        const successResult={status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null,wordCount:result.draft?.wordCount??null,qualityScore:result.draft?.qualityScore??null,needsFactCheck:result.draft?.needsFactCheck??true};
         await ctx.kv.set(LAST_RUN_RESULT_KEY,successResult);
         await recordDailyHistory(ctx,successResult);
         ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug,attempts});
