@@ -95,10 +95,16 @@ export function EditorialPage() {
         throw new Error(data?.error || payload?.error?.message || "The server did not confirm that the schedule was saved.");
       }
 
+      const currentSettingsResponse = await apiFetch("/_emdash/api/plugins/ai-editorial/settings");
+      const currentSettingsPayload = await currentSettingsResponse.json() as any;
+      const currentSettingsData = currentSettingsPayload?.data ?? currentSettingsPayload;
+      if (!currentSettingsResponse.ok || currentSettingsPayload?.success === false || currentSettingsData?.ok === false) {
+        throw new Error(currentSettingsData?.error || "Unable to load the latest editorial settings.");
+      }
       const settingsResponse = await apiFetch("/_emdash/api/plugins/ai-editorial/settings/save", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...(status?.editorialSettings ?? {}), dailyEnabled: automationEnabled, articlesPerWeek })
+        body: JSON.stringify({ ...(currentSettingsData.settings ?? {}), dailyEnabled: automationEnabled, articlesPerWeek })
       });
       const settingsPayload = await settingsResponse.json() as any;
       const settingsData = settingsPayload?.data ?? settingsPayload;
@@ -217,7 +223,7 @@ export function EditorialPage() {
       </header>
 
       <div className="ai-main-tabs">
-        <Tabs variant="underline" value={activeTab} onValueChange={setActiveTab} tabs={[
+        <Tabs variant="underline" value={activeTab} onValueChange={(value)=>{setActiveTab(value);if(value==="schedule"||value==="overview")void loadStatus();}} tabs={[
           { value: "overview", label: "Overview" },
           { value: "schedule", label: "Schedule" },
           { value: "seo", label: "SEO Optimiser" },
