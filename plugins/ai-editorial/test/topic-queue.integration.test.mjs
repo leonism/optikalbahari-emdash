@@ -16,7 +16,9 @@ test("topic queue imports approved proposals, preserves editor overrides, and su
  const synced=await plugin.routes["topic-queue/import"].handler({...ctx,input:{topics:[{id:"topic-a",topic:"Original proposal title",primaryKeyword:"memilih frame"}]}});
  assert.equal(synced.imported,0);assert.equal(synced.updated,0);
  assert.equal(synced.topics.find(x=>x.id==="topic-a").topic,"Panduan frame pilihan editor");
- const removed=await plugin.routes["topic-queue/remove"].handler({...ctx,input:{id:"topic-b"}});
+ const protectedOverride=await plugin.routes["topic-queue/remove"].handler({...ctx,input:{id:"topic-a",source:"seo-content-intelligence"}});
+ assert.equal(protectedOverride.ok,true);assert.equal(protectedOverride.removed,false);
+ const removed=await plugin.routes["topic-queue/remove"].handler({...ctx,input:{id:"topic-b",source:"seo-content-intelligence"}});
  assert.equal(removed.ok,true);assert.equal(removed.removed,true);
  const read=await plugin.routes["topic-queue"].handler(ctx);
  assert.equal(read.topics.length,1);assert.equal(read.topics[0].primaryKeyword,"frame pilihan editor");
