@@ -326,7 +326,7 @@ export function createPlugin(options: AiEditorialOptions) {
             reservation=await reserveBudget(ctx,utcDate,localDate,true);
             const prompt=[
               "Generate 6 original SEO topic opportunities for an Indonesian optical retail business.",
-              "Return only JSON with this exact shape: {\\"suggestions\\":[{\\"title\\":string,\\"primaryKeyword\\":string,\\"secondaryKeywords\\":[string],\\"category\\":string,\\"searchIntent\\":string,\\"readerQuestion\\":string,\\"rationale\\":string}]}",
+              "Return only JSON with this exact shape: {\"suggestions\":[{\"title\":string,\"primaryKeyword\":string,\"secondaryKeywords\":[string],\"category\":string,\"searchIntent\":string,\"readerQuestion\":string,\"rationale\":string}]}",
               "Prefer useful, specific informational topics that support the business and audience. Avoid duplicate topics, medical diagnosis, treatment claims, invented search metrics and unsupported product claims.",
               "Business focus: "+businessFocus,
               "Audience: "+audience,
@@ -334,7 +334,7 @@ export function createPlugin(options: AiEditorialOptions) {
               "Focus keywords: "+JSON.stringify(keywords),
               "Existing published content titles to avoid duplicating: "+JSON.stringify(existingTitles),
               "Do not claim search volume, keyword difficulty, rankings or traffic estimates. Use natural Indonesian."
-            ].join("\\n\\n");
+            ].join("\n\n");
             const generated=await generateArticle(options.accountId,token,prompt);
             neurons=generated.neurons;
             const result=generated.article as any;
