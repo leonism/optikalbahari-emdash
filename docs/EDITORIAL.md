@@ -16,7 +16,7 @@ AI Editorial is the editorial planning, SEO analysis, research-assistance, and A
 - [Editorial Operations](#editorial-operations)
   - [Research and Fact Check](#research-and-fact-check)
   - [Editorial Calendar](#editorial-calendar)
-  - [Performance and GEO](#performance-and-geo)
+- [Performance and GEO](#performance-and-geo)
 - [Recommended editorial workflow](#recommended-editorial-workflow)
 - [Usage limits and safety controls](#usage-limits-and-safety-controls)
 - [Data, integrations, and permissions](#data-integrations-and-permissions)
@@ -28,34 +28,36 @@ AI Editorial is the editorial planning, SEO analysis, research-assistance, and A
 
 1. Sign in to the EmDash administrator.
 2. Open **Content Ops → AI Editorial**.
-3. Use the workspace tabs: **Overview**, **SEO Optimiser**, **Editorial Operations**, and **Generate Draft**.
+3. Use the workspace tabs: **Overview**, **Schedule**, **SEO Optimiser**, **Editorial Operations**, **Performance & GEO**, and **Generate Draft**.
 
 AI Editorial is a native EmDash plugin page. It is not a separate application and is not installed from the general Plugin Manager.
 
 ## Workspace overview
 
-The workspace groups the work into four areas:
+The workspace groups the work into six areas:
 
 | Area | Purpose |
 |---|---|
-| Overview | Check integrations, usage safeguards, and configure the daily draft schedule. |
+| Overview | Check integrations, model access, and usage safeguards. |
+| Schedule | Configure the daily draft time and review its active state and next/last run details. |
 | SEO Optimiser | Analyse a draft or existing article and review on-page SEO and content opportunities. |
-| Editorial Operations | Research sources, review claims, plan topics, and inspect imported SEO/GEO performance signals. |
+| Editorial Operations | Research sources, review claims, and plan topics in the editorial calendar. |
+| Performance & GEO | Import page-level analytics, review SEO opportunities, assess GEO content readiness, and record manual AI-search observations. |
 | Generate Draft | Submit a structured editorial brief and create an unpublished article draft with a generated featured image. |
 
-Use **Refresh status** to reload integration health, schedule information, model access, and usage information shown in Overview.
+Use **Refresh status** to reload integration health, model access, and usage information shown in Overview.
 
 ## Integration status and daily schedule
 
-The Overview panel reports whether the existing Cloudflare and Cloudinary integrations are ready for generation. It also displays model access, the daily schedule, next/last run information when available, and usage safeguards.
+The Overview panel reports whether the existing Cloudflare and Cloudinary integrations are ready for generation. It also displays model access and usage safeguards. The daily schedule is managed separately in the Schedule tab.
 
 ### Configure the daily draft
 
-1. Open **Overview**.
+1. Open **Schedule**.
 2. Find **Draft generation time (WIB)**.
 3. Select a time using the 24-hour clock.
 4. Select **Save schedule**.
-5. Use **Refresh status** to confirm the saved schedule and next run.
+5. Confirm the updated schedule state and next run in the Schedule panel. A success message appears only after the server confirms the save.
 
 The schedule uses **Asia/Jakarta (WIB)**. The default time is **08:00 WIB**. The time can be changed from the interface; it is not hard-coded as an unchangeable 08:00 appointment.
 
@@ -224,7 +226,7 @@ These are editorial suggestions. Review relevance and destination context before
 
 ## Editorial Operations
 
-Editorial Operations contains three nested work areas: **Research & Fact Check**, **Editorial Calendar**, and **Performance & GEO**.
+Editorial Operations contains two work areas: **Research & Fact Check** and **Editorial Calendar**. **Performance & GEO** is a separate top-level workspace tab.
 
 ### Research and Fact Check
 
@@ -261,9 +263,9 @@ Select **Add to calendar** to save an item. Existing items can be edited or dele
 
 The calendar panel also shows refresh candidates derived from the available content and imported performance snapshots. Candidates can include priority, reasons, and a suggested action. These are prompts for editorial review, not automatic content updates.
 
-### Performance and GEO
+## Performance and GEO
 
-This area accepts aggregate page-level exports from Google Search Console (GSC) and Google Analytics 4 (GA4). It does **not** currently connect to either provider's live API.
+Open the dedicated **Performance & GEO** workspace tab. This area accepts aggregate page-level exports from Google Search Console (GSC) and Google Analytics 4 (GA4). It does **not** currently connect to either provider's live API.
 
 #### Importing a performance snapshot
 
@@ -462,11 +464,12 @@ The SEO Optimiser uses a consistent two-column field layout on desktop and a sin
 
 ### Editorial Operations navigation
 
-The three Editorial Operations areas are displayed within one main content card, directly below the workspace navigation:
+The two Editorial Operations areas are displayed within one main content card, directly below the workspace navigation:
 
 1. **Research & Fact Check** retrieves source excerpts and displays claim evidence-overlap signals.
 2. **Editorial Calendar** plans topics, tracks status, and lists content refresh candidates.
-3. **Performance & GEO** guides the editor through four ordered stages.
+
+**Performance & GEO** is promoted to its own top-level workspace tab beside Editorial Operations. It retains the four-stage workflow described below.
 
 ### Performance & GEO: four-stage workflow
 
@@ -480,3 +483,24 @@ The Performance & GEO area uses a numbered sequence so the order and purpose of 
 The stages can also be opened directly from their numbered tabs. Moving between stages does not trigger imports, change published content, or run external AI-search checks. The AI-search history is based only on observations entered by an editor.
 
 The interface is responsive: field groups collapse to one column on smaller screens, and the Kumo tab navigation remains horizontally scrollable rather than compressing labels or forcing page-wide horizontal overflow.
+
+
+## Latest interface refinements
+
+The AI Editorial page header keeps the page title and explanatory sentence horizontally aligned with the compact **Refresh status** action on desktop. The explanatory sentence and the **WORKSPACE · Manage your editorial workflow from one place** label are combined into one paragraph. The redundant **Generation ready** status text has been removed. The header wraps naturally on narrow screens without shrinking the text or causing horizontal overflow.
+
+The workspace navigation separates **Overview** and **Schedule**. Overview is reserved for integration health and usage safeguards. The Schedule tab contains the daily draft time, active/inactive state, and next/last run details, making scheduling a distinct task rather than a secondary section at the bottom of the status panel. **Performance & GEO** is also a top-level tab, not a nested Editorial Operations section.
+
+Cloudflare API and Workers AI access are shown as inline Kumo status badges beside their labels: green for connected/verified and red when unavailable or unverified. Cloudinary readiness, account usage verification, and schedule state use the same concise status treatment. Editorial Operations status labels (source retrieval, calendar progress, priority, and manual AI-search observations) use Kumo badges rather than inconsistent free-form status text.
+
+Across the workspace, controls retain native Kumo sizing and semantic light/dark mode styling. Form fields in Research, Calendar, Performance, SEO, and Schedule use the standard Kumo field size. Existing responsive field grids continue to collapse on narrow viewports.
+
+Save actions for the daily schedule, calendar entries, performance imports, and AI-search observations now require an affirmative API response and a successful read-back before the interface reports that the change was saved. Delete actions likewise verify that the deleted calendar entry is absent after reload. If the write succeeds but the follow-up read fails, the interface reports that distinction rather than claiming a fully verified save.
+
+The daily schedule uses EmDash's cron API and checks the existing named task before changing its cron expression, so ordinary status refreshes do not unnecessarily re-register or reset it. The editor saves the selected Jakarta wall-clock time through `/_emdash/api/plugins/ai-editorial/daily-schedule`, then reloads status and verifies that the persisted time matches before showing success. The dedicated `daily-schedule` route keeps the schedule-settings write endpoint distinct from the named cron task. The last-run timestamp remains in the existing plugin KV state.
+
+The native plugin runtime and package are versioned `1.0.1` so the installed plugin definition includes the updated route registry. No additional Worker, binding, database, or storage resource is required.
+
+**Authorization note:** plugin capabilities and route permissions are separate EmDash checks. The plugin keeps `content:write` as a capability for its content operations, while write routes use the valid `editorial:manage` RBAC permission. Do not use API-token scopes such as `content:write` in a route's `permission` field.
+
+The staging smoke suite validates the daily schedule save and status read-back, calendar create/read/delete, and the validation paths for performance imports and AI visibility observations. The invalid-payload checks do not persist test records.

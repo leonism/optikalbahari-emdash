@@ -7,6 +7,8 @@ export default defineConfig(({ isPreview }) => ({
     compatibilityDate: "2026-02-24",
     compatibilityFlags: ["nodejs_compat"],
     entrypoint: "./src/worker.ts",
+    // Keep branch preview deployments reachable even when workers.dev is not the primary route.
+    previewUrls: true,
     observability: {
       issues: { enabled: true },
       logs: { enabled: true },

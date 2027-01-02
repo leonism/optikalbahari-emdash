@@ -62,14 +62,13 @@ jobs:
           set -euo pipefail
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
+            attempts=6
             if [[ "$PR_HEAD_REF" == feat/ai-editorial-* ]]; then
-              slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
-              url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
-              echo "Resolved branch-scoped AI Editorial preview: $url"
-              echo "url=$url" >> "$GITHUB_OUTPUT"
-              exit 0
+              # Long AI Editorial branch aliases must come from Cloudflare's
+              # deployment metadata, including its generated four-character hash.
+              attempts=36
             fi
-            for attempt in $(seq 1 6); do
+            for attempt in $(seq 1 "$attempts"); do
               comments="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments")"
               payload="$(printf '%s' "$comments" | jq -r '.[] | .body | strings | split("\n")[] | select(startswith("[cloudflare-bot-data]: #")) | ltrimstr("[cloudflare-bot-data]: #")' | tail -n 1)"
               if [[ -n "$payload" ]]; then
@@ -83,6 +82,10 @@ jobs:
               fi
               sleep 10
             done
+            if [[ "$PR_HEAD_REF" == feat/ai-editorial-* ]]; then
+              echo "Cloudflare has not reported a deployed preview URL for commit $PR_HEAD_SHA yet; refusing to guess a branch alias." >&2
+              exit 1
+            fi
             slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
             url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
             echo "Using branch-scoped Cloudflare preview hostname: $url"
@@ -149,6 +152,116 @@ jobs:
             "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/calendar" \
             --output /tmp/ai-editorial-calendar.json
           jq -e '(.data // .) as $d | $d.ok == true and ($d.items | type == "array") and ($d.refreshCandidates | type == "array")' /tmp/ai-editorial-calendar.json >/dev/null
+
+          curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/status" \
+            --output /tmp/ai-editorial-status.json
+          jq -e '(.data // .) as $d | $d.version == "1.0.1" and $d.dailyAutomation.enabled == true and ($d.dailyAutomation.time | test("^([01][0-9]|2[0-3]):[0-5][0-9]$"))' /tmp/ai-editorial-status.json >/dev/null || { cat /tmp/ai-editorial-status.json; exit 1; }
+
+          # Validate the schedule route before attempting a write, then save the existing time.
+          jq -n '{time:"invalid"}' > /tmp/ai-editorial-schedule-invalid.json
+          INVALID_STATUS="$(curl --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-schedule-invalid.json \
+            -w "%{http_code}" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/daily-schedule" \
+            --output /tmp/ai-editorial-schedule-invalid-result.json)"
+          [[ "$INVALID_STATUS" == "200" ]] || { cat /tmp/ai-editorial-schedule-invalid-result.json; echo "Invalid-time route returned HTTP $INVALID_STATUS"; exit 1; }
+          jq -e '(.data // .) as $d | $d.ok == false and ($d.error | test("24-hour HH:MM"))' /tmp/ai-editorial-schedule-invalid-result.json >/dev/null || { cat /tmp/ai-editorial-schedule-invalid-result.json; exit 1; }
+
+          DAILY_TIME="$(jq -r '(.data // .).dailyAutomation.time' /tmp/ai-editorial-status.json)"
+          jq -n --arg time "$DAILY_TIME" '{time:$time}' > /tmp/ai-editorial-schedule-save.json
+          SCHEDULE_STATUS="$(curl --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-schedule-save.json \
+            -w "%{http_code}" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/daily-schedule" \
+            --output /tmp/ai-editorial-schedule-save-result.json)"
+          [[ "$SCHEDULE_STATUS" == "200" ]] || { cat /tmp/ai-editorial-schedule-save-result.json; echo "Schedule save returned HTTP $SCHEDULE_STATUS"; exit 1; }
+          jq -e --arg time "$DAILY_TIME" '(.data // .) as $d | $d.ok == true and $d.dailyAutomation.enabled == true and $d.dailyAutomation.time == $time' /tmp/ai-editorial-schedule-save-result.json >/dev/null || { cat /tmp/ai-editorial-schedule-save-result.json; exit 1; }
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/status" \
+            --output /tmp/ai-editorial-status-after-schedule.json
+          jq -e --arg time "$DAILY_TIME" '(.data // .).dailyAutomation.time == $time' /tmp/ai-editorial-status-after-schedule.json >/dev/null
+
+          # Verify calendar create, read-back, and delete without leaving test data behind.
+          SMOKE_ID="ai-editorial-smoke-$(date +%s)"
+          SMOKE_DATE="$(date -u +%F)"
+          jq -n --arg id "$SMOKE_ID" --arg date "$SMOKE_DATE" '{item:{id:$id,title:"AI Editorial save smoke test",primaryKeyword:"editorial save smoke test",scheduledDate:$date,status:"planned"}}' > /tmp/ai-editorial-calendar-save.json
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-calendar-save.json \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/calendar/save" \
+            --output /tmp/ai-editorial-calendar-save-result.json
+          jq -e --arg id "$SMOKE_ID" '(.data // .) as $d | $d.ok == true and $d.item.id == $id' /tmp/ai-editorial-calendar-save-result.json >/dev/null
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/calendar" \
+            --output /tmp/ai-editorial-calendar-readback.json
+          jq -e --arg id "$SMOKE_ID" '(.data // .).items | any(.id == $id)' /tmp/ai-editorial-calendar-readback.json >/dev/null
+          jq -n --arg id "$SMOKE_ID" '{id:$id}' > /tmp/ai-editorial-calendar-delete.json
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-calendar-delete.json \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/calendar/delete" \
+            --output /tmp/ai-editorial-calendar-delete-result.json
+          jq -e '(.data // .).ok == true' /tmp/ai-editorial-calendar-delete-result.json >/dev/null
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/calendar" \
+            --output /tmp/ai-editorial-calendar-after-delete.json
+          jq -e --arg id "$SMOKE_ID" '(.data // .).items | all(.id != $id)' /tmp/ai-editorial-calendar-after-delete.json >/dev/null
+
+          # Exercise the remaining editorial write routes with invalid payloads.
+          # They must reach their validators and return a safe validation result,
+          # not fail route authorization or persist test records.
+          jq -n '{}' > /tmp/ai-editorial-performance-import-invalid.json
+          PERFORMANCE_IMPORT_STATUS="$(curl --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-performance-import-invalid.json \
+            -w "%{http_code}" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/performance/import" \
+            --output /tmp/ai-editorial-performance-import-invalid-result.json)"
+          [[ "$PERFORMANCE_IMPORT_STATUS" == "200" ]] || { cat /tmp/ai-editorial-performance-import-invalid-result.json; echo "Performance import route returned HTTP $PERFORMANCE_IMPORT_STATUS"; exit 1; }
+          jq -e '(.data // .) as $d | $d.ok == false and ($d.error | type == "string" and length > 0)' /tmp/ai-editorial-performance-import-invalid-result.json >/dev/null || { cat /tmp/ai-editorial-performance-import-invalid-result.json; exit 1; }
+
+          jq -n '{}' > /tmp/ai-editorial-visibility-invalid.json
+          VISIBILITY_STATUS="$(curl --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            -H "Content-Type: application/json" \
+            --data-binary @/tmp/ai-editorial-visibility-invalid.json \
+            -w "%{http_code}" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/performance/visibility" \
+            --output /tmp/ai-editorial-visibility-invalid-result.json)"
+          [[ "$VISIBILITY_STATUS" == "200" ]] || { cat /tmp/ai-editorial-visibility-invalid-result.json; echo "Visibility route returned HTTP $VISIBILITY_STATUS"; exit 1; }
+          jq -e '(.data // .) as $d | $d.ok == false and ($d.error | test("Platform, query"))' /tmp/ai-editorial-visibility-invalid-result.json >/dev/null || { cat /tmp/ai-editorial-visibility-invalid-result.json; exit 1; }
 
           curl --retry 10 --retry-all-errors --retry-connrefused --retry-delay 5 --retry-max-time 75 --fail --silent --show-error --location \
             -H "Authorization: Bearer $EMDASH_TOKEN" \

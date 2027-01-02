@@ -2,23 +2,44 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createPlugin } from "../src/index.ts";
 
+test("integration: all plugin routes declare valid EmDash RBAC permissions", () => {
+  const plugin = createPlugin({ accountId:"test-account" });
+  const validPermissions = new Set(["content:read", "content:create", "editorial:manage"]);
+  for (const [routeName, route] of Object.entries(plugin.routes)) {
+    assert.ok(validPermissions.has(route.permission), `${routeName} declares invalid RBAC permission: ${route.permission}`);
+  }
+});
+
 function fakeKv(){
-  let value = null;
-  let revision = 0;
+  const values = new Map();
+  const revisions = new Map();
   return {
-    get: async () => value,
-    getVersioned: async () => value === null ? null : { value, revision },
-    compareAndSet: async (_key, expected, next) => {
-      if ((value === null ? null : revision) !== expected) return { applied:false };
-      value = next; revision++;
+    get: async (key) => values.get(key) ?? null,
+    set: async (key, value) => { values.set(key, value); },
+    getVersioned: async (key) => values.has(key) ? { value:values.get(key), revision:revisions.get(key) } : null,
+    compareAndSet: async (key, expected, next) => {
+      const currentRevision = revisions.get(key) ?? null;
+      if (currentRevision !== expected) return { applied:false };
+      values.set(key, next);
+      revisions.set(key, (currentRevision ?? 0) + 1);
       return { applied:true };
     }
   };
 }
 
-function context(kv, records = []){
+function context(kv, records = [], cron){
+  const tasks = [];
+  const cronApi = cron ?? {
+    schedule:async (name, options) => {
+      const existing = tasks.find((task) => task.name === name);
+      if (existing) existing.schedule = options.schedule;
+      else tasks.push({ name, schedule:options.schedule });
+    },
+    list:async () => tasks
+  };
   return {
     kv,
+    cron:cronApi,
     content: { list: async () => ({ items:records }) },
     log: { error() {} }
   };
@@ -65,4 +86,67 @@ test("integration: research route rejects non-HTTPS and local URLs without fetch
   });
   assert.equal(result.ok,false);
   assert.match(result.error,/valid HTTPS source URL/);
+});
+
+
+test("integration: schedule save registers the daily cron and persists Jakarta time", async () => {
+  const plugin = createPlugin({ accountId:"test-account" });
+  const kv = fakeKv();
+  const scheduled = [];
+  const tasks = [];
+  const ctx = context(kv, [], {
+    schedule:async (name, options) => {
+      scheduled.push({ name, options });
+      const existing = tasks.find((task) => task.name === name);
+      if (existing) existing.schedule = options.schedule;
+      else tasks.push({ name, schedule:options.schedule });
+    },
+    list:async () => tasks
+  });
+  const result = await plugin.routes["daily-schedule"].handler({ input:{ time:"09:15" }, ...ctx });
+  assert.equal(result.ok,true);
+  assert.equal(result.dailyAutomation.time,"09:15");
+  assert.equal(result.dailyAutomation.timezone,"Asia/Jakarta");
+  assert.equal(scheduled.length,1);
+  assert.equal(scheduled[0].name,"daily-editorial");
+  assert.equal(scheduled[0].options.schedule,"15 2 * * *");
+  assert.equal((await kv.get("editorial:schedule")).time,"09:15");
+});
+
+test("integration: schedule save rejects an unavailable scheduler without claiming success", async () => {
+  const plugin = createPlugin({ accountId:"test-account" });
+  const result = await plugin.routes["daily-schedule"].handler({
+    input:{ time:"08:00" },
+    kv:fakeKv(),
+    content:{ list:async()=>({items:[]}) },
+    log:{ error() {} }
+  });
+  assert.equal(result.ok,false);
+  assert.match(result.error,/scheduler is unavailable/i);
+});
+
+test("integration: schedule save reports cron registration failures without an HTTP-style throw", async () => {
+  const plugin = createPlugin({ accountId:"test-account" });
+  const kv = fakeKv();
+  const result = await plugin.routes["daily-schedule"].handler({
+    input:{ time:"08:30" },
+    ...context(kv, [], { schedule:async () => { throw new Error("cron registration failed"); }, list:async () => [] })
+  });
+  assert.equal(result.ok,false);
+  assert.match(result.error,/cron registration failed/i);
+  assert.equal(await kv.get("editorial:schedule"),null);
+});
+
+test("integration: AI-search visibility observations persist and can be read back", async () => {
+  const plugin = createPlugin({ accountId:"test-account" });
+  const kv = fakeKv();
+  const saved = await plugin.routes["performance/visibility"].handler({
+    input:{ platform:"ChatGPT", query:"best optical store in Jakarta", mentioned:true, citedUrl:"https://www.optikalbahari.com/" },
+    ...context(kv)
+  });
+  assert.equal(saved.ok,true);
+  assert.equal(saved.observation.mentioned,true);
+  const report = await plugin.routes.performance.handler(context(kv));
+  assert.equal(report.visibilityObservations.length,1);
+  assert.equal(report.visibilityObservations[0].id,saved.observation.id);
 });

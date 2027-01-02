@@ -6,7 +6,7 @@ import { buildGeoReadiness, buildPerformanceRecommendations, normalizePerformanc
 export interface AiEditorialOptions { accountId: string; }
 
 const ID = "ai-editorial";
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const ADMIN = "@optikalbahari/ai-editorial/admin";
 const TEXT_MODEL = "@cf/zai-org/glm-4.7-flash";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
@@ -16,6 +16,7 @@ const MAX_ACCOUNT_USAGE_BEFORE_RUN = 7000;
 const BUDGET_KEY = "editorial:budget";
 const DAILY_TASK = "daily-editorial";
 const SCHEDULE_KEY = "editorial:schedule";
+const LAST_RUN_KEY = "editorial:last-run-at";
 const EDITORIAL_OPS_KEY = "editorial:operations:v1";
 const DEFAULT_DAILY_TIME = "08:00";
 const SCHEDULE_TIMEZONE = "Asia/Jakarta";
@@ -132,6 +133,7 @@ export function createPlugin(options: AiEditorialOptions) {
             catch (error) { modelCheck = {ready:false,error:safeError(error)}; }
           }
           return {
+            version: VERSION,
             ready: Boolean(options.accountId && token && cloudinarySafe && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN && modelCheck.ready),
             cloudflareTokenReady: Boolean(token),
             aiModelsReady: modelCheck.ready,
@@ -167,18 +169,24 @@ export function createPlugin(options: AiEditorialOptions) {
           };
         },
       },
-      schedule: {
+      "daily-schedule": {
         methods: ["POST"],
         request: { body: "json" },
-        permission: "content:write",
+        permission: "editorial:manage",
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           const time = typeof body.time === "string" ? body.time.trim() : "";
-          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "Waktu harus menggunakan format 24 jam HH:MM." };
-          await saveDailyTime(ctx, time);
-          const task = await ensureDailySchedule(ctx);
-          if (!task) return { ok: false, error: "Penjadwal EmDash tidak tersedia." };
-          return { ok: true, dailyAutomation: { enabled: true, time, timezone: SCHEDULE_TIMEZONE, nextRunAt: task.nextRunAt, lastRunAt: task.lastRunAt ?? null, scheduleUtc: task.schedule } };
+          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "Time must use the 24-hour HH:MM format." };
+          try {
+            const task = await ensureDailySchedule(ctx, time);
+            if (!task) return { ok: false, error: "The EmDash scheduler is unavailable. The schedule was not changed." };
+            await saveDailyTime(ctx, time);
+            return { ok: true, dailyAutomation: { enabled: true, time, timezone: SCHEDULE_TIMEZONE, nextRunAt: task.nextRunAt, lastRunAt: task.lastRunAt, scheduleUtc: task.schedule } };
+          } catch (error) {
+            const message = safeError(error);
+            ctx.log?.error?.("AI editorial schedule save failed", { error: message, stack: error instanceof Error ? error.stack : undefined });
+            return { ok: false, error: message };
+          }
         },
       },
       generate: {
@@ -252,7 +260,7 @@ export function createPlugin(options: AiEditorialOptions) {
       "calendar/save": {
         methods: ["POST"],
         request: { body: "json" },
-        permission: "content:write",
+        permission: "editorial:manage",
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           let item;
@@ -268,7 +276,7 @@ export function createPlugin(options: AiEditorialOptions) {
       "calendar/delete": {
         methods: ["POST"],
         request: { body: "json" },
-        permission: "content:write",
+        permission: "editorial:manage",
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           const id = typeof body.id === "string" ? body.id : "";
@@ -298,7 +306,7 @@ export function createPlugin(options: AiEditorialOptions) {
       "performance/import": {
         methods: ["POST"],
         request: { body: "json" },
-        permission: "content:write",
+        permission: "editorial:manage",
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           let snapshot;
@@ -315,7 +323,7 @@ export function createPlugin(options: AiEditorialOptions) {
       "performance/visibility": {
         methods: ["POST"],
         request: { body: "json" },
-        permission: "content:write",
+        permission: "editorial:manage",
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           const platform = ["ChatGPT","Gemini","Perplexity","Other"].includes(String(body.platform)) ? String(body.platform) : "";
@@ -387,7 +395,7 @@ async function saveDailyTime(ctx:any,time:string):Promise<void>{
     const result=await ctx.kv.compareAndSet(SCHEDULE_KEY,current?.revision??null,{time,timezone:SCHEDULE_TIMEZONE,updatedAt:new Date().toISOString()});
     if(result.applied)return;
   }
-  throw new Error("Tidak dapat menyimpan jadwal. Silakan coba lagi.");
+  throw new Error("Unable to save the schedule. Please try again.");
 }
 
 function dailyTimeToUtcCron(time:string):string{
@@ -396,20 +404,34 @@ function dailyTimeToUtcCron(time:string):string{
   return String(minute)+" "+String(utcHour)+" * * *";
 }
 
-async function ensureDailySchedule(ctx:any):Promise<{name:string;schedule:string;nextRunAt:string;lastRunAt:string|null}|null>{
-  if(!ctx.cron) return null;
-  const time=await getDailyTime(ctx);
+function nextDailyRunAt(time:string):string{
+  const [hour,minute]=time.split(":").map(Number);
+  const utcHour=(hour-7+24)%24;
+  const now=new Date();
+  const next=new Date(now);
+  next.setUTCHours(utcHour,minute,0,0);
+  if(next.getTime()<=now.getTime())next.setUTCDate(next.getUTCDate()+1);
+  return next.toISOString();
+}
+
+async function ensureDailySchedule(ctx:any,overrideTime?:string):Promise<{name:string;schedule:string;nextRunAt:string;lastRunAt:string|null}|null>{
+  if(typeof ctx.cron?.schedule!=="function"||typeof ctx.cron?.list!=="function")return null;
+  const time=overrideTime??await getDailyTime(ctx);
   const schedule=dailyTimeToUtcCron(time);
-  const tasks=await ctx.cron.list();
-  let task=tasks.find((item:any)=>item.name===DAILY_TASK);
-  if(!task || task.schedule!==schedule){
-    await ctx.cron.schedule(DAILY_TASK,{schedule,data:{timezone:SCHEDULE_TIMEZONE,localTime:time,purpose:"create-one-unpublished-editorial-draft"}});
-    task=(await ctx.cron.list()).find((item:any)=>item.name===DAILY_TASK);
+  const currentTasks=await ctx.cron.list();
+  let task=Array.isArray(currentTasks)?currentTasks.find((item:any)=>item.name===DAILY_TASK):null;
+  if(!task||task.schedule!==schedule){
+    await ctx.cron.schedule(DAILY_TASK,{schedule});
+    const updatedTasks=await ctx.cron.list();
+    task=Array.isArray(updatedTasks)?updatedTasks.find((item:any)=>item.name===DAILY_TASK):null;
   }
-  return task??null;
+  if(!task)return null;
+  const lastRun=await ctx.kv.get(LAST_RUN_KEY).catch(()=>null);
+  return {name:DAILY_TASK,schedule,nextRunAt:nextDailyRunAt(time),lastRunAt:typeof lastRun==="string"?lastRun:null};
 }
 
 async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<void>{
+  await ctx.kv.set(LAST_RUN_KEY,new Date().toISOString());
   const today=jakartaDate();
   const existing=await ctx.kv.get(BUDGET_KEY).catch(()=>null) as Budget|null;
   if(existing?.lastDraftDate===today){
