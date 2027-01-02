@@ -24,7 +24,7 @@ export function TopicIntelligencePage(){
   try{
    const [settings,topics,content]=await Promise.all([request("settings"),request("proposals"),request("inventory")]);
    const s={...emptyStrategy,...settings.settings};
-   setStrategy(s);setCategoriesText(s.categories.join("\n"));setKeywordsText(s.focusKeywords.join("\n"));setSeedsText(s.seedTopics.map(x=>[x.title,x.primaryKeyword,x.category].join(" | ")).join("\n"));setSearchDemandText((s.searchDemand??[]).map(x=>[x.keyword,x.clicks,x.impressions,x.ctrPercent,x.averagePosition].join(" | ")).join("\n"));setExcludedText(s.excludedTopics.join("\n"));
+   setStrategy(s);setCategoriesText(s.categories.join("\n"));setKeywordsText(s.focusKeywords.join("\n"));setSeedsText(s.seedTopics.map(x=>[x.title,x.primaryKeyword,x.category,x.secondaryKeywords?.join(", ")??"",x.searchIntent??"",x.readerQuestion??"",x.rationale??"",x.source??"editor"].join(" | ")).join("\n"));setSearchDemandText((s.searchDemand??[]).map(x=>[x.keyword,x.clicks,x.impressions,x.ctrPercent,x.averagePosition].join(" | ")).join("\n"));setExcludedText(s.excludedTopics.join("\n"));
    setProposals(topics.proposals??[]);setInventory(content.items??[]);setInventoryCount(content.published??0);
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setLoading(false);}
  }
@@ -57,15 +57,15 @@ export function TopicIntelligencePage(){
  async function generateAiSuggestions(){
   setBusy(true);setError("");setNotice("");
   try{
-   const response=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-suggestions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({businessFocus:strategy.businessFocus,audience:strategy.audience,categories:categoriesText.split("\\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\\n").map(x=>x.trim()).filter(Boolean),existingTitles:inventory.map(x=>x.title).slice(0,80)})});
+   const response=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-suggestions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({businessFocus:strategy.businessFocus,audience:strategy.audience,categories:categoriesText.split("\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\n").map(x=>x.trim()).filter(Boolean),existingTitles:inventory.map(x=>x.title).slice(0,80)})});
    const payload=await response.json() as any,data=payload?.data??payload;
    if(!response.ok||payload?.success===false||data?.ok===false)throw new Error(data?.error||"AI topic suggestions could not be generated.");
-   const existing=seedsText.split("\\n").map(line=>line.split("|").map(x=>x.trim())).filter(row=>row[0]&&row[1]).map(row=>({title:row[0],primaryKeyword:row[1],category:row[2]||"Umum"}));
+   const existing=seedsText.split("\n").map(line=>line.split("|").map(x=>x.trim())).filter(row=>row[0]&&row[1]).map(row=>({title:row[0],primaryKeyword:row[1],category:row[2]||"Umum",secondaryKeywords:row[3]?row[3].split(",").map(v=>v.trim()).filter(Boolean):[],searchIntent:row[4]||"",readerQuestion:row[5]||"",rationale:row[6]||"",source:row[7]==="ai"?"ai":"editor"}));
    const generated=(data.suggestions??[]).map((item:any)=>({title:item.title,primaryKeyword:item.primaryKeyword,category:item.category||"Umum",secondaryKeywords:item.secondaryKeywords??[],searchIntent:item.searchIntent,readerQuestion:item.readerQuestion,rationale:item.rationale,source:"ai"}));
    const seen=new Set(existing.map(x=>x.primaryKeyword.toLocaleLowerCase("id")));
    const combined=[...existing,...generated.filter((x:any)=>!seen.has(String(x.primaryKeyword).toLocaleLowerCase("id")))];
-   const nextStrategy={...strategy,categories:categoriesText.split("\\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\\n").map(x=>x.trim()).filter(Boolean),seedTopics:combined,searchDemand:searchDemandText.split("\\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x[0]&&x.length>=5).map(x=>({keyword:x[0],clicks:Number(x[1]),impressions:Number(x[2]),ctrPercent:Number(x[3]),averagePosition:Number(x[4])})),excludedTopics:excludedText.split("\\n").map(x=>x.trim()).filter(Boolean)};
-   const saved=await request("settings/save",nextStrategy);setStrategy(saved.settings);setSeedsText(combined.map(x=>[x.title,x.primaryKeyword,x.category,x.secondaryKeywords?.join(", ")??"",x.searchIntent??"",x.readerQuestion??"",x.rationale??"",x.source??"editor"].join(" | ")).join("\\n"));
+   const nextStrategy={...strategy,categories:categoriesText.split("\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\n").map(x=>x.trim()).filter(Boolean),seedTopics:combined,searchDemand:searchDemandText.split("\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x[0]&&x.length>=5).map(x=>({keyword:x[0],clicks:Number(x[1]),impressions:Number(x[2]),ctrPercent:Number(x[3]),averagePosition:Number(x[4])})),excludedTopics:excludedText.split("\n").map(x=>x.trim()).filter(Boolean)};
+   const saved=await request("settings/save",nextStrategy);setStrategy(saved.settings);setSeedsText(combined.map(x=>[x.title,x.primaryKeyword,x.category,x.secondaryKeywords?.join(", ")??"",x.searchIntent??"",x.readerQuestion??"",x.rationale??"",x.source??"editor"].join(" | ")).join("\n"));
    const discovered=await request("discover",{});
    setProposals(discovered.proposals??[]);
    setNotice((generated.length)+" AI-generated topic suggestion(s) added to your strategy. "+(discovered.created??0)+" new opportunity proposal(s) are ready for review. Estimated Workers AI usage: "+Number(data.neuronsUsed??0)+" neurons.");
