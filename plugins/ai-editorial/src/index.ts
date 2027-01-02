@@ -16,6 +16,7 @@ const MAX_ACCOUNT_USAGE_BEFORE_RUN = 7000;
 const BUDGET_KEY = "editorial:budget";
 const DAILY_TASK = "daily-editorial";
 const SCHEDULE_KEY = "editorial:schedule";
+const LAST_RUN_KEY = "editorial:last-run-at";
 const EDITORIAL_OPS_KEY = "editorial:operations:v1";
 const DEFAULT_DAILY_TIME = "08:00";
 const SCHEDULE_TIMEZONE = "Asia/Jakarta";
@@ -175,10 +176,10 @@ export function createPlugin(options: AiEditorialOptions) {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           const time = typeof body.time === "string" ? body.time.trim() : "";
           if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "Waktu harus menggunakan format 24 jam HH:MM." };
+          const task = await ensureDailySchedule(ctx, time);
+          if (!task) return { ok: false, error: "Penjadwal EmDash tidak tersedia. Jadwal tidak diubah." };
           await saveDailyTime(ctx, time);
-          const task = await ensureDailySchedule(ctx);
-          if (!task) return { ok: false, error: "Penjadwal EmDash tidak tersedia." };
-          return { ok: true, dailyAutomation: { enabled: true, time, timezone: SCHEDULE_TIMEZONE, nextRunAt: task.nextRunAt, lastRunAt: task.lastRunAt ?? null, scheduleUtc: task.schedule } };
+          return { ok: true, dailyAutomation: { enabled: true, time, timezone: SCHEDULE_TIMEZONE, nextRunAt: task.nextRunAt, lastRunAt: task.lastRunAt, scheduleUtc: task.schedule } };
         },
       },
       generate: {
@@ -396,20 +397,27 @@ function dailyTimeToUtcCron(time:string):string{
   return String(minute)+" "+String(utcHour)+" * * *";
 }
 
-async function ensureDailySchedule(ctx:any):Promise<{name:string;schedule:string;nextRunAt:string;lastRunAt:string|null}|null>{
-  if(!ctx.cron) return null;
-  const time=await getDailyTime(ctx);
+function nextDailyRunAt(time:string):string{
+  const [hour,minute]=time.split(":").map(Number);
+  const utcHour=(hour-7+24)%24;
+  const now=new Date();
+  const next=new Date(now);
+  next.setUTCHours(utcHour,minute,0,0);
+  if(next.getTime()<=now.getTime())next.setUTCDate(next.getUTCDate()+1);
+  return next.toISOString();
+}
+
+async function ensureDailySchedule(ctx:any,overrideTime?:string):Promise<{name:string;schedule:string;nextRunAt:string;lastRunAt:string|null}|null>{
+  if(typeof ctx.cron?.schedule!=="function")return null;
+  const time=overrideTime??await getDailyTime(ctx);
   const schedule=dailyTimeToUtcCron(time);
-  const tasks=await ctx.cron.list();
-  let task=tasks.find((item:any)=>item.name===DAILY_TASK);
-  if(!task || task.schedule!==schedule){
-    await ctx.cron.schedule(DAILY_TASK,{schedule,data:{timezone:SCHEDULE_TIMEZONE,localTime:time,purpose:"create-one-unpublished-editorial-draft"}});
-    task=(await ctx.cron.list()).find((item:any)=>item.name===DAILY_TASK);
-  }
-  return task??null;
+  await ctx.cron.schedule(DAILY_TASK,{schedule});
+  const lastRun=await ctx.kv.get(LAST_RUN_KEY).catch(()=>null);
+  return {name:DAILY_TASK,schedule,nextRunAt:nextDailyRunAt(time),lastRunAt:typeof lastRun==="string"?lastRun:null};
 }
 
 async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<void>{
+  await ctx.kv.set(LAST_RUN_KEY,new Date().toISOString());
   const today=jakartaDate();
   const existing=await ctx.kv.get(BUDGET_KEY).catch(()=>null) as Budget|null;
   if(existing?.lastDraftDate===today){
