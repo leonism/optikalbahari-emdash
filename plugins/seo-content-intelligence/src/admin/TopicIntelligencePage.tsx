@@ -1,4 +1,5 @@
 import * as React from "react";
+import { ExistingContentWorkspace } from "./ExistingContentWorkspace.js";
 import { apiFetch } from "@emdash-cms/admin";
 import { Badge, Button, Input, InputArea, Tabs } from "@cloudflare/kumo";
 import { ArrowsClockwiseIcon, MagnifyingGlassIcon, FloppyDiskIcon, CheckCircleIcon, FileTextIcon, SparkleIcon } from "@phosphor-icons/react";
@@ -81,14 +82,7 @@ export function TopicIntelligencePage(){
   {error&&<div role="alert" style={{...panel,color:"var(--color-kumo-danger)"}}>{error}</div>}
   {notice&&<div role="status" style={panel}>{notice}</div>}
   <Tabs variant="underline" value={tab} onValueChange={setTab} tabs={[{value:"existing",label:"Existing Content"},{value:"new",label:"New Content"}]}/>
-  {loading?<div style={{display:"grid",gap:12}}>{[1,2,3].map(i=><div key={i} style={{...panel,height:78,opacity:.55}}/> )}</div>:tab==="existing"?<div style={{display:"grid",gap:14}}>
-   <div style={panel}><h2 style={{margin:"0 0 6px"}}>Content inventory</h2><p style={muted}>Published posts and pages are included. Reviews and unpublished drafts are excluded. {inventoryCount} published items were found in the available inventory sample.</p></div>
-   {inventory.length===0?<div style={panel}>No published posts or pages were returned. Refresh after checking content access.</div>:inventory.map(item=><article key={item.id||item.slug} style={{...panel,display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap"}}>
-    <div style={{minWidth:0}}><strong>{item.title}</strong><div style={muted}>/{item.slug}/ · {item.updatedAt?new Date(item.updatedAt).toLocaleDateString():"Published content"}</div></div>
-    <Button size="sm" variant="secondary" icon={MagnifyingGlassIcon} loading={busy&&selected?.id===item.id} onClick={()=>void analyseExisting(item)}>Analyse content</Button>
-   </article>)}
-   {analysis&&<div style={panel}><h2 style={{marginTop:0}}>Analysis: {selected?.title}</h2><p style={muted}>Editorial heuristic score, not a Google ranking prediction.</p><strong style={{fontSize:28}}>{analysis.score}/100</strong><div style={{display:"grid",gap:8,marginTop:12}}>{(analysis.checks??[]).map((check:any)=><div key={check.key} style={{display:"flex",justifyContent:"space-between",gap:12,borderTop:"1px solid var(--color-kumo-line)",paddingTop:8}}><span>{check.label}</span><Badge color={check.passed?"green":"yellow"}>{check.passed?"Good":"Review"}</Badge></div>)}</div>{(analysis.checks??[]).some((check:any)=>!check.passed)&&<div><h3>Recommended improvements</h3><ul style={{paddingLeft:20}}>{analysis.checks.filter((check:any)=>!check.passed).map((check:any)=><li key={check.key} style={muted}>{check.detail}</li>)}</ul></div>}{(analysis.topicSuggestions??[]).length>0&&<div><h3>Related content opportunities</h3>{analysis.topicSuggestions.map((x:any,i:number)=><p key={i}>{x.title??x.topic??String(x)}</p>)}</div>}</div>}
-  </div>:<div style={{display:"grid",gap:16}}>
+  {loading?<div style={{display:"grid",gap:12}}>{[1,2,3].map(i=><div key={i} style={{...panel,height:78,opacity:.55}}/> )}</div>:tab==="existing"?<ExistingContentWorkspace />:<div style={{display:"grid",gap:16}}>
    <div style={panel}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><h2 style={{margin:"0 0 6px"}}>Topic strategy</h2><p style={muted}>Configure the inputs that drive topic proposals. Discovery uses your seed topics and focus keywords, compares them with published posts and pages, and explains its content-fit score.</p></div><Badge variant="secondary">Strategy owned here</Badge></div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:16}}>
      {field("Business focus","Describe products, services, expertise, locations and editorial priorities.",strategy.businessFocus,v=>setStrategy({...strategy,businessFocus:v}),4)}
