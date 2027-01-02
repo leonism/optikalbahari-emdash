@@ -99,6 +99,18 @@ test("integration: schedule save rejects an unavailable scheduler without claimi
   assert.match(result.error,/scheduler is unavailable/i);
 });
 
+test("integration: schedule save reports cron registration failures without an HTTP-style throw", async () => {
+  const plugin = createPlugin({ accountId:"test-account" });
+  const kv = fakeKv();
+  const result = await plugin.routes.schedule.handler({
+    input:{ time:"08:30" },
+    ...context(kv, [], { schedule:async () => { throw new Error("cron registration failed"); } })
+  });
+  assert.equal(result.ok,false);
+  assert.match(result.error,/cron registration failed/i);
+  assert.equal(await kv.get("editorial:schedule"),null);
+});
+
 test("integration: AI-search visibility observations persist and can be read back", async () => {
   const plugin = createPlugin({ accountId:"test-account" });
   const kv = fakeKv();
