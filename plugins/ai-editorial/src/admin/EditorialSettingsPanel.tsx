@@ -50,8 +50,8 @@ export function EditorialSettingsPanel(){
    </div></div>
    <div style={card}><h3 style={{marginTop:0,display:"flex",alignItems:"center",gap:8}}><MagnifyingGlassIcon size={18}/> SEO and research controls</h3><div style={{display:"grid",gap:14}}>
     {toggle("includeSourceResearch","Research source material","Retrieve and ground article claims in supplied or approved public sources.")}
-    {toggle("useSearchConsole","Use Google Search Console insights","Use aggregate queries, impressions, clicks and positions included in the article brief. Do not infer missing metrics.")}
-    {toggle("useAnalytics","Use Google Analytics insights","Use aggregate organic sessions and engagement signals included in the article brief. Do not infer missing metrics.")}
+    {toggle("useSearchConsole","Use Google Search Console insights","Use the latest imported Search Console page-performance snapshot in daily briefs, when available. Missing data is omitted, never fabricated.")}
+    {toggle("useAnalytics","Use Google Analytics insights","Use the latest imported GA4 page-performance snapshot in daily briefs, when available. Missing data is omitted, never fabricated.")}
     {toggle("includeInternalLinks","Recommend internal links","Use the existing Optikal Bahari content library; never invent URLs.")}
     {toggle("includeFaq","Generate useful FAQs","Include reader questions only when they add distinct value.")}
     {toggle("includeSchema","Recommend structured data","Recommend appropriate schema types without claiming they have been deployed.")}
