@@ -141,11 +141,12 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       asset: {
-        methods: ["GET"],
+        methods: ["POST"],
+        request: { body: "json" },
         handler: async (ctx) => {
           try {
-            const url = new URL(ctx.request.url);
-            const assetId = url.searchParams.get("assetId")?.trim();
+            const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
+            const assetId = typeof input.assetId === "string" ? input.assetId.trim() : "";
             if (!assetId || !/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
             const body = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId) + "?related=true");
             return { ok: true, asset: body };
