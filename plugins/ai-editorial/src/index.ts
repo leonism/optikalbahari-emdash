@@ -780,7 +780,7 @@ async function generateImage(accountId:string,token:string,prompt:string):Promis
     body:JSON.stringify({prompt,seed:Math.floor(Math.random()*2147483647)}),
   });
   if (!response.ok) {
-    const detail=(await response.text().catch(()=>"")).replace(/\\s+/g," ").trim().slice(0,500);
+    const detail=(await response.text().catch(()=>"")).replace(/\s+/g," ").trim().slice(0,500);
     throw new Error("Workers AI image generation failed (HTTP "+response.status+")."+(detail?" "+detail:""));
   }
   const type=response.headers.get("content-type") ?? "";
@@ -797,7 +797,7 @@ async function generateImage(accountId:string,token:string,prompt:string):Promis
 function buildImagePrompt(article:Article):string {
   const prefix="Photorealistic editorial hero photograph for an Indonesian optical-care article. ";
   const suffix=". Natural human subjects, realistic eyewear and optical setting, tasteful commercial photography, balanced composition, no text, no logos, no brand marks, no watermark.";
-  const detail=String(article.imagePrompt??"").replace(/\\s+/g," ").trim();
+  const detail=String(article.imagePrompt??"").replace(/\s+/g," ").trim();
   return prefix+detail.slice(0,2048-prefix.length-suffix.length)+suffix;
 }
 
