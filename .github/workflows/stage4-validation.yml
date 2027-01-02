@@ -67,6 +67,33 @@ jobs:
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             attempts=6
+
+            # Prefer the exact deployment URL reported by Cloudflare for this
+            # commit. Some branch names intentionally have no predictable alias.
+            for attempt in $(seq 1 "$attempts"); do
+              comments="$(curl --silent --show-error --fail --location --max-time 15 \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" 2>/dev/null || true)"
+              blob="$(printf '%s' "$comments" | jq -r '.[] | select(.user.login=="cloudflare-workers-and-pages[bot]") | .body | try capture("\\[cloudflare-bot-data\\]: #(?<payload>[A-Za-z0-9+/=]+)").payload catch empty' | head -n1)"
+              if [[ -n "$blob" ]]; then
+                deployment="$(printf '%s' "$blob" | base64 --decode 2>/dev/null || true)"
+                url="$(printf '%s' "$deployment" | jq -r --arg sha "$PR_HEAD_SHA" '.rows[]? | select(.commit_hash==$sha and .status=="Deployed") | .deployment_urls[]? | select(startswith("https://"))' | head -n1)"
+                if [[ -n "$url" ]]; then
+                  status="$(curl --silent --show-error --fail --location --max-time 15 \
+                    -H "Authorization: Bearer $EMDASH_TOKEN" \
+                    -H "X-EmDash-Request: 1" \
+                    -H "Accept: application/json" \
+                    "$url/_emdash/api/plugins/ai-editorial/status" 2>/dev/null || true)"
+                  if printf '%s' "$status" | jq -e '(.data // .).dailyAutomation != null' >/dev/null 2>&1; then
+                    echo "Confirmed Cloudflare deployment for commit $PR_HEAD_SHA: $url"
+                    echo "url=$url" >> "$GITHUB_OUTPUT"
+                    exit 0
+                  fi
+                fi
+              fi
+              [[ "$attempt" -eq "$attempts" ]] || sleep 10
+            done
             if [[ "$PR_HEAD_REF" == "feat/ai-editorial-quality-controls" ]]; then
               # This stable branch alias was confirmed from the Cloudflare preview build log.
               # Wait for the branch alias to serve this exact plugin version before smoke testing.
@@ -92,7 +119,7 @@ jobs:
               echo "Cloudflare has not reported a deployed preview URL for commit $PR_HEAD_SHA yet; refusing to guess a branch alias." >&2
               exit 1
             fi
-            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g' | cut -c1-39)"
+            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g' | cut -c1-39 | sed -E 's/-+$//')"
             url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
             echo "Using branch-scoped Cloudflare preview hostname: $url"
             echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -100,27 +127,6 @@ jobs:
           fi
 
           echo "url=$DEV_STAGING_URL" >> "$GITHUB_OUTPUT"
-
-      - name: Wait for the expected SEO and Editorial staging build
-        if: steps.target.outputs.skip_smoke != 'true'
-        env:
-          PREVIEW_URL: ${{ steps.target.outputs.url }}
-          EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          for attempt in $(seq 1 36); do
-            seo_status="$(curl --silent --show-error --fail --location --max-time 20 -H "Authorization: Bearer $EMDASH_TOKEN" -H "X-EmDash-Request: 1" -H "Accept: application/json" "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/status" 2>/dev/null || true)"
-            editorial_status="$(curl --silent --show-error --fail --location --max-time 20 -H "Authorization: Bearer $EMDASH_TOKEN" -H "X-EmDash-Request: 1" -H "Accept: application/json" "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/status" 2>/dev/null || true)"
-            if printf '%s' "$seo_status" | jq -e '(.data // .) as $d | $d.version == "1.0.0" and ($d.strategy.seedTopics | length) == 30' >/dev/null 2>&1 && printf '%s' "$editorial_status" | jq -e '(.data // .).version == "1.2.0"' >/dev/null 2>&1; then
-              echo "Confirmed SEO & Content Intelligence 1.0.0 with 30 starter seeds and AI Editorial 1.2.0 at $PREVIEW_URL."
-              exit 0
-            fi
-            echo "Waiting for the expected staging build (attempt $attempt/36)."
-            sleep 5
-          done
-          echo "The staging URL did not report SEO & Content Intelligence 1.0.0 with 30 starter seeds and AI Editorial 1.2.0." >&2
-          exit 1
 
       - name: Smoke test current Cloudflare preview or dev staging
         if: steps.target.outputs.skip_smoke != 'true'
@@ -359,7 +365,17 @@ jobs:
         run: |
           set -euo pipefail
           headers=(-H "Authorization: Bearer $EMDASH_TOKEN" -H "X-EmDash-Request: 1" -H "Accept: application/json")
-          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/status" "${headers[@]}" --output /tmp/seo-intelligence-status.json
+          for attempt in $(seq 1 36); do
+            if curl --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/status" "${headers[@]}" --output /tmp/seo-intelligence-status.json; then
+              echo "Cloudflare preview API became ready on attempt $attempt."
+              break
+            fi
+            if [ "$attempt" -eq 36 ]; then
+              echo "Cloudflare preview did not become ready within 180 seconds."
+              exit 1
+            fi
+            sleep 5
+          done
           jq -e '(.data // .) as $d | $d.version == "1.0.0" and $d.strategy.approvalMode == "manual" and ($d.strategy.seedTopics | length) == 30 and ($d.proposalCount | type == "number")' /tmp/seo-intelligence-status.json >/dev/null
           curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/inventory" "${headers[@]}" --output /tmp/seo-intelligence-inventory.json
           jq -e '(.data // .) as $d | $d.ok == true and ($d.items | type == "array") and ($d.published | type == "number")' /tmp/seo-intelligence-inventory.json >/dev/null
@@ -367,22 +383,21 @@ jobs:
           jq -e '(.data // .) as $d | $d.ok == true and ($d.proposals | type == "array")' /tmp/seo-intelligence-proposals.json >/dev/null
           curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue" "${headers[@]}" --output /tmp/ai-editorial-topic-queue.json
           jq -e '(.data // .) as $d | $d.ok == true and ($d.topics | type == "array")' /tmp/ai-editorial-topic-queue.json >/dev/null
-          ORIGINAL_TOPICS="$(jq -c '(.data // .).topics' /tmp/ai-editorial-topic-queue.json)"
-          cleanup_topic_queue() {
-            jq -n --argjson topics "$ORIGINAL_TOPICS" '{replace:true,topics:$topics}' > /tmp/restore-topic-queue.json
-            curl --silent --show-error --max-time 20 --location -X POST "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue/import" "${headers[@]}" -H "Content-Type: application/json" --data-binary @/tmp/restore-topic-queue.json >/dev/null || true
-          }
-          trap cleanup_topic_queue EXIT
+          ORIGINAL_COUNT="$(jq '(.data // .).topics | length' /tmp/ai-editorial-topic-queue.json)"
           TEST_TOPIC_ID="stage4-topic-queue-smoke-$(date +%s)"
           TEST_KEYWORD="stage4-topic-queue-smoke-$(date +%s)"
-          jq -n --arg id "$TEST_TOPIC_ID" --arg keyword "$TEST_KEYWORD" '{replace:true,topics:[{id:$id,topic:"Stage 4 temporary topic queue smoke test",primaryKeyword:$keyword,category:"Validation"}]}' > /tmp/test-topic-queue.json
+          cleanup_topic_queue() {
+            jq -n --arg id "$TEST_TOPIC_ID" '{id:$id}' > /tmp/remove-topic-queue-smoke.json
+            curl --silent --show-error --max-time 20 --location -X POST "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue/remove" "${headers[@]}" -H "Content-Type: application/json" --data-binary @/tmp/remove-topic-queue-smoke.json >/dev/null || true
+          }
+          trap cleanup_topic_queue EXIT
+          jq -n --arg id "$TEST_TOPIC_ID" --arg keyword "$TEST_KEYWORD" '{topics:[{id:$id,topic:"Stage 4 temporary topic queue smoke test",primaryKeyword:$keyword,category:"Validation"}]}' > /tmp/test-topic-queue.json
           curl --retry 3 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location -X POST "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue/import" "${headers[@]}" -H "Content-Type: application/json" --data-binary @/tmp/test-topic-queue.json --output /tmp/topic-queue-import.json
-          jq -e '(.data // .) as $d | $d.ok == true and $d.imported == 1 and ($d.topics | length) == 1' /tmp/topic-queue-import.json >/dev/null
-          curl --retry 3 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue" "${headers[@]}" --output /tmp/topic-queue-verify.json
-          jq -e --arg id "$TEST_TOPIC_ID" '(.data // .) as $d | ($d.topics | any(.id == $id))' /tmp/topic-queue-verify.json >/dev/null
-          cleanup_topic_queue
-          trap - EXIT
-          echo "SEO & Content Intelligence status, published-content inventory, topic proposals and AI Editorial execution queue hand-off passed."
+          jq -e --arg id "$TEST_TOPIC_ID" --argjson count "$ORIGINAL_COUNT" '(.data // .) as $d | $d.ok == true and $d.imported == 1 and ($d.topics | length) == ($count + 1) and ($d.topics | any(.id == $id))' /tmp/topic-queue-import.json >/dev/null
+          jq -n --arg id "$TEST_TOPIC_ID" '{id:$id,topic:"Updated temporary topic smoke test",primaryKeyword:"updated temporary topic smoke"}' > /tmp/update-topic-queue.json
+          curl --retry 3 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location -X POST "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue/update" "${headers[@]}" -H "Content-Type: application/json" --data-binary @/tmp/update-topic-queue.json --output /tmp/topic-queue-update.json
+          jq -e --arg id "$TEST_TOPIC_ID" '(.data // .) as $d | $d.ok == true and any($d.topics[]; .id == $id and .topic == "Updated temporary topic smoke test" and .source == "manual-override")' /tmp/topic-queue-update.json >/dev/null
+          echo "SEO & Content Intelligence status, published-content inventory, proposal listing, non-destructive queue import, and editor queue updates passed."
       - name: Smoke test Cloudinary media workspace APIs
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         env:
