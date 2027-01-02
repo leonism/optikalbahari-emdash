@@ -798,7 +798,7 @@ function validateArticle(value: unknown, sourceUrls: string[], settings: ReturnT
     paragraphs:Array.isArray(section?.paragraphs)?section.paragraphs.filter((p:unknown):p is string=>typeof p==="string").map((p:string)=>p.trim()).filter(Boolean):[],
   })).filter((section)=>section.heading && section.paragraphs.length) : [];
   if (!title || !excerpt || !imagePrompt || sections.length<5) throw new Error("Artikel tidak memenuhi struktur minimum (minimal 5 bagian substantif).");
-  const wordCount=sections.flatMap((section)=>section.paragraphs).join(" ").trim().split(/\\s+/).filter(Boolean).length;
+  const wordCount=sections.flatMap((section)=>section.paragraphs).join(" ").trim().split(/\s+/).filter(Boolean).length;
   if(wordCount<settings.wordCountMin) throw new Error("Artikel ditolak karena hanya " + wordCount + " kata; batas minimum editorial adalah " + settings.wordCountMin + " kata. Tidak ada draft pendek yang disimpan.");
   if(wordCount>settings.wordCountMax) throw new Error("Artikel ditolak karena " + wordCount + " kata; batas maksimum editorial adalah " + settings.wordCountMax + " kata.");
   const sourceSet = new Set(sourceUrls);
