@@ -176,7 +176,7 @@ export function CloudinaryWorkspacePage() {
     setCursor(null); setSelectedIds([]); setRefreshKey((value) => value + 1);
   }
   function chooseView(next: View) {
-    setView(next); setFolder(""); setTag(""); setSearch(""); setMetadataField(""); setMetadataValue(""); setSelectedIds([]);
+    setView(next); setFolder(""); setTag(""); setCollection(""); setSearch(""); setMetadataField(""); setMetadataValue(""); setSelectedIds([]);
     setRefreshKey((value) => value + 1);
   }
   function openEditor(asset: CloudinaryAsset) {
@@ -347,7 +347,7 @@ export function CloudinaryWorkspacePage() {
           return <article key={asset.asset_id || asset.public_id} style={{ border, borderRadius: 10, overflow: "hidden", minWidth: 0, background: selected ? "color-mix(in srgb, currentColor 5%, transparent)" : "transparent" }}>
             <div style={{ position: "relative" }}>
               <button type="button" onClick={() => setPreviewAsset(asset)} aria-label={"Preview " + asset.public_id} title="Preview image" style={{ display: "block", width: "100%", aspectRatio: "4 / 3", padding: 0, border: 0, cursor: "zoom-in", background: "color-mix(in srgb, currentColor 7%, transparent)" }}>
-                <img src={thumbnailUrl(asset.secure_url, "table")} alt={contextValue(asset, "alt") || asset.display_name || asset.public_id} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <img src={thumbnailUrl(asset.secure_url, "grid")} alt={contextValue(asset, "alt") || asset.display_name || asset.public_id} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               </button>
               <label style={{ position: "absolute", top: 8, left: 8, display: "flex", alignItems: "center", gap: 6, borderRadius: 7, padding: "5px 7px", background: "rgba(0,0,0,.72)", color: "white", fontSize: 11 }}>
                 <input type="checkbox" checked={selected} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((ids) => checked ? [...ids, asset.asset_id] : ids.filter((id) => id !== asset.asset_id)); }} /> Select
@@ -377,7 +377,7 @@ export function CloudinaryWorkspacePage() {
           </tr></thead>
           <tbody>{visibleTableAssets.map((asset) => <tr key={asset.asset_id || asset.public_id} style={{ borderBottom: border }}>
             <td style={{ padding: 8 }}><input type="checkbox" aria-label={"Select " + asset.public_id} checked={selectedIds.includes(asset.asset_id)} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((ids) => checked ? [...ids, asset.asset_id] : ids.filter((id) => id !== asset.asset_id)); }} /></td>
-            <td style={{ padding: 8, minWidth: 170 }}><div style={{ display: "flex", alignItems: "center", gap: 8 }}><button type="button" onClick={() => setPreviewAsset(asset)} aria-label={"Preview " + asset.public_id} title="Preview image" style={{ display: "block", flex: "0 0 auto", width: 48, height: 40, padding: 0, border: 0, borderRadius: 5, overflow: "hidden", cursor: "zoom-in", background: "color-mix(in srgb, currentColor 7%, transparent)" }}><img src={thumbnailUrl(asset.secure_url, "grid")} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></button><span>{asset.display_name || asset.public_id.split("/").pop()}</span></div></td>
+            <td style={{ padding: 8, minWidth: 170 }}><div style={{ display: "flex", alignItems: "center", gap: 8 }}><button type="button" onClick={() => setPreviewAsset(asset)} aria-label={"Preview " + asset.public_id} title="Preview image" style={{ display: "block", flex: "0 0 auto", width: 48, height: 40, padding: 0, border: 0, borderRadius: 5, overflow: "hidden", cursor: "zoom-in", background: "color-mix(in srgb, currentColor 7%, transparent)" }}><img src={thumbnailUrl(asset.secure_url, "table")} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></button><span>{asset.display_name || asset.public_id.split("/").pop()}</span></div></td>
             <td style={{ padding: 8, maxWidth: 220, overflowWrap: "anywhere" }}>{asset.public_id}</td>
             <td style={{ padding: 8 }}>{asset.asset_folder || asset.folder || "Root"}</td>
             <td style={{ padding: 8, whiteSpace: "nowrap" }}>{asset.width && asset.height ? asset.width + " × " + asset.height : "—"}</td>
