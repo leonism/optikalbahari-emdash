@@ -18,6 +18,7 @@ export type EditorialSettings = {
   useSearchConsole: boolean;
   useAnalytics: boolean;
   editorialGuardrails: string;
+  trustedSourceUrls: string[];
 };
 export const DEFAULT_EDITORIAL_SETTINGS: EditorialSettings = {
   language: "id",
@@ -38,7 +39,8 @@ export const DEFAULT_EDITORIAL_SETTINGS: EditorialSettings = {
   includeSourceResearch: true,
   useSearchConsole: true,
   useAnalytics: true,
-  editorialGuardrails: "Utamakan akurasi dan manfaat nyata. Jangan mengarang statistik, harga, spesifikasi, kutipan, sumber, atau klaim medis. Bedakan fakta, rekomendasi, dan opini. Jangan mendiagnosis atau meresepkan. Hindari keyword stuffing, pengulangan, paragraf generik, dan promosi berlebihan. Setiap bagian harus memberi informasi baru dan praktis."
+  editorialGuardrails: "Utamakan akurasi dan manfaat nyata. Jangan mengarang statistik, harga, spesifikasi, kutipan, sumber, atau klaim medis. Bedakan fakta, rekomendasi, dan opini. Jangan mendiagnosis atau meresepkan. Hindari keyword stuffing, pengulangan, paragraf generik, dan promosi berlebihan. Setiap bagian harus memberi informasi baru dan praktis.",
+  trustedSourceUrls: []
 };
 export function normalizeEditorialSettings(value: unknown): EditorialSettings {
   const input = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
@@ -68,7 +70,8 @@ export function normalizeEditorialSettings(value: unknown): EditorialSettings {
     includeSourceResearch: input.includeSourceResearch !== false,
     useSearchConsole: input.useSearchConsole !== false,
     useAnalytics: input.useAnalytics !== false,
-    editorialGuardrails: text("editorialGuardrails", base.editorialGuardrails, 3000)
+    editorialGuardrails: text("editorialGuardrails", base.editorialGuardrails, 3000),
+    trustedSourceUrls: Array.isArray(input.trustedSourceUrls) ? input.trustedSourceUrls.filter((value):value is string=>typeof value==="string").map(value=>{try{const url=new URL(value);return url.protocol==="https:"&&!url.username&&!url.password?url.toString():"";}catch{return "";}}).filter(Boolean).slice(0,10) : base.trustedSourceUrls
   };
 }
 export function buildEditorialPromptRules(settings: EditorialSettings): string[] {
