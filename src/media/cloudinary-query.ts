@@ -2,7 +2,7 @@ export type CloudinaryResourceType = "image" | "video" | "all";
 
 /** Escape a user-provided value for Cloudinary's Lucene-like search expression. */
 export function escapeCloudinarySearchTerm(value: string): string {
-  return value.replace(/\\\\/g, "\\\\\\\\").replace(/"/g, '\\"');
+  return value.replaceAll("\\", "\\\\").replaceAll('"', '\\"');
 }
 
 /**
