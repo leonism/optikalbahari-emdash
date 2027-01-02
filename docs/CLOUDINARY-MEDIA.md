@@ -38,9 +38,9 @@ Open **Admin → Media Tools → Cloudinary**.
 - **Tags**: browse other existing tags.
 - **Recently uploaded**: shows assets created within the last 30 days, newest first.
 
-Use the grid or table layout. Grid cards and table rows share compact Cloudinary-generated WebP thumbnails (120 × 90 pixels, quality 10) to keep routine browsing lightweight. Clicking a thumbnail opens the full image in an in-page preview modal. The table shows thumbnail, filename, public ID, folder, dimensions, format, file size, upload date, tags, and a three-dot actions menu.
+Use the grid or table layout. Grid cards use a larger 320 × 240 WebP thumbnail at quality 35, tuned for a more legible preview and an approximate 15–20 KB target. Table rows use a smaller 120 × 90 WebP thumbnail at quality 25, targeting approximately 10 KB. Actual bytes vary with image content and Cloudinary encoding, so these are optimization targets rather than hard size ceilings. Clicking a thumbnail opens the full image in an in-page preview modal. The table shows thumbnail, filename, public ID, folder, dimensions, format, file size, upload date, tags, and a three-dot actions menu. The table view also lets editors choose 10, 25, 50, or 100 visible rows from the currently loaded result set.
 
-The gallery loads 48 assets at a time and uses Cloudinary cursor pagination. Search and folder, tag, and structured-metadata filters are applied on the server. Google Reviews assets are excluded by the shared Cloudinary search expression.
+The gallery loads 48 assets at a time and uses Cloudinary cursor pagination. Search and folder, tag, collection, and structured-metadata filters are applied on the server. Tag and collection filters are separate controls. The Folders and Tags navigation tabs no longer expand redundant lists beneath the tabs; use the filter controls to choose a specific folder, tag, or collection. Google Reviews assets are excluded by the shared Cloudinary search expression.
 
 ## Asset management
 
