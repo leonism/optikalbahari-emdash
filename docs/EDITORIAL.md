@@ -11,6 +11,7 @@ AI Editorial is the editorial planning, SEO analysis, research-assistance, and A
 - [Where to find it](#where-to-find-it)
 - [Workspace overview](#workspace-overview)
 - [Integration status and daily schedule](#integration-status-and-daily-schedule)
+- [Editorial settings](#editorial-settings)
 - [Generate Draft](#generate-draft)
 - [SEO Optimiser and Content Intelligence](#seo-optimiser-and-content-intelligence)
 - [Editorial Operations](#editorial-operations)
@@ -28,22 +29,23 @@ AI Editorial is the editorial planning, SEO analysis, research-assistance, and A
 
 1. Sign in to the EmDash administrator.
 2. Open **Content Ops → AI Editorial**.
-3. Use the workspace tabs: **Overview**, **Schedule**, **SEO Optimiser**, **Editorial Operations**, **Performance & GEO**, and **Generate Draft**.
+3. Use the workspace tabs: **Overview**, **Schedule**, **SEO Optimiser**, **Editorial Operations**, **Performance & GEO**, **Generate Draft**, and **Settings**.
 
 AI Editorial is a native EmDash plugin page. It is not a separate application and is not installed from the general Plugin Manager.
 
 ## Workspace overview
 
-The workspace groups the work into six areas:
+The workspace groups the work into seven areas:
 
 | Area | Purpose |
 |---|---|
 | Overview | Check integrations, model access, and usage safeguards. |
-| Schedule | Configure the daily draft time and review its active state and next/last run details, including whether the latest attempt succeeded or failed. |
+| Schedule | Enable or pause automation, set the daily time and weekly cadence, review the topic queue, generation history, automatic retry status, and latest outcome. |
 | SEO Optimiser | Analyse a draft or existing article and review on-page SEO and content opportunities. |
 | Editorial Operations | Research sources, review claims, and plan topics in the editorial calendar. |
 | Performance & GEO | Import page-level analytics, review SEO opportunities, assess GEO content readiness, and record manual AI-search observations. |
-| Generate Draft | Submit a structured editorial brief and create an unpublished article draft, with a featured image when image generation and Cloudinary are available. |
+| Generate Draft | Submit a structured SEO brief, set per-article keyword and writing overrides, and create an unpublished article draft. |
+| Settings | Configure reusable writing, research, SEO, automation, and quality defaults. |
 
 Use **Refresh status** to reload integration health, model access, and usage information shown in Overview.
 
@@ -54,16 +56,16 @@ The Overview panel reports text-generation readiness, optional featured-image av
 ### Configure the daily draft
 
 1. Open **Schedule**.
-2. Find **Draft generation time (WIB)**.
-3. Select a time using the 24-hour clock.
-4. Select **Save schedule**.
-5. Confirm the updated schedule state and next run in the Schedule panel. The panel also reports the latest generation outcome and displays the failure reason when a run does not create a draft.
+2. Enable or pause **daily draft automation**.
+3. Choose the number of articles per week (1–7) and a generation time using the 24-hour clock.
+4. Select **Save schedule and automation**.
+5. Confirm the saved settings, upcoming run, topic queue size, latest outcome, and recent generation history. Failed attempts display their reason and scheduled automatic retry. When the daily retry remains available, an editor can trigger it immediately from the Schedule card.
 
 The schedule uses **Asia/Jakarta (WIB)**. The default time is **08:00 WIB**. The time can be changed from the interface; it is not hard-coded as an unchangeable 08:00 appointment.
 
-The daily task uses a dedicated `daily-editorial-runner` task on EmDash's existing minute-level cron dispatcher and checks the configured Asia/Jakarta time before generating. On upgrade, it cancels the legacy `daily-editorial` task and creates a fresh runner so a stale next-run timestamp cannot postpone catch-up until the following day. It does not generate before the selected time. Once that time has passed, it attempts one eligible topic from the built-in evergreen topic queue, checks for keyword/topic overlap, and attempts to create one draft. If generation fails, it makes one further daily-run attempt 15 minutes later. The AI response parser also retries malformed JSON once within each attempt. Featured-image generation is optional: a Workers AI image or Cloudinary failure is recorded as a warning and does not prevent the text article from being saved as an unpublished draft. The scheduler allows at most two overall generation attempts per Jakarta calendar day, with the second attempt 15 minutes after the first failure. A successful draft ends further attempts for that Jakarta calendar day. If image generation or Cloudinary upload fails, the article is still saved as a draft and the Schedule panel displays the featured-image warning. The queue rotates through educational topics relevant to eyewear, lenses, frames, optical measurements, product care, and general eye-care literacy.
+The daily task uses a dedicated `daily-editorial-runner` task on EmDash's existing minute-level cron dispatcher and checks the configured Asia/Jakarta time and selected weekly cadence before generating. On upgrade, it cancels the legacy `daily-editorial` task and creates a fresh runner so a stale next-run timestamp cannot postpone catch-up until the following day. It does not generate before the selected time. Once that time has passed, it attempts one eligible topic from the built-in evergreen topic queue, checks for keyword/topic overlap, and attempts to create one draft. If generation fails, it makes one further daily-run attempt 15 minutes later. The AI response parser also retries malformed JSON once within each attempt. Featured-image generation is optional: a Workers AI image or Cloudinary failure is recorded as a warning and does not prevent the text article from being saved as an unpublished draft. The scheduler allows at most two overall generation attempts per Jakarta calendar day, with the second attempt 15 minutes after the first failure. A successful draft ends further attempts for that Jakarta calendar day. If image generation or Cloudinary upload fails, the article is still saved as a draft and the Schedule panel displays the featured-image warning. The queue rotates through educational topics relevant to eyewear, lenses, frames, optical measurements, product care, and general eye-care literacy.
 
-The daily automation is designed for **at most one successful draft per Jakarta calendar day**. If a topic overlaps existing content, the automation checks another queued topic. If every topic overlaps, or a required integration or safety check fails, it skips generation rather than forcing a duplicate or bypassing a safeguard.
+The weekly cadence distributes eligible runs across the selected weekdays. The daily automation is designed for **at most one successful draft per Jakarta calendar day**. If a topic overlaps existing content, the automation checks another queued topic. If every topic overlaps, or a required integration or safety check fails, it skips generation rather than forcing a duplicate or bypassing a safeguard.
 
 The schedule is a generation schedule, not a publishing schedule. A generated post remains a draft until an editor reviews and publishes it through the normal EmDash content workflow.
 
@@ -77,9 +79,13 @@ The schedule is a generation schedule, not a publishing schedule. A generated po
 
 A status of “not ready” is intentional protection. Resolve the underlying configuration or quota issue before trying to generate again.
 
+## Editorial settings
+
+The **Settings** tab stores reusable defaults in the existing plugin KV namespace through `GET /settings` and `POST /settings/save`. The interface exposes Indonesian-only language, daily automation enablement, article frequency, minimum/target/maximum word counts, article type, search intent, research depth, FAQ count, tone of voice, target audience, editorial guardrails, and SEO/research options. Defaults are 1,500 minimum, 2,000 target, and 2,500 maximum words. The target and range can be configured from 1,000 to 6,000 words. Up to 3 trusted public HTTPS research source URLs can be configured for the scheduled workflow. Private, loopback, link-local, and local hostnames are rejected to reduce server-side request forgery risk; when source research is enabled, the runner fetches these pages and grounds factual claims in the retrieved excerpts. Tone, audience, article type, intent, FAQ count, and guardrails are editable. Per-article `editorialSettings` fields in a Generate Draft brief override the global defaults for that article only. Disabling daily automation pauses the existing minute-level runner without deleting or recreating Workers, bindings, or cron infrastructure. The articles-per-week control distributes eligible weekdays within the existing runner. The Schedule panel retains up to 30 generation-history entries, displays the most recent ten, and shows the next retry time after a transient failure.
+
 ## Generate Draft
 
-The **Generate Draft** tab accepts a structured JSON SEO brief. It is intended for a deliberate, editor-directed article rather than an unstructured one-line prompt.
+The **Generate Draft** tab accepts a structured JSON SEO brief and provides optional per-article overrides for the primary and secondary keywords, word-count range, tone, audience, article type, and search intent. Leave overrides blank to inherit global Settings. It is intended for a deliberate, editor-directed article rather than an unstructured one-line prompt.
 
 ### Preparing a brief
 
@@ -144,19 +150,19 @@ After the brief is submitted, the plugin:
 3. Checks Cloudinary plan and remaining-credit safeguards.
 4. Searches the existing EmDash posts and pages for possible topic or keyword collisions.
 5. Retrieves up to three valid research sources when supplied.
-6. Generates an Indonesian article structure and content with SEO metadata, keywords, FAQs, and a featured-image prompt.
+6. Generates an Indonesian article structure and content with SEO metadata, keywords, FAQs, and a featured-image prompt. When deep research is selected and the daily usage reserve allows it, attempts a second AI editorial review and keeps the revision only when its deterministic quality score or target-length fit improves. If the second pass fails or would exceed the usage reserve, the validated first draft is retained.
 7. Validates the model response and source references. If the model returns malformed or truncated JSON, the generator automatically retries once with stricter JSON-only instructions and a larger output allowance before reporting failure.
-8. Generates a photorealistic editorial featured image and uploads it to the existing Cloudinary account.
-9. Creates a post in EmDash with Indonesian language metadata, SEO fields, Open Graph/Twitter metadata, the featured image, article body, FAQs, and allowed source references.
+8. Attempts to generate a photorealistic editorial featured image and upload it to the existing Cloudinary account; image failure is non-fatal.
+9. Creates a post in EmDash with Indonesian language metadata, SEO fields, Open Graph/Twitter metadata, article body, FAQs, and allowed source references. A featured image is attached when the optional image step succeeds.
 10. Records actual usage against the plugin's daily budget and returns a link to the new draft.
 
-The generation prompt targets approximately **900–1,200 words**, with **5–7 useful sections** and relevant FAQs. The output is capped at 8,192 tokens, and malformed or incomplete JSON receives one automatic generation retry. This is a target, not a guarantee of exact length or editorial quality.
+The generation prompt uses the configurable word-count minimum, target, and maximum, with a deeper multi-section structure and non-repetitive practical detail. The generator produces descriptive image alt text and optional structured-data recommendations, and displays a quality score with checks for length, section depth, primary-keyword placement, metadata lengths, and retrieved source evidence. These checks are editorial aids, not ranking predictions. The generator validates the actual article body word count against the configured minimum and maximum and rejects an under-length or over-length result rather than silently saving it as a successful draft. It also requires at least five substantive sections. A draft is never published automatically. Missing GSC/GA4 metrics are not replaced with fabricated zero values or inferred performance claims. The default is **1,500–2,500 words** with a **2,000-word target**. The writing tone, audience, article type, search intent, research depth, FAQ count, and editorial guardrails come from Settings unless overridden in the article brief. The output is capped at 8,192 tokens, and malformed or incomplete JSON receives one automatic generation retry. This is a target, not a guarantee of exact length or editorial quality.
 
 Generated articles are written in Indonesian for Optikal Bahari's audience. The content guidance prohibits fabricated statistics, prices, quotations, medical facts, or sources; discourages keyword stuffing and exaggerated promotion; and treats eye-health topics as general education rather than diagnosis or treatment advice.
 
 ### After generation
 
-The result panel shows the draft title, status, estimated usage, featured image when available, and an **Open draft in EmDash** link.
+The result panel shows the draft title, status, actual word count, deterministic editorial quality score and checks, structured-data recommendations, image alt text, estimated usage, featured image when available, and an **Open draft in EmDash** link.
 
 Continue in EmDash:
 
@@ -263,6 +269,10 @@ Select **Add to calendar** to save an item. Existing items can be edited or dele
 
 The calendar panel also shows refresh candidates derived from the available content and imported performance snapshots. Candidates can include priority, reasons, and a suggested action. These are prompts for editorial review, not automatic content updates.
 
+### Imported analytics in scheduled briefs
+
+When **Use Search Console insights** or **Use Google Analytics insights** is enabled, the daily runner reads the latest corresponding page-level performance snapshot already imported through **Performance & GEO**. It includes the reporting period, aggregate page metrics, and a small list of top-performing pages in the brief. Missing snapshots are omitted rather than replaced with fabricated zero values. Search Console page-level CSV imports do not provide query-level keyword rows; supply primary and secondary keywords in the brief or use an appropriate query export separately.
+
 ## Performance and GEO
 
 Open the dedicated **Performance & GEO** workspace tab. This area accepts aggregate page-level exports from Google Search Console (GSC) and Google Analytics 4 (GA4). It does **not** currently connect to either provider's live API.
@@ -329,6 +339,15 @@ Editors can record manual observations for **ChatGPT**, **Gemini**, **Perplexity
 - Optional cited page URL.
 
 These records create a simple observation history. They are not automatic prompt monitoring, automated citation tracking, or a live connection to AI-search platforms.
+
+
+### Reference article benchmark: 8 Merk Frame Kacamata Terkenal Dunia
+
+The article was inspected on **2 January 2027** using its live HTML and the connected, read-only Search Console property. The page-filtered Search Console window was **3–30 December 2026** (latest settled data available at inspection): **114 clicks, 12,761 impressions, 0.89% CTR, and average position 7.23**. The returned query sample covered approximately **43.0% of clicks and 38.8% of impressions**, so the visible query rows are not the full query set. Leading page-attributed queries included “merk kacamata terbaik di dunia” (6 clicks, 68 impressions, average position 1.60), “merk kacamata terbaik” (4 clicks, 379 impressions, position 5.44), and “merk frame kacamata terbaik” (4 clicks, 261 impressions, position 4.23). These are observed page-level search signals, not a guarantee of future performance. The linked GA4 property returned no landing-page row for this article in the same reporting window, so article-specific sessions, engagement, and key events could not be verified. The GA4 property-level overview showed 196 sessions and a 46.4% engagement rate for the site overall, but those totals must not be attributed to this article.
+
+**Content characteristics worth reusing:** broad entity coverage across eyewear brands and representative models; clear informational/commercial-investigation intent; detailed brand and model subsections; descriptive product-image alt text; internal pathways to relevant services, testimonials, and locations; and practical descriptions of design, fit, materials, and lens features. The new generator should improve on the source by avoiding repetitive promotional language and unsupported product or medical claims, and by adding genuine comparisons, decision criteria, trade-offs, and useful reader guidance.
+
+**Technical SEO observations:** the live page has an Indonesian document language, one H1, a descriptive title, a meta description, a self-referencing canonical, Open Graph and Twitter image metadata, a 1200×630 social image, descriptive alt text on its inspected images, and lazy loading on most in-content images. The inspected HTML also showed 49 H3 headings and no H2 headings, og:type=website rather than an article-specific type, generic WebPage JSON-LD rather than Article/BlogPosting, FAQPage and ImageObject structured data, and no BreadcrumbList in the inspected JSON-LD blocks. These are improvement opportunities, not evidence that Google is penalising the page. New EmDash articles should use a clean H1 → H2 → H3 hierarchy, accurate Article/BlogPosting metadata where supported by the site template, valid canonical/social metadata, descriptive image alt text, and FAQ schema only when the visible FAQ content qualifies. The plugin must not claim that structured data is installed merely because it recommends it.
 
 ## Recommended editorial workflow
 
@@ -399,7 +418,10 @@ All routes are registered by the plugin under:
 | Route | Method | Purpose |
 |---|---|---|
 | `status` | GET | Integration readiness, model access, schedule, and usage status. |
-| `schedule` | POST | Save the daily generation time in `HH:MM` format (WIB). |
+| `daily-schedule` | POST | Save the daily generation time in `HH:MM` format (WIB). |
+| `daily-retry` | POST | Manually start the one remaining retry for a failed generation on the current Jakarta day. It respects pause and daily retry limits. |
+| `settings` | GET | Read persistent global editorial settings. |
+| `settings/save` | POST | Save and verify persistent global editorial settings. |
 | `generate` | POST | Generate a draft from a structured brief. |
 | `analyze` | POST | Run read-only SEO/content analysis against the published corpus. |
 | `research` | POST | Retrieve source excerpts and return claim evidence-overlap signals. |
@@ -416,7 +438,7 @@ The API is authenticated through the EmDash admin request context and enforces t
 
 ### Daily draft did not appear
 
-The daily task records its attempt and result in EmDash KV and the Worker logs. The Schedule panel displays the latest run outcome, draft title on success, or the failure reason on error. If Workers AI returns malformed or truncated JSON, the plugin retries generation once with stricter JSON-only instructions. If the overall generation attempt still fails, the minute-level scheduler makes one further attempt 15 minutes later, provided no draft has been created that day. Check the Worker logs for `AI editorial daily draft failed` and the reported reason. A failed generation does not create a post; a successful run creates an unpublished post under **Content → Posts → Drafts**. The schedule status should be treated as an execution timestamp, not proof that a draft was saved.
+The daily task records its attempt, latest result, and up to 30 history entries in EmDash KV and the Worker logs. The Schedule panel displays recent run history, draft title and word count on success, or the failure reason and next retry time on error. If Workers AI returns malformed or truncated JSON, the plugin retries generation once with stricter JSON-only instructions. If the overall generation attempt still fails, the minute-level scheduler makes one further attempt 15 minutes later, provided no draft has been created that day. Check the Worker logs for `AI editorial daily draft failed` and the reported reason. A failed generation does not create a post; a successful run creates an unpublished post under **Content → Posts → Drafts**. The schedule status should be treated as an execution timestamp, not proof that a draft was saved.
 
 | Symptom | What to check |
 |---|---|
@@ -432,6 +454,10 @@ The daily task records its attempt and result in EmDash KV and the Worker logs. 
 | GEO score is low | Review the missing structure checks. The score measures content readiness signals, not AI search visibility. |
 
 If an operation fails, read the displayed error and correct the underlying input or integration condition. Do not expose API credentials in logs, screenshots, briefs, or support messages.
+
+## Research and SERP scope
+
+The existing workflow can use imported Search Console and GA4 page snapshots plus up to 3 configured trusted HTTPS source URLs for scheduled research. It does not currently call a paid keyword-volume provider or a live SERP scraping API from inside the Worker. No additional API token or external service has been introduced. Editors should provide the target keywords and approved sources; the AI must not invent search volume, ranking difficulty, competitor metrics, or performance figures.
 
 ## Current scope and limitations
 
