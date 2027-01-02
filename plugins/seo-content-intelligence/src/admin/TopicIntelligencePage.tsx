@@ -3,7 +3,7 @@ import { apiFetch } from "@emdash-cms/admin";
 import { Badge, Button, Input, InputArea, Tabs } from "@cloudflare/kumo";
 import { ArrowsClockwiseIcon, MagnifyingGlassIcon, FloppyDiskIcon, CheckCircleIcon, FileTextIcon, SparkleIcon } from "@phosphor-icons/react";
 
-type Proposal={id:string;title:string;primaryKeyword:string;category:string;status:"proposed"|"approved"|"rejected";opportunityScore:number;rationale:string[];evidence:{analysedContent:number;closestMatches:Array<{title:string;slug:string;similarity:number}>;demandEvidence:string}};
+type Proposal={id:string;title:string;primaryKeyword:string;category:string;status:"proposed"|"approved"|"rejected";opportunityScore:number;rationale:string[];evidence:{analysedContent:number;closestMatches:Array<{title:string;slug:string;similarity:number}>;demandEvidence:string;searchSignals?:{clicks:number;impressions:number;ctrPercent:number;averagePosition:number}|null}};
 type Strategy={businessFocus:string;audience:string;categories:string[];focusKeywords:string[];seedTopics:Array<{title:string;primaryKeyword:string;category:string}>;searchDemand:Array<{keyword:string;clicks:number;impressions:number;ctrPercent:number;averagePosition:number}>;excludedTopics:string[];approvalMode:"manual"|"automatic";minimumOpportunityScore:number;maximumProposals:number};
 const muted:React.CSSProperties={color:"var(--color-kumo-subtle)",fontSize:13};
 const panel:React.CSSProperties={border:"1px solid var(--color-kumo-line)",borderRadius:10,padding:16,background:"var(--color-kumo-elevated)",minWidth:0};
