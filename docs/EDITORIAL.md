@@ -39,12 +39,13 @@ The workspace groups the work into six areas:
 | Area | Purpose |
 |---|---|
 | Overview | Check integrations, model access, and usage safeguards. |
+| Schedule | Configure the daily draft time and review its active state and next/last run details. |
 | SEO Optimiser | Analyse a draft or existing article and review on-page SEO and content opportunities. |
 | Editorial Operations | Research sources, review claims, and plan topics in the editorial calendar. |
 | Performance & GEO | Import page-level analytics, review SEO opportunities, assess GEO content readiness, and record manual AI-search observations. |
 | Generate Draft | Submit a structured editorial brief and create an unpublished article draft with a generated featured image. |
 
-Use **Refresh status** to reload integration health, schedule information, model access, and usage information shown in Overview.
+Use **Refresh status** to reload integration health, model access, and usage information shown in Overview.
 
 ## Integration status and daily schedule
 
