@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPlugin, parseJsonObject } from "../src/index.ts";
+import { createPlugin, generateArticle, parseJsonObject } from "../src/index.ts";
 
 test("integration: all plugin routes declare valid EmDash RBAC permissions", () => {
   const plugin = createPlugin({ accountId:"test-account" });
@@ -160,4 +160,27 @@ test("integration: AI article JSON parser accepts fenced and prose-wrapped compl
 
 test("integration: AI article JSON parser rejects truncated model output", () => {
   assert.throws(() => parseJsonObject('{"title":"Incomplete","sections":['), /malformed or incomplete article JSON/i);
+});
+
+
+test("integration: AI article generation retries once after malformed JSON", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    const content = calls===1
+      ? '{"title":"truncated"'
+      : JSON.stringify({title:"Valid article",excerpt:"A complete excerpt",sections:[{heading:"Overview",paragraphs:["A complete paragraph."]}]});
+    return new Response(JSON.stringify({result:{choices:[{message:{content}}]}}), {
+      status:200,
+      headers:{"content-type":"application/json"}
+    });
+  };
+  try {
+    const result = await generateArticle("00000000000000000000000000000000","test-token","Write a valid JSON article.");
+    assert.equal(calls,2);
+    assert.equal(result.article.title,"Valid article");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
