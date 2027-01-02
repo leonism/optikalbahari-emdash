@@ -64,7 +64,7 @@ function buildExpression(resourceType: ResourceType | "all", query?: string): st
   const filters: string[] = [];
   const raw = query?.trim();
   if (raw) {
-    const terms = raw.split(/\\s+/);
+    const terms = raw.split(/\s+/);
     const freeText: string[] = [];
     for (const term of terms) {
       if (term.startsWith("folder:") && term.length > 7) {
