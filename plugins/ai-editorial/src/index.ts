@@ -1063,7 +1063,7 @@ async function generateImage(accountId:string,token:string,prompt:string):Promis
   const response = await fetch("https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/run/"+IMAGE_MODEL,{
     method:"POST",
     headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
-    body:JSON.stringify({prompt,seed:Math.floor(Math.random()*2147483647)}),
+    body:JSON.stringify({prompt}),
   });
   if (!response.ok) {
     const detail=(await response.text().catch(()=>"")).replace(/\s+/g," ").trim().slice(0,500);
