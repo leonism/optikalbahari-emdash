@@ -64,7 +64,7 @@ function escapeExpression(value: string): string {
 }
 
 function buildExpression(resourceType: ResourceType | "all", query?: string): string {
-  const parts = [resourceType === "all" ? "(resource_type:image OR resource_type:video)" : `resource_type:${resourceType}`, "type:upload"];
+  const parts = [resourceType === "all" ? "(resource_type:image OR resource_type:video)" : `resource_type:${resourceType}`, "type:upload", "-asset_folder:google-reviews/*", "-folder:google-reviews/*"];
   const raw = query?.trim();
   if (raw) {
     const filters: string[] = [];
