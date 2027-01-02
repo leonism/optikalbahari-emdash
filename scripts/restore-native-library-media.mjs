@@ -36,6 +36,84 @@ async function readJson(response, label) {
   return payload.data ?? payload;
 }
 
+async function cloudinaryWorkspaceRequest(route, method = "GET", body) {
+  const requestHeaders = body
+    ? { ...headers, "Content-Type": "application/json" }
+    : headers;
+  const response = await fetch(
+    baseUrl + "/_emdash/api/plugins/cloudinary-media-tools/" + route,
+    {
+      method,
+      headers: requestHeaders,
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    },
+  );
+  const data = await readJson(response, "Cloudinary workspace " + route);
+  if (data.ok !== true) {
+    throw new Error("Cloudinary workspace " + route + " returned an error: " + (data.error || "unknown error"));
+  }
+  return data;
+}
+
+function assertNoGoogleReviews(assets, label) {
+  const leaked = assets.filter((asset) => {
+    const folder = String(asset.asset_folder || "");
+    return folder === "google-reviews" || folder.startsWith("google-reviews/");
+  });
+  if (leaked.length) {
+    throw new Error(label + " included " + leaked.length + " Google Reviews assets.");
+  }
+}
+
+const workspaceFolders = await cloudinaryWorkspaceRequest("folders");
+const workspaceTags = await cloudinaryWorkspaceRequest("tags");
+const workspaceAssets = await cloudinaryWorkspaceRequest("assets", "POST", { limit: 10 });
+if (!Array.isArray(workspaceFolders.folders) || !Array.isArray(workspaceTags.tags) ||
+    !Array.isArray(workspaceAssets.assets) || workspaceAssets.assets.length === 0) {
+  throw new Error("Cloudinary workspace did not return folders, tags, and image assets.");
+}
+if (workspaceFolders.folders.some((folder) => {
+  const path = String(folder.path || "");
+  return path === "google-reviews" || path.startsWith("google-reviews/");
+})) {
+  throw new Error("Cloudinary workspace folder listing leaked the Google Reviews folder.");
+}
+assertNoGoogleReviews(workspaceAssets.assets, "Cloudinary workspace image listing");
+
+const firstWorkspaceAsset = workspaceAssets.assets[0];
+if (firstWorkspaceAsset.asset_folder) {
+  const folderAssets = await cloudinaryWorkspaceRequest("assets", "POST", {
+    folder: firstWorkspaceAsset.asset_folder,
+    limit: 10,
+  });
+  if (!folderAssets.assets.length) {
+    throw new Error("Cloudinary workspace folder filtering returned no assets for a folder containing an image.");
+  }
+  assertNoGoogleReviews(folderAssets.assets, "Cloudinary workspace folder filter");
+}
+if (Array.isArray(firstWorkspaceAsset.tags) && firstWorkspaceAsset.tags.length) {
+  const tagAssets = await cloudinaryWorkspaceRequest("assets", "POST", {
+    tag: firstWorkspaceAsset.tags[0],
+    limit: 10,
+  });
+  if (!tagAssets.assets.length) {
+    throw new Error("Cloudinary workspace tag filtering returned no assets for an image's existing tag.");
+  }
+  assertNoGoogleReviews(tagAssets.assets, "Cloudinary workspace tag filter");
+}
+const searchFilename = String(firstWorkspaceAsset.public_id || "").split("/").pop().split(".")[0].slice(0, 8);
+if (searchFilename) {
+  const searchedAssets = await cloudinaryWorkspaceRequest("assets", "POST", {
+    search: searchFilename,
+    limit: 10,
+  });
+  if (!searchedAssets.assets.length) {
+    throw new Error("Cloudinary workspace filename search did not find its source image.");
+  }
+  assertNoGoogleReviews(searchedAssets.assets, "Cloudinary workspace search filter");
+}
+console.log("Cloudinary workspace folders, tags, default assets, folder filtering, tag filtering, search, and Google Reviews separation passed.");
+
 const seed = JSON.parse(await readFile(new URL("../seed/seed.json", import.meta.url), "utf8"));
 const seedMedia = [...new Map(collectSeedMedia(seed).filter((item) =>
   typeof item.filename === "string" && typeof item.url === "string"
