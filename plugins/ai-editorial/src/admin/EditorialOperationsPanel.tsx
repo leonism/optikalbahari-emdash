@@ -285,7 +285,7 @@ export function EditorialOperationsPanel() {
             />
             <Input size="base" label="Content ID (optional)" value={calendarForm.contentId} onChange={(event) => setCalendarForm((v) => ({ ...v, contentId: event.target.value }))} />
           </div>
-          <InputArea label="Notes (optional)" rows={2} value={calendarForm.notes} onChange={(event) => setCalendarForm((v) => ({ ...v, notes: event.target.value }))} />
+          <InputArea size="base" label="Notes (optional)" rows={2} value={calendarForm.notes} onChange={(event) => setCalendarForm((v) => ({ ...v, notes: event.target.value }))} />
           <div style={actionRow}>
             <Button type="submit" variant="primary" size="sm" icon={calendarForm.id ? FloppyDiskIcon : CalendarPlusIcon} loading={calendarLoading}>
               {calendarForm.id ? "Save changes" : "Add to calendar"}
