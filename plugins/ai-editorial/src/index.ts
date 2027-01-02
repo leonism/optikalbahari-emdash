@@ -725,10 +725,22 @@ function parseBrief(value: unknown): Brief {
   } as Brief;
 }
 
+function isUnsafeResearchHost(hostname:string):boolean{
+  const host=hostname.toLowerCase().replace(/^\[|\]$/g,"");
+  if(host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host==="metadata.google.internal")return true;
+  const octets=host.split(".").map(Number);
+  if(octets.length===4&&octets.every((part)=>Number.isInteger(part)&&part>=0&&part<=255)){
+    const [a,b]=octets;
+    return a===0||a===10||a===127||a>=224||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===100&&b>=64&&b<=127)||(a===198&&(b===18||b===19));
+  }
+  if(host.includes(":"))return host==="::"||host==="::1"||host.startsWith("fc")||host.startsWith("fd")||host.startsWith("fe80");
+  return false;
+}
+
 function validateSourceUrl(value: string): string | null {
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || url.username || url.password || url.hostname==="localhost" || url.hostname.endsWith(".local")) return null;
+    if (url.protocol !== "https:" || url.username || url.password || isUnsafeResearchHost(url.hostname)) return null;
     return url.toString();
   } catch { return null; }
 }
