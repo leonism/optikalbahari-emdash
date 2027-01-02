@@ -50,7 +50,7 @@ Use **Refresh status** to reload integration health, model access, and usage inf
 
 ## Integration status and daily schedule
 
-The Overview panel reports text-generation readiness, optional featured-image availability, model access, and usage safeguards. Cloudinary and image-model availability do not block article generation. The daily schedule is managed separately in the Schedule tab.
+The Overview panel reports text-generation readiness, optional featured-image availability, model access, and usage safeguards. Cloudinary and image-model availability do not block article generation. The daily schedule is managed separately in the Schedule tab. The Upcoming topic queue shows the exact approved titles and primary keywords eligible for generation. Editors can change a queued title or keyword, save the override, or remove the item directly in AI Editorial. An edit in AI Editorial is treated as an execution-queue override and is not silently replaced by a later SEO workspace refresh. A topic is consumed and removed from the queue after its draft is successfully created; failed generation attempts leave it available for retry.
 
 ### Configure the daily draft
 
@@ -369,7 +369,7 @@ All routes are registered by the plugin under:
 |---|---|---|
 | `status` | GET | Integration readiness, model access, schedule, and usage status. |
 | `daily-schedule` | POST | Save the daily generation time in `HH:MM` format (WIB). |
-| `daily-retry` | POST | Manually start the one remaining retry for a failed generation on the current Jakarta day. It respects pause and daily retry limits. |
+| `daily-retry` | POST | Manually start the one remaining retry for a failed generation on the current Jakarta day. It respects pause and daily retry limits. |\n| `topic-queue` | GET | Read the actual approved execution queue. |\n| `topic-queue/import` | POST | Add or update an approved topic transferred from SEO & Content Intelligence without replacing manually managed queue items or editor overrides. |\n| `topic-queue/update` | POST | Edit a queued title and primary keyword; the item becomes an AI Editorial override. |\n| `topic-queue/remove` | POST | Remove a topic from the execution queue. |
 | `settings` | GET | Read persistent global editorial settings. |
 | `settings/save` | POST | Save and verify persistent global editorial settings. |
 | `generate` | POST | Generate a draft from a structured brief. |
