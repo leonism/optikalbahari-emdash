@@ -4,7 +4,7 @@ export type TopicStrategy = {
   categories: string[];
   focusKeywords: string[];
   searchDemand: Array<{keyword:string;clicks:number;impressions:number;ctrPercent:number;averagePosition:number}>;
-  seedTopics: Array<{ title: string; primaryKeyword: string; category: string }>;
+  seedTopics: Array<{ title: string; primaryKeyword: string; category: string; secondaryKeywords?:string[]; searchIntent?:string; readerQuestion?:string; rationale?:string; source?:"editor"|"ai" }>;
   excludedTopics: string[];
   approvalMode: "manual" | "automatic";
   minimumOpportunityScore: number;
@@ -14,7 +14,7 @@ export type ContentRecord = { id?: string; slug?: string; status?: string; data?
 export type TopicProposal = {
   id: string; title: string; primaryKeyword: string; secondaryKeywords: string[]; category: string; status: "proposed" | "approved" | "rejected";
   opportunityScore: number; rationale: string[]; evidence: { analysedContent: number; closestMatches: Array<{title:string;slug:string;similarity:number}>; demandEvidence: "not-connected" | "provided-by-editor"; searchSignals?: {clicks:number;impressions:number;ctrPercent:number;averagePosition:number} | null };
-  createdAt: string; updatedAt: string; webSources?: Array<{title:string;url:string;snippet:string;query:string}>; briefStatus?:"not-created"|"draft"|"approved"; contentBrief?: {objective:string;audience:string;searchIntent:string;angle:string;outline:Array<{heading:string;purpose:string}>;faqIdeas:string[];internalLinks:Array<{title:string;url:string}>;sourceUrls:string[];guardrails:string[];createdAt:string};
+  createdAt: string; updatedAt: string; webSources?: Array<{title:string;url:string;snippet:string;query:string}>; searchIntent?:string; readerQuestion?:string; briefStatus?:"not-created"|"draft"|"approved"; contentBrief?: {objective:string;audience:string;searchIntent:string;angle:string;outline:Array<{heading:string;purpose:string}>;faqIdeas:string[];internalLinks:Array<{title:string;url:string}>;sourceUrls:string[];guardrails:string[];createdAt:string};
 };
 export const DEFAULT_TOPIC_STRATEGY: TopicStrategy = {
   businessFocus: "Optik ritel, pemilihan kacamata, lensa, frame, pengukuran optik, dan perawatan kacamata.",
@@ -74,7 +74,7 @@ export function normalizeTopicStrategy(value: unknown): TopicStrategy {
   const seedTopics = Array.isArray(raw.seedTopics) ? (raw.seedTopics as unknown[]).flatMap(item => {
     if (!item || typeof item !== "object" || Array.isArray(item)) return [];
     const row=item as Record<string,unknown>, title=clean(row.title,180), primaryKeyword=clean(row.primaryKeyword,120);
-    return title && primaryKeyword ? [{title,primaryKeyword,category:clean(row.category,80)||"Umum"}] : [];
+    return title && primaryKeyword ? [{title,primaryKeyword,category:clean(row.category,80)||"Umum",secondaryKeywords:Array.isArray(row.secondaryKeywords)?(row.secondaryKeywords as unknown[]).map(value=>clean(value,120)).filter(Boolean).slice(0,10):[],searchIntent:clean(row.searchIntent,240),readerQuestion:clean(row.readerQuestion,300),rationale:clean(row.rationale,500),source:row.source==="ai"?"ai" as const:"editor" as const}] : [];
   }).slice(0,50) : [];
   const mode = raw.approvalMode === "automatic" ? "automatic" : "manual";
   const score = Number(raw.minimumOpportunityScore);
@@ -128,7 +128,7 @@ export function discoverTopicProposals(strategyInput: unknown, records: ContentR
       closest<25?"No close title/content match was found in the available published-content sample.":"Related existing content was found; check whether an update is better than a new article.",
       demand?"Search Console metrics were supplied by an editor and are included as a demand signal; verify the reporting period and query match.":"No matching Search Console query evidence was supplied; the score uses content fit only and is not a demand forecast."
     ];
-    return {id:crypto.randomUUID(),title:candidate.title,primaryKeyword:candidate.primaryKeyword,secondaryKeywords:[],category:candidate.category,status:strategy.approvalMode==="automatic"?"approved" as const:"proposed" as const,opportunityScore:score,rationale,evidence:{analysedContent:published.length,closestMatches:matches,demandEvidence:demand?"provided-by-editor" as const:"not-connected" as const,searchSignals:demand?{clicks:demand.clicks,impressions:demand.impressions,ctrPercent:demand.ctrPercent,averagePosition:demand.averagePosition}:null},createdAt:now,updatedAt:now};
+    return {id:crypto.randomUUID(),title:candidate.title,primaryKeyword:candidate.primaryKeyword,secondaryKeywords:candidate.secondaryKeywords??[],category:candidate.category,searchIntent:candidate.searchIntent,readerQuestion:candidate.readerQuestion,status:strategy.approvalMode==="automatic"?"approved" as const:"proposed" as const,opportunityScore:score,rationale,evidence:{analysedContent:published.length,closestMatches:matches,demandEvidence:demand?"provided-by-editor" as const:"not-connected" as const,searchSignals:demand?{clicks:demand.clicks,impressions:demand.impressions,ctrPercent:demand.ctrPercent,averagePosition:demand.averagePosition}:null},createdAt:now,updatedAt:now};
   }).filter(item=>item.opportunityScore>=strategy.minimumOpportunityScore).sort((a,b)=>b.opportunityScore-a.opportunityScore).slice(0,strategy.maximumProposals);
 }
 export function parseTopicProposal(value: unknown, previous?: TopicProposal, now = new Date().toISOString()): TopicProposal {
