@@ -1,9 +1,9 @@
 ---
-const node = Astro.props.node ?? {};
+const node = (Astro.props.node ?? {}) as Record<string, unknown>;
 const rawUrl = typeof node.url === "string" ? node.url : "";
 const alt = typeof node.alt === "string" ? node.alt : "";
 const caption = typeof node.caption === "string" ? node.caption : "";
-const transform = (url, width) => {
+const transform = (url: string, width: number): string => {
   if (!url || !url.includes("/upload/")) return url;
   return url.replace("/upload/", `/upload/f_auto,q_auto,c_limit,w_${width}/`);
 };
