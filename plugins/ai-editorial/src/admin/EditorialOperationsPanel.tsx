@@ -36,10 +36,15 @@ async function request(path: string, body?: unknown) {
     headers: body === undefined ? { Accept: "application/json" } : { "Content-Type": "application/json" },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  const payload = await response.json() as any;
+  let payload: any;
+  try {
+    payload = await response.json();
+  } catch {
+    throw new Error("The server returned an invalid response (HTTP " + response.status + ").");
+  }
   const data = payload?.data ?? payload;
   if (!response.ok || payload?.success === false || data?.ok === false) {
-    throw new Error(data?.error || payload?.error?.message || "Request failed.");
+    throw new Error(data?.error || payload?.error?.message || "Request failed (HTTP " + response.status + ").");
   }
   return data;
 }
@@ -54,8 +59,8 @@ const emptyCalendarForm = () => ({
   contentId: "",
 });
 
-export function EditorialOperationsPanel() {
-  const [activeTab, setActiveTab] = React.useState("research");
+export function EditorialOperationsPanel({ mode = "operations" }: { mode?: "operations" | "performance" }) {
+  const [activeTab, setActiveTab] = React.useState(mode === "performance" ? "performance" : "research");
   const [performanceStep, setPerformanceStep] = React.useState("import");
   const [sourceUrls, setSourceUrls] = React.useState("");
   const [claims, setClaims] = React.useState("");
@@ -79,15 +84,17 @@ export function EditorialOperationsPanel() {
   const [message, setMessage] = React.useState("");
   const [error, setError] = React.useState("");
 
-  async function load() {
+  async function load(): Promise<{ calendarData: any; performanceData: any } | null> {
     setError("");
     try {
       const [calendarData, performanceData] = await Promise.all([request("calendar"), request("performance")]);
       setCalendar(calendarData.items ?? []);
       setRefreshCandidates(calendarData.refreshCandidates ?? []);
       setPerformance(performanceData);
+      return { calendarData, performanceData };
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      return null;
     }
   }
   React.useEffect(() => { void load(); }, []);
@@ -117,10 +124,15 @@ export function EditorialOperationsPanel() {
     setMessage("");
     setCalendarLoading(true);
     try {
-      await request("calendar/save", { item: calendarForm });
+      const saved = await request("calendar/save", { item: calendarForm });
+      if (!saved?.item?.id) throw new Error("The server did not confirm the calendar save.");
+      const refreshed = await load();
+      if (!refreshed) throw new Error("The calendar save was accepted, but the list could not be refreshed. Refresh and verify before retrying.");
+      if (!refreshed.calendarData.items?.some((item: any) => item.id === saved.item.id)) {
+        throw new Error("The server accepted the calendar save, but the saved item was not found on reload.");
+      }
       setCalendarForm(emptyCalendarForm());
-      await load();
-      setMessage("Calendar item saved.");
+      setMessage("Calendar item saved and verified.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -133,8 +145,12 @@ export function EditorialOperationsPanel() {
     setMessage("");
     try {
       await request("calendar/delete", { id });
-      await load();
-      setMessage("Calendar item deleted.");
+      const refreshed = await load();
+      if (!refreshed) throw new Error("The delete was accepted, but the calendar could not be refreshed. Verify before retrying.");
+      if (refreshed.calendarData.items?.some((item: any) => item.id === id)) {
+        throw new Error("The server accepted the delete, but the item is still present after reload.");
+      }
+      setMessage("Calendar item deleted and verified.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -153,8 +169,15 @@ export function EditorialOperationsPanel() {
       else if (parsed !== null) throw new Error("Performance JSON must be an array of page rows.");
       else rows = parsePerformanceCsv(rowsJson, provider as "gsc" | "ga4");
       const data = await request("performance/import", { provider, periodStart, periodEnd, rows });
-      setMessage("Imported " + data.snapshot.rowCount + " " + provider.toUpperCase() + " page rows.");
-      await load();
+      if (!data?.snapshot?.id || !Number.isFinite(data.snapshot.rowCount) || data.snapshot.rowCount < 1) {
+        throw new Error("The server did not confirm the performance import.");
+      }
+      const refreshed = await load();
+      if (!refreshed) throw new Error("The import was accepted, but performance data could not be refreshed. Verify before retrying.");
+      if (!refreshed.performanceData.snapshots?.some((item: any) => item.id === data.snapshot.id)) {
+        throw new Error("The server accepted the import, but the snapshot was not found on reload.");
+      }
+      setMessage("Imported and verified " + data.snapshot.rowCount + " " + provider.toUpperCase() + " page rows.");
       setPerformanceStep("insights");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -169,16 +192,21 @@ export function EditorialOperationsPanel() {
     setMessage("");
     setSavingVisibility(true);
     try {
-      await request("performance/visibility", {
+      const saved = await request("performance/visibility", {
         platform,
         query: visibilityQuery,
         mentioned: mentioned === "true",
         citedUrl,
       });
+      if (!saved?.observation?.id) throw new Error("The server did not confirm the observation save.");
+      const refreshed = await load();
+      if (!refreshed) throw new Error("The observation was accepted, but the list could not be refreshed. Verify before retrying.");
+      if (!refreshed.performanceData.visibilityObservations?.some((item: any) => item.id === saved.observation.id)) {
+        throw new Error("The server accepted the observation, but it was not found on reload.");
+      }
       setVisibilityQuery("");
       setCitedUrl("");
-      await load();
-      setMessage("AI-search observation saved.");
+      setMessage("AI-search observation saved and verified.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -197,18 +225,17 @@ export function EditorialOperationsPanel() {
     <section className="ai-operations-card" style={panelStyle}>
       <style>{".ai-editorial .ai-operations-card{min-width:0}.ai-editorial .ai-operations-card [role=tablist]{max-width:100%;overflow-x:auto;white-space:nowrap}.ai-editorial .ai-operations-card [role=tabpanel]{min-width:0}.ai-editorial .ai-operations-card .ai-ops-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.ai-editorial .ai-operations-card .ai-ops-results{display:grid;gap:12px}.ai-editorial .ai-operations-card article{min-width:0;overflow-wrap:anywhere;border-top:1px solid var(--color-kumo-line);padding:12px 0}.ai-editorial .ai-operations-card a{color:var(--color-kumo-accent)}@media(max-width:760px){.ai-editorial .ai-operations-card .ai-ops-fields{grid-template-columns:minmax(0,1fr)}.ai-editorial .ai-operations-card [role=tablist]{padding-bottom:2px}}"}
       </style>
-      <Tabs
+      {mode === "operations" ? <Tabs
         variant="underline"
         value={activeTab}
         onValueChange={setActiveTab}
         tabs={[
           { value: "research", label: "Research & Fact Check" },
           { value: "calendar", label: "Editorial Calendar" },
-          { value: "performance", label: "Performance & GEO" },
         ]}
-      />
+      /> : null}
 
-      <div hidden={activeTab !== "research"} style={panelStyle}>
+      <div hidden={mode !== "operations" || activeTab !== "research"} style={panelStyle}>
         <div>
           <h2>Research & Fact Check</h2>
           <p style={muted}>Retrieve up to three public sources and review how closely their text matches the claims you provide. This is an evidence aid, not an automated truth verdict.</p>
@@ -265,7 +292,7 @@ export function EditorialOperationsPanel() {
         ) : null}
       </div>
 
-      <div hidden={activeTab !== "calendar"} style={panelStyle}>
+      <div hidden={mode !== "operations" || activeTab !== "calendar"} style={panelStyle}>
         <div>
           <h2>Editorial Calendar</h2>
           <p style={muted}>Plan topics, set target dates and track editorial progress. Content refresh suggestions use the available content and imported performance snapshots.</p>
@@ -317,7 +344,7 @@ export function EditorialOperationsPanel() {
         </div>
       </div>
 
-      <div hidden={activeTab !== "performance"} style={panelStyle}>
+      <div hidden={mode !== "performance" || activeTab !== "performance"} style={panelStyle}>
         <div>
           <h2>Performance & GEO</h2>
           <p style={muted}>Follow the four steps in order: import trusted reports, review page opportunities, improve content structure, then record manual AI-search observations. Google data is imported from exports, not synced live.</p>
