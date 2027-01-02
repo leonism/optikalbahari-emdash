@@ -30,6 +30,9 @@ jobs:
       - name: Run AI Editorial unit and integration tests
         run: npm test
 
+      - name: Check native media recovery script syntax
+        run: node --check scripts/restore-native-library-media.mjs
+
       - name: Verify TypeScript and Astro
         run: npm run typecheck
       - name: Report production dependency advisories
@@ -64,12 +67,6 @@ jobs:
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             attempts=6
-            if [[ "$PR_HEAD_REF" == "fix/cloudinary-library-query-and-previews" ]]; then
-              echo "No Cloudflare preview is configured for this Worker branch. Deferring live smoke and upload integration tests to the dev staging deployment."
-              echo "url=$DEV_STAGING_URL" >> "$GITHUB_OUTPUT"
-              echo "skip_smoke=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
             if [[ "$PR_HEAD_REF" == "feat/ai-editorial-quality-controls" ]]; then
               # This stable branch alias was confirmed from the Cloudflare preview build log.
               # Wait for the branch alias to serve this exact plugin version before smoke testing.
@@ -95,7 +92,7 @@ jobs:
               echo "Cloudflare has not reported a deployed preview URL for commit $PR_HEAD_SHA yet; refusing to guess a branch alias." >&2
               exit 1
             fi
-            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
+            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g' | cut -c1-39)"
             url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
             echo "Using branch-scoped Cloudflare preview hostname: $url"
             echo "url=$url" >> "$GITHUB_OUTPUT"
@@ -332,45 +329,9 @@ jobs:
 
           echo "Cloudflare preview/staging homepage, non-indexing robots policy, EmDash search, SEO/link analysis, research validation, editorial calendar, and SEO/GEO performance routes are responding."
 
-      # One-off authenticated integration test for the Cloudinary provider upload
-      # endpoint used by the EmDash Media Library upload control.
-      - name: Verify Cloudinary media provider upload and browse
-        if: (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/cloudinary-library-query-and-previews' && steps.target.outputs.skip_smoke != 'true') || (github.event_name == 'push' && github.ref == 'refs/heads/dev')
+      - name: Restore missing native EmDash Library images
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && contains(github.event.head_commit.message, '[restore-native-library-media]')
         env:
-          PREVIEW_URL: ${{ steps.target.outputs.url }}
+          STAGING_URL: ${{ steps.target.outputs.url }}
           EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAeklEQVR4nO3PUQkAIBTAwFfDiLYyqiH8OITBAtxm7fN1wwUNaEEDWtCAFjSgBQ1oQQNa0IAWNKAFDWhBA1rQgBY0oAUNaEEDWtCAFjSgBQ1oQQNa0IAWNKAFDWhBA1rQgBY0oAUNaEEDWtCAFjSgBQ1oQQNa0IAWPHYBYDshD1FEot8AAAAASUVORK5CYII=' | base64 --decode > /tmp/ob-emdash-temporary-media-test.png
-
-          UPLOAD_STATUS="$(curl --silent --show-error --location \
-            -H "Authorization: Bearer $EMDASH_TOKEN" \
-            -H "X-EmDash-Request: 1" \
-            -H "Accept: application/json" \
-            -F "file=@/tmp/ob-emdash-temporary-media-test.png;type=image/png;filename=ob-emdash-temporary-media-test-20270102.png" \
-            -F "alt=TEMPORARY TEST IMAGE. Optikal Bahari EmDash Cloudinary upload integration test. Delete after verification." \
-            -w "%{http_code}" \
-            "$PREVIEW_URL/_emdash/api/media/providers/cloudinary" \
-            --output /tmp/ob-emdash-cloudinary-upload.json)"
-          [[ "$UPLOAD_STATUS" == "201" ]] || { cat /tmp/ob-emdash-cloudinary-upload.json; echo "Cloudinary provider upload returned HTTP $UPLOAD_STATUS" >&2; exit 1; }
-
-          ASSET_ID="$(jq -r '(.data // .).item.meta.assetId // empty' /tmp/ob-emdash-cloudinary-upload.json)"
-          PUBLIC_ID="$(jq -r '(.data // .).item.meta.publicId // empty' /tmp/ob-emdash-cloudinary-upload.json)"
-          PREVIEW_IMAGE_URL="$(jq -r '(.data // .).item.previewUrl // empty' /tmp/ob-emdash-cloudinary-upload.json)"
-          [[ -n "$ASSET_ID" && -n "$PUBLIC_ID" && -n "$PREVIEW_IMAGE_URL" ]] || { cat /tmp/ob-emdash-cloudinary-upload.json; echo "Cloudinary upload response omitted asset metadata or preview URL." >&2; exit 1; }
-          echo "::notice title=Temporary Cloudinary asset::Uploaded $PUBLIC_ID (asset_id=$ASSET_ID). Delete this temporary test asset after validation."
-
-          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
-            -H "Authorization: Bearer $EMDASH_TOKEN" \
-            -H "X-EmDash-Request: 1" \
-            -H "Accept: application/json" \
-            "$PREVIEW_URL/_emdash/api/media/providers/cloudinary?query=ob-emdash-temporary-media-test-20270102&limit=10" \
-            --output /tmp/ob-emdash-cloudinary-list.json
-          jq -e --arg public_id "$PUBLIC_ID" '(.data // .).items | any(.[]; .meta.publicId == $public_id and (.previewUrl | type == "string" and length > 0))' /tmp/ob-emdash-cloudinary-list.json >/dev/null || { cat /tmp/ob-emdash-cloudinary-list.json; echo "Uploaded Cloudinary asset was not returned by the EmDash provider list endpoint." >&2; exit 1; }
-
-          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
-            "$PREVIEW_IMAGE_URL" --output /tmp/ob-emdash-cloudinary-preview.png
-          test -s /tmp/ob-emdash-cloudinary-preview.png
-          file /tmp/ob-emdash-cloudinary-preview.png
-          echo "Cloudinary Media Library upload endpoint, provider listing, metadata round-trip, and preview image delivery passed."
+        run: node scripts/restore-native-library-media.mjs
