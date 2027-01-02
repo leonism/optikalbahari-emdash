@@ -10,6 +10,7 @@ export interface CloudinaryMediaToolsOptions {
 const PLUGIN_ID = "cloudinary-media-tools";
 const PLUGIN_VERSION = "1.1.0";
 const ADMIN_ENTRY = "@optikalbahari/cloudinary-media-tools/admin";
+const COMPONENTS_ENTRY = "@optikalbahari/cloudinary-media-tools/astro";
 const CLOUDINARY_API = "https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME;
 
 type CloudinaryResponse = {
@@ -88,6 +89,7 @@ export function cloudinaryMediaTools(): PluginDescriptor<CloudinaryMediaToolsOpt
     format: "native",
     entrypoint: "@optikalbahari/cloudinary-media-tools",
     adminEntry: ADMIN_ENTRY,
+    componentsEntry: COMPONENTS_ENTRY,
     options: { cloudName: CLOUDINARY_CLOUD_NAME },
   };
 }
@@ -112,6 +114,20 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
           label: "Cloudinary",
           icon: "image",
           group: "Media Tools",
+        },
+      ],
+      portableTextBlocks: [
+        {
+          type: "cloudinaryImage",
+          label: "Cloudinary Image",
+          icon: "image",
+          description: "Insert an image from the connected Cloudinary media source without leaving the article editor.",
+          placeholder: "Choose a Cloudinary image…",
+          fields: [
+            { type: "media_picker", action_id: "url", label: "Image" },
+            { type: "text_input", action_id: "alt", label: "Alternative text", placeholder: "Describe the image" },
+            { type: "text_input", action_id: "caption", label: "Caption", placeholder: "Optional caption" },
+          ],
         },
       ],
     },
