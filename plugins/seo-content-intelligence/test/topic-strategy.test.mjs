@@ -29,3 +29,10 @@ test("matching editor-supplied Search Console evidence is attached to the propos
  assert.equal(proposal.evidence.searchSignals.impressions,1500);
  assert.ok(proposal.rationale.some(item=>item.includes("Search Console metrics were supplied")));
 });
+
+test("default topic strategy provides editable starter ideas without auto-approving them",()=>{
+ assert.equal(DEFAULT_TOPIC_STRATEGY.seedTopics.length,30);
+ const proposals=discoverTopicProposals(DEFAULT_TOPIC_STRATEGY,[]);
+ assert.ok(proposals.length>0);
+ assert.ok(proposals.every(item=>item.status==="proposed"));
+});
