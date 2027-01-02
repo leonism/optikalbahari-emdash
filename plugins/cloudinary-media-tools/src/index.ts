@@ -1,6 +1,7 @@
 import { definePlugin } from "emdash";
 import type { PluginDescriptor } from "emdash";
 import { CLOUDINARY_CLOUD_NAME } from "./config.js";
+import { buildCloudinarySearchExpression, escapeCloudinarySearchTerm } from "../../../src/media/cloudinary-query.js";
 
 export interface CloudinaryMediaToolsOptions {
   cloudName: string;
@@ -57,12 +58,8 @@ async function cloudinaryRequest(ctx: any, path: string, init: RequestInit = {})
   return body;
 }
 
-function escapeExpression(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-}
-
 function buildAssetExpression(input: Record<string, unknown>): string {
-  const parts = ["resource_type:image", "type:upload", "-asset_folder=google-reviews", "-asset_folder:google-reviews/*", "-folder=google-reviews", "-folder:google-reviews/*"];
+  const filters: string[] = [];
   const folder = typeof input.folder === "string" ? input.folder.trim() : "";
   const tag = typeof input.tag === "string" ? input.tag.trim() : "";
   const search = typeof input.search === "string" ? input.search.trim() : "";
@@ -70,18 +67,18 @@ function buildAssetExpression(input: Record<string, unknown>): string {
   const metadataValue = typeof input.metadataValue === "string" ? input.metadataValue.trim() : "";
 
   if (folder) {
-    const safe = escapeExpression(folder);
-    parts.push("(asset_folder:" + safe + " OR asset_folder:" + safe + "/* OR folder:" + safe + "/*)");
+    const safe = escapeCloudinarySearchTerm(folder);
+    filters.push("(asset_folder:" + safe + " OR asset_folder:" + safe + "/*)");
   }
-  if (tag) parts.push("tags=" + escapeExpression(tag));
+  if (tag) filters.push("tags=" + escapeCloudinarySearchTerm(tag));
   if (metadataField && metadataValue && /^[a-zA-Z0-9_-]+$/.test(metadataField)) {
-    parts.push("metadata." + metadataField + "=" + escapeExpression(metadataValue));
+    filters.push("metadata." + metadataField + "=" + escapeCloudinarySearchTerm(metadataValue));
   }
   if (search) {
-    const safe = escapeExpression(search);
-    parts.push("(public_id:" + safe + "* OR display_name:" + safe + "* OR filename:" + safe + "*)");
+    const safe = escapeCloudinarySearchTerm(search);
+    filters.push("(public_id:" + safe + "* OR display_name:" + safe + "* OR filename:" + safe + "*)");
   }
-  return parts.join(" AND ");
+  return buildCloudinarySearchExpression("image", filters);
 }
 
 export function cloudinaryMediaTools(): PluginDescriptor<CloudinaryMediaToolsOptions> {
