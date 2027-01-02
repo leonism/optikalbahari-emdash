@@ -6,7 +6,7 @@ import { buildGeoReadiness, buildPerformanceRecommendations, normalizePerformanc
 export interface AiEditorialOptions { accountId: string; }
 
 const ID = "ai-editorial";
-const VERSION = "1.0.0";
+const VERSION = "1.0.1";
 const ADMIN = "@optikalbahari/ai-editorial/admin";
 const TEXT_MODEL = "@cf/zai-org/glm-4.7-flash";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
