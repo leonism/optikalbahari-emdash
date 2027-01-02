@@ -1,0 +1,23 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { DEFAULT_TOPIC_STRATEGY, normalizeTopicStrategy, discoverTopicProposals, parseTopicProposal } from "../src/topic-strategy.ts";
+
+test("strategy normalization applies safe bounds and manual approval by default",()=>{
+ const value=normalizeTopicStrategy({approvalMode:"invalid",minimumOpportunityScore:140,maximumProposals:999,focusKeywords:[" lensa kacamata ","lensa kacamata",""]});
+ assert.equal(value.approvalMode,"manual"); assert.equal(value.minimumOpportunityScore,100); assert.equal(value.maximumProposals,50);
+ assert.deepEqual(value.focusKeywords,["lensa kacamata"]);
+});
+test("discovery scores against published posts and pages only and explains missing demand evidence",()=>{
+ const strategy={...DEFAULT_TOPIC_STRATEGY,focusKeywords:["lensa polycarbonate"],minimumOpportunityScore:0};
+ const proposals=discoverTopicProposals(strategy,[{slug:"draft",status:"draft",data:{title:"Lensa polycarbonate"}},{slug:"published",status:"published",data:{title:"Perawatan frame kacamata",content:"Panduan perawatan frame."}}]);
+ assert.equal(proposals.length,1); assert.equal(proposals[0].evidence.analysedContent,1);
+ assert.equal(proposals[0].evidence.demandEvidence,"not-connected");
+ assert.ok(proposals[0].rationale.some(item=>item.includes("search-volume")));
+});
+test("automatic approval policy marks discovered proposals approved",()=>{
+ const proposals=discoverTopicProposals({...DEFAULT_TOPIC_STRATEGY,approvalMode:"automatic",focusKeywords:["frame titanium"],minimumOpportunityScore:0},[]);
+ assert.equal(proposals[0].status,"approved");
+});
+test("manual proposal validation requires a title and primary keyword",()=>{
+ assert.throws(()=>parseTopicProposal({title:"Only title"}),/primary keyword/);
+});
