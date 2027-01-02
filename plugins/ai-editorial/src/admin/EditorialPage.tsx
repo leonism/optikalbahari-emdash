@@ -273,6 +273,9 @@ export function EditorialPage() {
           {daily.nextRunAt ? <span style={muted}>Next run: {formatTime(daily.nextRunAt)} WIB</span> : <span style={muted}>Next run: Not scheduled</span>}
           {daily.lastRunAt ? <span style={muted}>Last run: {formatTime(daily.lastRunAt)} WIB</span> : <span style={muted}>Last run: No previous run</span>}
         </div>
+        {daily.lastResult?.status === "failed" ? <p role="alert" style={{ ...muted, marginTop: 10, color: "var(--color-kumo-danger)" }}>Last generation failed: {daily.lastResult.error || "Unknown error"}</p> : null}
+        {daily.lastResult?.status === "success" && daily.lastResult?.title ? <p style={{ ...muted, marginTop: 10 }}>Latest draft created: {daily.lastResult.title}</p> : null}
+        {daily.lastResult?.status === "skipped" ? <p style={{ ...muted, marginTop: 10 }}>Today's run was skipped: {daily.lastResult.error || "No eligible topic was available."}</p> : null}
       </div>
 
       <div hidden={activeTab !== "seo"} style={panel}>
