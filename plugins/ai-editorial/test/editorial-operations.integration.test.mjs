@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPlugin, generateArticle, parseJsonObject } from "../src/index.ts";
+import { createPlugin, generateArticle, generateOptionalImage, parseJsonObject } from "../src/index.ts";
 
 test("integration: all plugin routes declare valid EmDash RBAC permissions", () => {
   const plugin = createPlugin({ accountId:"test-account" });
@@ -219,4 +219,20 @@ test("integration: failed AI JSON retries still report consumed usage", async ()
   } finally {
     globalThis.fetch = originalFetch;
   }
+});
+
+
+test("integration: featured-image failure is non-fatal to article generation", async () => {
+  const result = await generateOptionalImage(async () => {
+    throw new Error("Workers AI image generation failed (HTTP 400). invalid image prompt");
+  });
+  assert.equal(result.value,null);
+  assert.match(result.warning,/HTTP 400/);
+  assert.match(result.warning,/invalid image prompt/);
+});
+
+test("integration: successful featured-image generation returns the uploaded media value", async () => {
+  const media = {src:"https://res.cloudinary.com/example/image/upload/featured.jpg"};
+  const result = await generateOptionalImage(async () => media);
+  assert.deepEqual(result,{value:media,warning:null});
 });
