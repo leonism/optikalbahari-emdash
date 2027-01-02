@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createPlugin } from "../src/index.ts";
 
-test("topic queue imports approved proposals and reconciles removed or rejected topics",async()=>{
+test("topic queue imports approved proposals, preserves editor overrides, and supports removal",async()=>{
  const plugin=createPlugin({accountId:"test-account"}),store=new Map();
  const ctx={input:{topics:[
   {id:"topic-a",topic:"Panduan memilih frame",primaryKeyword:"memilih frame",category:"Frame"},
@@ -10,8 +10,23 @@ test("topic queue imports approved proposals and reconciles removed or rejected 
  ]},kv:{get:async key=>store.get(key)??null,set:async(key,value)=>store.set(key,value)}};
  const imported=await plugin.routes["topic-queue/import"].handler(ctx);
  assert.equal(imported.ok,true);assert.equal(imported.imported,2);assert.equal(imported.topics.length,2);
- const replaced=await plugin.routes["topic-queue/import"].handler({...ctx,input:{replace:true,topics:[{id:"topic-b",topic:"Cara merawat lensa",primaryKeyword:"merawat lensa"}]}});
- assert.equal(replaced.topics.length,1);assert.equal(replaced.topics[0].id,"topic-b");
+ assert.equal(imported.topics[0].source,"seo-content-intelligence");
+ const edited=await plugin.routes["topic-queue/update"].handler({...ctx,input:{id:"topic-a",topic:"Panduan frame pilihan editor",primaryKeyword:"frame pilihan editor"}});
+ assert.equal(edited.ok,true);assert.equal(edited.topics.find(x=>x.id==="topic-a").source,"manual-override");
+ const synced=await plugin.routes["topic-queue/import"].handler({...ctx,input:{topics:[{id:"topic-a",topic:"Original proposal title",primaryKeyword:"memilih frame"}]}});
+ assert.equal(synced.imported,0);assert.equal(synced.updated,0);
+ assert.equal(synced.topics.find(x=>x.id==="topic-a").topic,"Panduan frame pilihan editor");
+ const removed=await plugin.routes["topic-queue/remove"].handler({...ctx,input:{id:"topic-b"}});
+ assert.equal(removed.ok,true);assert.equal(removed.removed,true);
  const read=await plugin.routes["topic-queue"].handler(ctx);
- assert.equal(read.topics.length,1);assert.equal(read.topics[0].primaryKeyword,"merawat lensa");
+ assert.equal(read.topics.length,1);assert.equal(read.topics[0].primaryKeyword,"frame pilihan editor");
+});
+test("topic queue rejects duplicate primary keywords and invalid edits",async()=>{
+ const plugin=createPlugin({accountId:"test-account"}),store=new Map();
+ const ctx={input:{topics:[{id:"one",topic:"Topik satu",primaryKeyword:"frame"}]},kv:{get:async key=>store.get(key)??null,set:async(key,value)=>store.set(key,value)}};
+ await plugin.routes["topic-queue/import"].handler(ctx);
+ const duplicate=await plugin.routes["topic-queue/import"].handler({...ctx,input:{topics:[{id:"two",topic:"Topik dua",primaryKeyword:"FRAME"}]}});
+ assert.equal(duplicate.imported,0);assert.equal(duplicate.topics.length,1);
+ const invalid=await plugin.routes["topic-queue/update"].handler({...ctx,input:{id:"one",topic:"",primaryKeyword:""}});
+ assert.equal(invalid.ok,false);
 });
