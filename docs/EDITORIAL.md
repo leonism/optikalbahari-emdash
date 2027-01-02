@@ -44,7 +44,8 @@ The workspace groups the work into seven areas:
 | SEO Optimiser | Analyse a draft or existing article and review on-page SEO and content opportunities. |
 | Editorial Operations | Research sources, review claims, and plan topics in the editorial calendar. |
 | Performance & GEO | Import page-level analytics, review SEO opportunities, assess GEO content readiness, and record manual AI-search observations. |
-| Generate Draft | Submit a structured SEO brief, set per-article keyword and writing overrides, and create an unpublished article draft. |\n| Settings | Configure reusable writing, research, SEO, automation, and quality defaults. |
+| Generate Draft | Submit a structured SEO brief, set per-article keyword and writing overrides, and create an unpublished article draft. |
+| Settings | Configure reusable writing, research, SEO, automation, and quality defaults. |
 
 Use **Refresh status** to reload integration health, model access, and usage information shown in Overview.
 
@@ -55,10 +56,10 @@ The Overview panel reports text-generation readiness, optional featured-image av
 ### Configure the daily draft
 
 1. Open **Schedule**.
-2. Find **Draft generation time (WIB)**.
-3. Select a time using the 24-hour clock.
-4. Select **Save schedule**.
-5. Confirm the updated schedule state and next run in the Schedule panel. The panel also reports the latest generation outcome and displays the failure reason when a run does not create a draft.
+2. Enable or pause **daily draft automation**.
+3. Choose the number of articles per week (1–7) and a generation time using the 24-hour clock.
+4. Select **Save schedule and automation**.
+5. Confirm the saved settings, upcoming run, topic queue size, latest outcome, and recent generation history. Failed attempts display their reason and scheduled automatic retry.
 
 The schedule uses **Asia/Jakarta (WIB)**. The default time is **08:00 WIB**. The time can be changed from the interface; it is not hard-coded as an unchangeable 08:00 appointment.
 
