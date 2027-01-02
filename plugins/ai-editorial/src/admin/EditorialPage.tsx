@@ -283,13 +283,17 @@ export function EditorialPage() {
           { value: "overview", label: "Overview" },
           { value: "planning", label: "Plan & Schedule" },
           { value: "research", label: "Research & Fact Check" },
-          { value: "performance", label: "Performance & GEO" },
           { value: "draft", label: "Generate Draft" },
           { value: "settings", label: "Settings" }
         ]} />
       </div>
 
       <div hidden={activeTab !== "overview"} style={panel}>
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:10,marginBottom:20}}>
+          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><FileTextIcon size={16}/> Topic queue</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{daily.topicQueueSize ?? "—"}</div><small style={muted}>Approved and ready to generate</small></div>
+          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><CheckCircleIcon size={16}/> Weekly cadence</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{articlesPerWeek} drafts</div><small style={muted}>Configured in Settings</small></div>
+          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><ArrowsClockwiseIcon size={16}/> Automatic recovery</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>Enabled</div><small style={muted}>Retry after transient generation failures</small></div>
+        </div>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
           <div>
             <h2>Integration status</h2>
@@ -338,7 +342,7 @@ export function EditorialPage() {
 
       
       <div hidden={activeTab !== "planning"} style={panel}>
-        <Tabs variant="underline" value={planningTab} onValueChange={setPlanningTab} tabs={[{value:"automation",label:"Daily Automation"},{value:"queue",label:"Topic Queue"},{value:"calendar",label:"Editorial Calendar"},{value:"history",label:"Generation History"}]}/>
+        <div style={{marginBottom:18}}><Tabs variant="underline" value={planningTab} onValueChange={setPlanningTab} tabs={[{value:"automation",label:"Daily Automation"},{value:"queue",label:"Topic Queue"},{value:"calendar",label:"Editorial Calendar"},{value:"history",label:"Generation History"}]}/></div>
         <div hidden={planningTab !== "automation"}>
         <div style={{ ...panel, display:"grid", gap:14, marginBottom:14 }}>
           <div>
@@ -351,7 +355,7 @@ export function EditorialPage() {
           </label>
           <div className="ai-seo-grid">
             <Input label="Draft generation time (WIB)" type="time" size="base" value={scheduleTime} onChange={(event) => setScheduleTime(event.target.value)} />
-            <label style={{display:"grid",gap:6}}><span style={{fontSize:13,fontWeight:600}}>Articles per week</span><select value={articlesPerWeek} onChange={event=>setArticlesPerWeek(Number(event.target.value))} style={{width:"100%",minHeight:38,border:"1px solid var(--color-kumo-line)",borderRadius:7,padding:"8px 10px",background:"var(--color-kumo-elevated)",color:"var(--color-kumo-default)"}}>{[1,2,3,4,5,6,7].map(n=><option key={n} value={n}>{n} article{n===1?"":"s"} per week</option>)}</select></label>
+            <div style={{display:"grid",gap:6,alignContent:"start"}}><span style={{fontSize:13,fontWeight:600}}>Weekly cadence</span><strong>{articlesPerWeek} articles per week</strong><small style={muted}>Managed in Settings. This schedule panel controls only the daily run time and pause state.</small></div>
           </div>
           <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap"}}>
             <Button type="button" variant="primary" size="sm" loading={savingSchedule} icon={CheckCircleIcon} onClick={() => void saveSchedule()} disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)}>
@@ -360,11 +364,6 @@ export function EditorialPage() {
             <Badge variant={daily.enabled ? "success" : "secondary"}>{daily.enabled ? "Automation active" : "Automation paused"}</Badge>
             <Badge variant="secondary">{articlesPerWeek} / 7 days per week</Badge>
           </div>
-        </div>
-        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:10,marginBottom:12}}>
-          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><FileTextIcon size={16}/> Topic queue</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{daily.topicQueueSize ?? "—"}</div><small style={muted}>Approved and ready to generate</small></div>
-          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><CheckCircleIcon size={16}/> Weekly cadence</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{articlesPerWeek} drafts</div><small style={muted}>Maximum scheduled runs</small></div>
-          <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><ArrowsClockwiseIcon size={16}/> Automatic recovery</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>Enabled</div><small style={muted}>Retry after transient generation failures</small></div>
         </div>
         <ul style={{ margin: "12px 0 0", paddingLeft: 20, display: "grid", gap: 6 }}>
           <li style={muted}>{daily.nextRunAt ? <>Next run: {formatTime(daily.nextRunAt)} WIB</> : "Next run: Not scheduled"}</li>
@@ -458,11 +457,7 @@ export function EditorialPage() {
         {notice ? <p role="status" style={{ ...muted, margin: 0 }}>{notice}</p> : null}
         <EditorialOperationsPanel mode="research" />
       </div>
-      <div hidden={activeTab !== "performance"} style={panel}>
-        {notice ? <p role="status" style={{ ...muted, margin: 0 }}>{notice}</p> : null}
-        <EditorialOperationsPanel mode="performance" />
-      </div>
-
+      
       <div hidden={activeTab !== "settings"} style={panel}>
         {notice ? <p role="status" style={{ ...muted, margin: 0 }}>{notice}</p> : null}
         <EditorialSettingsPanel />
