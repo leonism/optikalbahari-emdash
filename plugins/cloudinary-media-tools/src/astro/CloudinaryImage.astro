@@ -1,0 +1,31 @@
+---
+const node = Astro.props.node ?? {};
+const rawUrl = typeof node.url === "string" ? node.url : "";
+const alt = typeof node.alt === "string" ? node.alt : "";
+const caption = typeof node.caption === "string" ? node.caption : "";
+const transform = (url, width) => {
+  if (!url || !url.includes("/upload/")) return url;
+  return url.replace("/upload/", `/upload/f_auto,q_auto,c_limit,w_${width}/`);
+};
+const src = transform(rawUrl, 1200);
+const srcSet = [480, 768, 1200, 1600].map((width) => `${transform(rawUrl, width)} ${width}w`).join(", ");
+---
+{rawUrl ? (
+  <figure class="cloudinary-content-image">
+    <img
+      src={src}
+      srcset={srcSet}
+      sizes="(max-width: 768px) 100vw, 768px"
+      alt={alt}
+      loading="lazy"
+      decoding="async"
+      style="display:block;width:100%;height:auto;border-radius:0.75rem;"
+    />
+    {caption ? <figcaption>{caption}</figcaption> : null}
+  </figure>
+) : null}
+
+<style>
+  .cloudinary-content-image { margin: 1.75rem 0; }
+  .cloudinary-content-image figcaption { margin-top: .5rem; color: var(--emdash-muted, #64748b); font-size: .875rem; text-align: center; }
+</style>
