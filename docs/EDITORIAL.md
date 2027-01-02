@@ -145,12 +145,12 @@ After the brief is submitted, the plugin:
 4. Searches the existing EmDash posts and pages for possible topic or keyword collisions.
 5. Retrieves up to three valid research sources when supplied.
 6. Generates an Indonesian article structure and content with SEO metadata, keywords, FAQs, and a featured-image prompt.
-7. Validates the model response and source references.
+7. Validates the model response and source references. If the model returns malformed or truncated JSON, the generator automatically retries once with stricter JSON-only instructions and a larger output allowance before reporting failure.
 8. Generates a photorealistic editorial featured image and uploads it to the existing Cloudinary account.
 9. Creates a post in EmDash with Indonesian language metadata, SEO fields, Open Graph/Twitter metadata, the featured image, article body, FAQs, and allowed source references.
 10. Records actual usage against the plugin's daily budget and returns a link to the new draft.
 
-The generation prompt targets approximately **1,000–1,400 words**, with **5–8 useful sections** and relevant FAQs. This is a target, not a guarantee of exact length or editorial quality.
+The generation prompt targets approximately **900–1,200 words**, with **5–7 useful sections** and relevant FAQs. The output is capped at 8,192 tokens, and malformed or incomplete JSON receives one automatic generation retry. This is a target, not a guarantee of exact length or editorial quality.
 
 Generated articles are written in Indonesian for Optikal Bahari's audience. The content guidance prohibits fabricated statistics, prices, quotations, medical facts, or sources; discourages keyword stuffing and exaggerated promotion; and treats eye-health topics as general education rather than diagnosis or treatment advice.
 
@@ -413,6 +413,10 @@ All routes are registered by the plugin under:
 The API is authenticated through the EmDash admin request context and enforces the route permissions described above. These routes are implementation references, not a recommendation to bypass the admin interface.
 
 ## Troubleshooting
+
+### Daily draft did not appear
+
+The daily task records its attempt in the Worker logs. If Workers AI returns malformed or truncated JSON, the plugin retries generation once with stricter JSON-only instructions before stopping. Check the Worker logs for `AI editorial daily draft failed` and the reported reason. A failed generation does not create a post; a successful run creates an unpublished post under **Content → Posts → Drafts**. The schedule status should be treated as an execution timestamp, not proof that a draft was saved.
 
 | Symptom | What to check |
 |---|---|
