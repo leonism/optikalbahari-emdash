@@ -329,6 +329,24 @@ jobs:
 
           echo "Cloudflare preview/staging homepage, non-indexing robots policy, EmDash search, SEO/link analysis, research validation, editorial calendar, and SEO/GEO performance routes are responding."
 
+      - name: Smoke test SEO & Content Intelligence and topic queue
+        if: steps.target.outputs.skip_smoke != 'true'
+        env:
+          PREVIEW_URL: ${{ steps.target.outputs.url }}
+          EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          headers=(-H "Authorization: Bearer $EMDASH_TOKEN" -H "X-EmDash-Request: 1" -H "Accept: application/json")
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/status" "${headers[@]}" --output /tmp/seo-intelligence-status.json
+          jq -e '(.data // .) as $d | $d.version == "1.0.0" and $d.strategy.approvalMode == "manual" and ($d.proposalCount | type == "number")' /tmp/seo-intelligence-status.json >/dev/null
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/inventory" "${headers[@]}" --output /tmp/seo-intelligence-inventory.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.items | type == "array") and ($d.published | type == "number")' /tmp/seo-intelligence-inventory.json >/dev/null
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/proposals" "${headers[@]}" --output /tmp/seo-intelligence-proposals.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.proposals | type == "array")' /tmp/seo-intelligence-proposals.json >/dev/null
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/topic-queue" "${headers[@]}" --output /tmp/ai-editorial-topic-queue.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.topics | type == "array")' /tmp/ai-editorial-topic-queue.json >/dev/null
+          echo "SEO & Content Intelligence status, published-content inventory, topic proposals and AI Editorial execution queue passed."
       - name: Smoke test Cloudinary media workspace APIs
         if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
         env:
