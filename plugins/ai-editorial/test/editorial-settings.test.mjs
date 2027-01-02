@@ -9,6 +9,7 @@ test("defaults target substantial Indonesian editorial articles", () => {
   assert.equal(settings.wordCountTarget, 2000);
   assert.equal(settings.wordCountMax, 2500);
   assert.equal(settings.dailyEnabled, true);
+  assert.deepEqual(settings.trustedSourceUrls, []);
 });
 
 test("normalizes bounds and preserves configurable voice and SEO controls", () => {
@@ -44,4 +45,15 @@ test("builds model instructions from configurable article settings", () => {
   assert.match(rules, /Commercial investigation/);
   assert.match(rules, /Jangan sertakan FAQ/);
   assert.match(rules, /Jangan membuat rekomendasi structured data/);
+});
+
+test("accepts only HTTPS trusted research URLs and limits the list", () => {
+  const settings = normalizeEditorialSettings({ trustedSourceUrls: [
+    "https://www.aao.org/eye-health",
+    "http://example.com/not-secure",
+    "javascript:alert(1)",
+    ...Array.from({length: 12}, (_, index) => "https://example.org/source-" + index)
+  ] });
+  assert.equal(settings.trustedSourceUrls.length, 10);
+  assert.ok(settings.trustedSourceUrls.every((url) => url.startsWith("https://")));
 });
