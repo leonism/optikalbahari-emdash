@@ -12,7 +12,7 @@ export type TopicStrategy = {
 };
 export type ContentRecord = { id?: string; slug?: string; status?: string; data?: Record<string, unknown> };
 export type TopicProposal = {
-  id: string; title: string; primaryKeyword: string; category: string; status: "proposed" | "approved" | "rejected";
+  id: string; title: string; primaryKeyword: string; secondaryKeywords: string[]; category: string; status: "proposed" | "approved" | "rejected";
   opportunityScore: number; rationale: string[]; evidence: { analysedContent: number; closestMatches: Array<{title:string;slug:string;similarity:number}>; demandEvidence: "not-connected" | "provided-by-editor"; searchSignals?: {clicks:number;impressions:number;ctrPercent:number;averagePosition:number} | null };
   createdAt: string; updatedAt: string;
 };
@@ -97,7 +97,7 @@ export function discoverTopicProposals(strategyInput: unknown, records: ContentR
       closest<25?"No close title/content match was found in the available published-content sample.":"Related existing content was found; check whether an update is better than a new article.",
       demand?"Search Console metrics were supplied by an editor and are included as a demand signal; verify the reporting period and query match.":"No matching Search Console query evidence was supplied; the score uses content fit only and is not a demand forecast."
     ];
-    return {id:crypto.randomUUID(),title:candidate.title,primaryKeyword:candidate.primaryKeyword,category:candidate.category,status:strategy.approvalMode==="automatic"?"approved" as const:"proposed" as const,opportunityScore:score,rationale,evidence:{analysedContent:published.length,closestMatches:matches,demandEvidence:demand?"provided-by-editor" as const:"not-connected" as const,searchSignals:demand?{clicks:demand.clicks,impressions:demand.impressions,ctrPercent:demand.ctrPercent,averagePosition:demand.averagePosition}:null},createdAt:now,updatedAt:now};
+    return {id:crypto.randomUUID(),title:candidate.title,primaryKeyword:candidate.primaryKeyword,secondaryKeywords:[],category:candidate.category,status:strategy.approvalMode==="automatic"?"approved" as const:"proposed" as const,opportunityScore:score,rationale,evidence:{analysedContent:published.length,closestMatches:matches,demandEvidence:demand?"provided-by-editor" as const:"not-connected" as const,searchSignals:demand?{clicks:demand.clicks,impressions:demand.impressions,ctrPercent:demand.ctrPercent,averagePosition:demand.averagePosition}:null},createdAt:now,updatedAt:now};
   }).filter(item=>item.opportunityScore>=strategy.minimumOpportunityScore).sort((a,b)=>b.opportunityScore-a.opportunityScore).slice(0,strategy.maximumProposals);
 }
 export function parseTopicProposal(value: unknown, previous?: TopicProposal, now = new Date().toISOString()): TopicProposal {
@@ -105,5 +105,5 @@ export function parseTopicProposal(value: unknown, previous?: TopicProposal, now
   const row=value as Record<string,unknown>, title=clean(row.title,180), primaryKeyword=clean(row.primaryKeyword,120);
   if(!title||!primaryKeyword) throw new Error("A topic title and primary keyword are required.");
   const status=row.status==="approved"||row.status==="rejected"||row.status==="proposed"?row.status:previous?.status??"proposed";
-  return {id:previous?.id ?? (clean(row.id,80) || crypto.randomUUID()),title,primaryKeyword,category:clean(row.category,80)||"Umum",status,opportunityScore:previous?.opportunityScore??0,rationale:previous?.rationale??["Manually added by an editor."],evidence:previous?.evidence??{analysedContent:0,closestMatches:[],demandEvidence:"not-connected"},createdAt:previous?.createdAt??now,updatedAt:now};
+  const secondaryKeywords=Array.isArray(row.secondaryKeywords)?[...new Set((row.secondaryKeywords as unknown[]).map(item=>clean(item,120)).filter(Boolean))].slice(0,10):previous?.secondaryKeywords??[];\n  return {id:previous?.id ?? (clean(row.id,80) || crypto.randomUUID()),title,primaryKeyword,secondaryKeywords,category:clean(row.category,80)||"Umum",status,opportunityScore:previous?.opportunityScore??0,rationale:previous?.rationale??["Manually added by an editor."],evidence:previous?.evidence??{analysedContent:0,closestMatches:[],demandEvidence:"not-connected"},createdAt:previous?.createdAt??now,updatedAt:now};
 }
