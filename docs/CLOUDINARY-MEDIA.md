@@ -38,17 +38,17 @@ Open **Admin → Media Tools → Cloudinary**.
 - **Tags**: browse other existing tags.
 - **Recently uploaded**: shows assets created within the last 30 days, newest first.
 
-Use the grid or table layout. The table shows thumbnail, filename, public ID, folder, dimensions, format, file size, upload date, tags, and asset actions.
+Use the grid or table layout. Both layouts use a low-resolution Cloudinary WebP derivative (128 × 96 pixels, quality 10) rather than loading the original image. Clicking a thumbnail opens a larger preview modal, where the original can be opened separately. The derivative is optimized for a very small transfer size and targets less than 5 KB; exact byte size can vary with image content. The table shows thumbnail, filename, public ID, folder, dimensions, format, file size, upload date, tags, and a three-dot actions menu.
 
 The gallery loads 48 assets at a time and uses Cloudinary cursor pagination. Search and folder, tag, and structured-metadata filters are applied on the server. Google Reviews assets are excluded by the shared Cloudinary search expression.
 
 ## Asset management
 
-Each asset card exposes:
+Each asset exposes a three-dot actions menu in both grid and table layouts:
 
 - **Edit details**: display name, asset folder, tags, alternative text, and caption.
-- **Related**: inspect related assets and remove an individual relationship.
-- **Delete**: permanently delete the selected Cloudinary asset after confirmation.
+- **Related assets**: inspect related assets and remove an individual relationship.
+- **Delete from Cloudinary**: permanently delete the selected Cloudinary asset after confirmation.
 
 The edit form changes Cloudinary metadata and folder placement without changing the asset's immutable asset ID. Existing contextual metadata keys are preserved when alt text or captions are updated. Deleting an asset is permanent and should be used only when the asset is no longer needed anywhere.
 
@@ -59,7 +59,7 @@ A collection combines two Cloudinary-native organizational mechanisms:
 1. A collection-<slug> tag on every selected asset, which makes the group searchable and filterable as a curated collection.
 2. Cloudinary related-asset links, anchored on the first selected asset, which preserve explicit relationships between the assets.
 
-To create a collection, select at least two images on the current result page, enter a collection name, and choose **Create collection**. The action applies the collection tag to each selected asset and creates related-asset links in batches of up to ten.
+To create a collection, select at least two images on the current result page, enter a collection name, and choose **Create collection**. Workspace routes use EmDash plugin administration RBAC permissions (`plugins:read` for browsing and `plugins:manage` for Cloudinary mutations), rather than content capability identifiers, so collection creation is authorized correctly. The action applies the collection tag to each selected asset and creates related-asset links in batches of up to ten.
 
 Cloudinary related-asset links are bidirectional. Removing a relationship from the Related dialog removes the link from both assets. Removing a collection tag from an asset is available through Edit details.
 

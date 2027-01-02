@@ -8,7 +8,7 @@ export interface CloudinaryMediaToolsOptions {
 }
 
 const PLUGIN_ID = "cloudinary-media-tools";
-const PLUGIN_VERSION = "1.1.0";
+const PLUGIN_VERSION = "1.2.0";
 const ADMIN_ENTRY = "@optikalbahari/cloudinary-media-tools/admin";
 const COMPONENTS_ENTRY = "@optikalbahari/cloudinary-media-tools/astro";
 const CLOUDINARY_API = "https://api.cloudinary.com/v1_1/" + CLOUDINARY_CLOUD_NAME;
@@ -113,7 +113,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
   return definePlugin({
     id: PLUGIN_ID,
     version: PLUGIN_VERSION,
-    capabilities: ["network:request", "content:read", "content:write"],
+    capabilities: ["network:request"],
     allowedHosts: ["api.cloudinary.com"],
     admin: {
       entry: ADMIN_ENTRY,
@@ -142,7 +142,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
     },
     routes: {
       folders: {
-        permission: "content:read",
+        permission: "plugins:read",
         methods: ["GET"],
         handler: async (ctx) => {
           try {
@@ -155,7 +155,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       createFolder: {
-        permission: "content:write",
+        permission: "plugins:manage",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -181,7 +181,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       tags: {
-        permission: "content:read",
+        permission: "plugins:read",
         methods: ["GET"],
         handler: async (ctx) => {
           try {
@@ -194,7 +194,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       asset: {
-        permission: "content:read",
+        permission: "plugins:read",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -212,7 +212,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       updateAsset: {
-        permission: "content:write",
+        permission: "plugins:manage",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -271,7 +271,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       deleteAsset: {
-        permission: "content:write",
+        permission: "plugins:manage",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -296,7 +296,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       relateAssets: {
-        permission: "content:write",
+        permission: "plugins:manage",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -324,7 +324,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       unrelateAssets: {
-        permission: "content:write",
+        permission: "plugins:manage",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -352,7 +352,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       assets: {
-        permission: "content:read",
+        permission: "plugins:read",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
