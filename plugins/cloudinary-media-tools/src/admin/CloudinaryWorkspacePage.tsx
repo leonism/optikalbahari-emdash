@@ -87,7 +87,7 @@ function AssetActions({ onEdit, onRelated, onDelete, disabled = false }: {
   const action = (callback: () => void) => { setOpen(false); callback(); };
   return <div style={{ position: "relative", display: "inline-flex" }}>
     <button type="button" aria-label="Asset actions" aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen((current) => !current)} style={{ ...buttonStyle, minHeight: 34, minWidth: 36, padding: "4px 9px", fontSize: 20, lineHeight: 1 }}>⋯</button>
-    {open ? <div role="menu" style={{ position: "absolute", zIndex: 35, right: 0, top: "calc(100% + 5px)", width: 160, padding: 5, border, borderRadius: 9, background: "var(--kumo-card, Canvas)", color: "inherit", boxShadow: "0 12px 32px rgba(0,0,0,.2)" }}>
+    {open ? <div role="menu" style={{ position: "absolute", zIndex: 35, right: 0, bottom: "calc(100% + 5px)", width: 160, padding: 5, border, borderRadius: 9, background: "var(--kumo-card, Canvas)", color: "inherit", boxShadow: "0 12px 32px rgba(0,0,0,.2)" }}>
       <button type="button" role="menuitem" onClick={() => action(onEdit)} style={menuItemStyle}>Edit details</button>
       <button type="button" role="menuitem" onClick={() => action(onRelated)} style={menuItemStyle}>Related assets</button>
       <button type="button" role="menuitem" onClick={() => action(onDelete)} style={{ ...menuItemStyle, color: "#d66" }}>Delete asset</button>
