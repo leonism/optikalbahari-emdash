@@ -129,6 +129,7 @@ export function createPlugin(options: AiEditorialOptions) {
           const today = new Date().toISOString().slice(0,10);
           const current = budget && budget.utcDate === today ? budget : null;
           const lastResult = await ctx.kv.get(LAST_RUN_RESULT_KEY).catch(()=>null) as any;
+          const editorialSettings = await getEditorialSettings(ctx);
           let accountNeurons: number | null = null;
           let usageError: string | null = null;
           let modelCheck: {ready:boolean;error:string|null} = {ready:false,error:null};
@@ -146,8 +147,11 @@ export function createPlugin(options: AiEditorialOptions) {
             aiModelsReady: modelCheck.ready,
             modelCheckError: modelCheck.error,
             cloudinaryReady: cloudinarySafe,
+            editorialSettings,
             dailyAutomation: {
-              enabled: Boolean(dailyTask),
+              enabled: Boolean(dailyTask) && editorialSettings.dailyEnabled,
+              automationEnabled: editorialSettings.dailyEnabled,
+              articlesPerWeek: editorialSettings.articlesPerWeek,
               taskName: dailyTask?.name ?? null,
               time: await getDailyTime(ctx),
               timezone: SCHEDULE_TIMEZONE,
