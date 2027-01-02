@@ -188,6 +188,13 @@ jobs:
             --output /tmp/ai-editorial-schedule-save-result.json)"
           [[ "$SCHEDULE_STATUS" == "200" ]] || { cat /tmp/ai-editorial-schedule-save-result.json; echo "Schedule save returned HTTP $SCHEDULE_STATUS"; exit 1; }
           jq -e --arg time "$DAILY_TIME" '(.data // .) as $d | $d.ok == true and $d.dailyAutomation.enabled == true and $d.dailyAutomation.time == $time' /tmp/ai-editorial-schedule-save-result.json >/dev/null || { cat /tmp/ai-editorial-schedule-save-result.json; exit 1; }
+          curl --retry 5 --retry-all-errors --retry-delay 2 --fail --silent --show-error --location \
+            -H "Authorization: Bearer $EMDASH_TOKEN" \
+            -H "X-EmDash-Request: 1" \
+            -H "Accept: application/json" \
+            "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/status" \
+            --output /tmp/ai-editorial-status-after-schedule.json
+          jq -e --arg time "$DAILY_TIME" '(.data // .).dailyAutomation.time == $time' /tmp/ai-editorial-status-after-schedule.json >/dev/null
 
           # Verify calendar create, read-back, and delete without leaving test data behind.
           SMOKE_ID="ai-editorial-smoke-$(date +%s)"
