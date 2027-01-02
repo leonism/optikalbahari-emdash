@@ -4,7 +4,7 @@ import { apiFetch } from "@emdash-cms/admin";
 import { Badge, Button, Input, InputArea, Tabs } from "@cloudflare/kumo";
 import { ArrowsClockwiseIcon, MagnifyingGlassIcon, FloppyDiskIcon, CheckCircleIcon, FileTextIcon, SparkleIcon } from "@phosphor-icons/react";
 
-type Proposal={id:string;title:string;primaryKeyword:string;category:string;status:"proposed"|"approved"|"rejected";secondaryKeywords:string[];opportunityScore:number;rationale:string[];evidence:{analysedContent:number;closestMatches:Array<{title:string;slug:string;similarity:number}>;demandEvidence:string;searchSignals?:{clicks:number;impressions:number;ctrPercent:number;averagePosition:number}|null}};
+type Proposal={id:string;title:string;primaryKeyword:string;category:string;status:"proposed"|"approved"|"rejected";secondaryKeywords:string[];opportunityScore:number;rationale:string[];webSources?:Array<{title:string;url:string;snippet:string;query:string}>;briefStatus?:"not-created"|"draft"|"approved";contentBrief?:any;evidence:{analysedContent:number;closestMatches:Array<{title:string;slug:string;similarity:number}>;demandEvidence:string;searchSignals?:{clicks:number;impressions:number;ctrPercent:number;averagePosition:number}|null}};
 type Strategy={businessFocus:string;audience:string;categories:string[];focusKeywords:string[];seedTopics:Array<{title:string;primaryKeyword:string;category:string}>;searchDemand:Array<{keyword:string;clicks:number;impressions:number;ctrPercent:number;averagePosition:number}>;excludedTopics:string[];approvalMode:"manual"|"automatic";minimumOpportunityScore:number;maximumProposals:number};
 const muted:React.CSSProperties={color:"var(--color-kumo-subtle)",fontSize:13};
 const panel:React.CSSProperties={border:"1px solid var(--color-kumo-line)",borderRadius:10,padding:16,background:"var(--color-kumo-elevated)",minWidth:0};
@@ -38,8 +38,8 @@ export function TopicIntelligencePage(){
   }catch(e){setError(e instanceof Error?e.message:String(e));return false;}finally{setBusy(false);}
  }
  async function syncApproved(items:Proposal[]){
-  const approved=items.filter(x=>x.status==="approved");
-  const data=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topics:approved.map(x=>({id:x.id,topic:x.title,primaryKeyword:x.primaryKeyword,secondaryKeywords:x.secondaryKeywords??[],category:x.category,opportunityScore:x.opportunityScore,rationale:x.rationale}))})});
+  const approved=items.filter(x=>x.status==="approved"&&x.briefStatus==="approved"&&x.contentBrief);
+  const data=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topics:approved.map(x=>({id:x.id,topic:x.title,primaryKeyword:x.primaryKeyword,secondaryKeywords:x.secondaryKeywords??[],category:x.category,opportunityScore:x.opportunityScore,rationale:x.rationale,sourceUrls:(x.webSources??[]).map(source=>source.url).slice(0,5),contentBrief:x.contentBrief}))})});
   const payload=await data.json() as any,result=payload?.data??payload;
   if(!data.ok||payload?.success===false||result?.ok===false)throw new Error(result?.error||"Approved topics could not be transferred to AI Editorial.");
   return Number(result.imported??0)+Number(result.updated??0);
@@ -51,7 +51,33 @@ export function TopicIntelligencePage(){
    const data=await request("discover",{});
    setProposals(data.proposals??[]);
    const count=await syncApproved(data.createdProposals??[]);
-   setNotice((data.created??0)+" topic proposal(s) created from configured seed topics and focus keywords. "+(count??0)+" approved topic(s) synced to AI Editorial.");
+   setNotice((data.created??0)+" topic proposal(s) created from configured seed topics and focus keywords. "+(count??0)+" brief-approved topic(s) synced to AI Editorial.");
+  }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
+ }
+ async function researchAndDiscover(){
+  setError("");setNotice("");
+  const saved=await saveStrategy();if(!saved)return;
+  setBusy(true);
+  try{
+   const queries=[...new Set([...keywordsText.split("\\n"),...seedsText.split("\\n").map(line=>line.split("|")[1]??"")].map(x=>x.trim()).filter(Boolean))].slice(0,5);
+   if(!queries.length)throw new Error("Add at least one focus keyword or seed topic before researching the web.");
+   const webResearch=[];
+   for(const query of queries){webResearch.push(await request("research/search",{query}));}
+   const usable=webResearch.filter(item=>item.sourceCount>0);
+   if(!usable.length)throw new Error("The free web search returned no usable results. Check the query or try again later.");
+   const data=await request("discover",{webResearch:usable});
+   setProposals(data.proposals??[]);
+   const queued=await syncApproved(data.createdProposals??[]);
+   setNotice("Researched "+usable.length+" topic query(s) using free web search. "+(data.created??0)+" new proposal(s) created. "+(queued??0)+" approved briefs synced to AI Editorial.");
+  }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
+ }
+ async function approveBrief(item:Proposal){
+  setBusy(true);setError("");setNotice("");
+  try{
+   const data=await request("brief/approve",{id:item.id});
+   setProposals(data.proposals??[]);
+   const count=await syncApproved([data.proposal]);
+   setNotice("Content brief approved and "+count+" topic(s) sent to the AI Editorial execution queue.");
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
  }
  async function removeFromEditorialQueue(id:string){
@@ -62,10 +88,16 @@ export function TopicIntelligencePage(){
  async function updateProposal(item:Proposal,patch:Partial<Proposal>){
   setBusy(true);setError("");setNotice("");
   try{
-   const data=await request("proposal/save",{...item,...patch});setProposals(data.proposals??[]);
-   if(data.proposal?.status==="approved")await syncApproved([data.proposal]);
-   else await removeFromEditorialQueue(data.proposal?.id??item.id);
-   setNotice(data.proposal?.status==="approved"?"Topic approved and sent to the AI Editorial execution queue.":"Topic updated.");
+   const data=await request("proposal/save",{...item,...patch});
+   if(data.proposal?.status==="approved"){
+    const brief=await request("brief/generate",{id:data.proposal.id});
+    setProposals(brief.proposals??[]);
+    setNotice("Opportunity approved. A content brief is ready for your review. It has not been sent to AI Editorial yet.");
+   }else{
+    setProposals(data.proposals??[]);
+    await removeFromEditorialQueue(data.proposal?.id??item.id);
+    setNotice("Topic updated.");
+   }
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
  }
  async function analyseExisting(item:any){
@@ -98,11 +130,11 @@ export function TopicIntelligencePage(){
      <label style={{display:"grid",gap:6}}><strong>Minimum opportunity score</strong><span style={muted}>0 to 100, based on business fit and content gap.</span><Input type="number" min={0} max={100} value={String(strategy.minimumOpportunityScore)} onChange={(e:any)=>setStrategy({...strategy,minimumOpportunityScore:Number(e.target.value)})}/></label>
      <label style={{display:"grid",gap:6}}><strong>Maximum proposals</strong><span style={muted}>Maximum topics created per discovery run.</span><Input type="number" min={1} max={50} value={String(strategy.maximumProposals)} onChange={(e:any)=>setStrategy({...strategy,maximumProposals:Number(e.target.value)})}/></label>
     </div>
-    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Button icon={FloppyDiskIcon} loading={busy} onClick={()=>void saveStrategy()}>Save strategy</Button><Button variant="secondary" icon={SparkleIcon} loading={busy} onClick={()=>void discover()}>Discover topic opportunities</Button></div>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Button icon={FloppyDiskIcon} loading={busy} onClick={()=>void saveStrategy()}>Save strategy</Button><Button variant="secondary" icon={SparkleIcon} loading={busy} onClick={()=>void discover()}>Discover topic opportunities</Button><Button variant="secondary" icon={MagnifyingGlassIcon} loading={busy} onClick={()=>void researchAndDiscover()}>Research web &amp; discover</Button></div>
    </div>
    <div style={panel}><h2 style={{margin:"0 0 6px"}}>Topic proposals</h2><p style={muted}>Review the reason, closest existing-content matches and evidence limitations before approving a topic. Approval sends it to AI Editorial's execution queue.</p>
     {proposals.length===0?<p style={muted}>No proposals yet. Configure your focus keywords or seed topics, then run discovery.</p>:proposals.map(item=><article key={item.id} style={{borderTop:"1px solid var(--color-kumo-line)",padding:"14px 0",display:"grid",gap:8}}>
-     {editing===item.id?<><Input value={item.title} onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,title:e.target.value}:x))}/><Input value={item.primaryKeyword} onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,primaryKeyword:e.target.value}:x))}/><Input value={item.category} onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,category:e.target.value}:x))}/><Input value={(item.secondaryKeywords??[]).join(", ")} placeholder="Secondary keywords, separated by commas" onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,secondaryKeywords:e.target.value.split(",").map((v:string)=>v.trim()).filter(Boolean)}:x))}/><div style={{display:"flex",gap:8}}><Button size="sm" onClick={()=>{void updateProposal(item,{});setEditing(null)}}>Save</Button><Button size="sm" variant="secondary" onClick={()=>setEditing(null)}>Cancel</Button></div></>:<><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{item.title}</strong><Badge variant={item.status==="approved"?"success":item.status==="rejected"?"error":"secondary"}>{item.status}</Badge></div><div style={muted}>Keyword: {item.primaryKeyword} · {item.category}{item.secondaryKeywords?.length?" · Secondary: "+item.secondaryKeywords.join(", "):""} · Opportunity score: {item.opportunityScore}/100</div><ul style={{margin:"4px 0",paddingLeft:20}}>{item.rationale.map((reason,i)=><li key={i} style={muted}>{reason}</li>)}</ul>{item.evidence.closestMatches?.length>0&&<div style={muted}>Closest existing content: {item.evidence.closestMatches.map(x=>x.title+" ("+x.similarity+"%)").join("; ")}</div>}<div style={muted}>{item.evidence.searchSignals?`Search Console evidence: ${item.evidence.searchSignals.clicks} clicks · ${item.evidence.searchSignals.impressions} impressions · ${item.evidence.searchSignals.ctrPercent}% CTR · average position ${item.evidence.searchSignals.averagePosition}.`:"No matching Search Console evidence supplied. This score does not represent search volume, traffic potential or ranking probability."}</div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Button size="sm" variant="secondary" onClick={()=>setEditing(item.id)}>Edit</Button>{item.status!=="approved"&&<Button size="sm" icon={CheckCircleIcon} onClick={()=>void updateProposal(item,{status:"approved"})}>Approve and queue</Button>}{item.status!=="rejected"&&<Button size="sm" variant="secondary" onClick={()=>void updateProposal(item,{status:"rejected"})}>Reject</Button>}</div></>}
+     {editing===item.id?<><Input value={item.title} onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,title:e.target.value}:x))}/><Input value={item.primaryKeyword} onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,primaryKeyword:e.target.value}:x))}/><Input value={item.category} onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,category:e.target.value}:x))}/><Input value={(item.secondaryKeywords??[]).join(", ")} placeholder="Secondary keywords, separated by commas" onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,secondaryKeywords:e.target.value.split(",").map((v:string)=>v.trim()).filter(Boolean)}:x))}/><div style={{display:"flex",gap:8}}><Button size="sm" onClick={()=>{void updateProposal(item,{});setEditing(null)}}>Save</Button><Button size="sm" variant="secondary" onClick={()=>setEditing(null)}>Cancel</Button></div></>:<><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{item.title}</strong><Badge variant={item.status==="approved"?"success":item.status==="rejected"?"error":"secondary"}>{item.status}</Badge></div><div style={muted}>Keyword: {item.primaryKeyword} · {item.category}{item.secondaryKeywords?.length?" · Secondary: "+item.secondaryKeywords.join(", "):""} · Opportunity score: {item.opportunityScore}/100</div><ul style={{margin:"4px 0",paddingLeft:20}}>{item.rationale.map((reason,i)=><li key={i} style={muted}>{reason}</li>)}</ul>{item.evidence.closestMatches?.length>0&&<div style={muted}>Closest existing content: {item.evidence.closestMatches.map(x=>x.title+" ("+x.similarity+"%)").join("; ")}</div>}{item.webSources?.length>0&&<div style={{...panel,display:"grid",gap:6}}><strong>Web research sources</strong>{item.webSources.map((source,i)=><div key={i}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a><p style={muted}>{source.snippet}</p></div>)}</div>}{item.contentBrief&&<div style={{...panel,display:"grid",gap:8}}><div style={{display:"flex",justifyContent:"space-between",gap:8,flexWrap:"wrap"}}><strong>Content brief</strong><Badge variant={item.briefStatus==="approved"?"success":"secondary"}>{item.briefStatus==="approved"?"Approved for queue":"Ready for review"}</Badge></div><p style={muted}>{item.contentBrief.angle}</p><div><strong>Outline</strong><ol>{(item.contentBrief.outline??[]).map((section:any,i:number)=><li key={i}><strong>{section.heading}</strong><div style={muted}>{section.purpose}</div></li>)}</ol></div><div><strong>FAQ ideas</strong><ul>{(item.contentBrief.faqIdeas??[]).map((question:string,i:number)=><li key={i} style={muted}>{question}</li>)}</ul></div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>{item.briefStatus!=="approved"&&<Button size="sm" icon={CheckCircleIcon} loading={busy} onClick={()=>void approveBrief(item)}>Approve brief &amp; send to AI Editorial</Button>}</div></div>}<div style={muted}>{item.evidence.searchSignals?`Search Console evidence: ${item.evidence.searchSignals.clicks} clicks · ${item.evidence.searchSignals.impressions} impressions · ${item.evidence.searchSignals.ctrPercent}% CTR · average position ${item.evidence.searchSignals.averagePosition}.`:"No matching Search Console evidence supplied. This score does not represent search volume, traffic potential or ranking probability."}</div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Button size="sm" variant="secondary" onClick={()=>setEditing(item.id)}>Edit</Button>{item.status!=="approved"&&<Button size="sm" icon={CheckCircleIcon} onClick={()=>void updateProposal(item,{status:"approved"})}>Approve opportunity &amp; create brief</Button>}{item.status==="approved"&&!item.contentBrief&&<Button size="sm" icon={SparkleIcon} onClick={()=>void request("brief/generate",{id:item.id}).then(data=>{setProposals(data.proposals??[]);setNotice("Content brief generated for review.");}).catch(e=>setError(e instanceof Error?e.message:String(e)))}>Generate brief</Button>}{item.status!=="rejected"&&<Button size="sm" variant="secondary" onClick={()=>void updateProposal(item,{status:"rejected"})}>Reject</Button>}</div></>}
     </article>)}
    </div>
   </div>}
