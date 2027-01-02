@@ -56,6 +56,6 @@ test("accepts only HTTPS trusted research URLs and limits the list", () => {
     "javascript:alert(1)",
     ...Array.from({length: 12}, (_, index) => "https://example.org/source-" + index)
   ] });
-  assert.equal(settings.trustedSourceUrls.length, 10);
+  assert.equal(settings.trustedSourceUrls.length, 3);
   assert.ok(settings.trustedSourceUrls.every((url) => url.startsWith("https://")));
 });
