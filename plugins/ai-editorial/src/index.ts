@@ -149,6 +149,7 @@ export function createPlugin(options: AiEditorialOptions) {
             cloudinaryReady: cloudinarySafe,
             editorialSettings,
             dailyAutomation: {
+              topicQueueSize: DAILY_TOPICS.length,
               enabled: Boolean(dailyTask) && editorialSettings.dailyEnabled,
               automationEnabled: editorialSettings.dailyEnabled,
               articlesPerWeek: editorialSettings.articlesPerWeek,
