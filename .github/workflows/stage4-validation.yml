@@ -160,7 +160,7 @@ jobs:
             -H "Accept: application/json" \
             "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/status" \
             --output /tmp/ai-editorial-status.json
-          jq -e '(.data // .) as $d | $d.dailyAutomation.enabled == true and ($d.dailyAutomation.time | test("^([01][0-9]|2[0-3]):[0-5][0-9]$"))' /tmp/ai-editorial-status.json >/dev/null
+          jq -e '(.data // .) as $d | $d.version == "1.0.1" and $d.dailyAutomation.enabled == true and ($d.dailyAutomation.time | test("^([01][0-9]|2[0-3]):[0-5][0-9]$"))' /tmp/ai-editorial-status.json >/dev/null || { cat /tmp/ai-editorial-status.json; exit 1; }
 
           # Validate the schedule route before attempting a write, then save the existing time.
           jq -n '{time:"invalid"}' > /tmp/ai-editorial-schedule-invalid.json
