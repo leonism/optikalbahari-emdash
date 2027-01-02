@@ -35,13 +35,13 @@ test("automatic approval is configurable and approved proposals can be edited",a
 });
 test("inventory includes published posts and pages, not review records or drafts",async()=>{
  const plugin=createPlugin(),ctx=context([
-  {collection:"posts",id:"1",slug:"post",status:"published",data:{title:"Post"}},
+  {collection:"posts",id:"1",slug:"post",status:"published",data:{title:"Post",categories:["Frames"],tags:["Fit"]}},
   {collection:"pages",id:"2",slug:"page",status:"published",data:{title:"Page"}},
   {collection:"posts",id:"3",slug:"draft",status:"draft",data:{title:"Draft"}}
  ]);
  const result=await plugin.routes.inventory.handler(ctx);
  assert.equal(result.published,2);
- assert.equal(result.items.length,2);
+ assert.equal(result.items.length,2);\n assert.equal(result.items.find(item=>item.id==="1").collection,"posts");\n assert.deepEqual(result.items.find(item=>item.id==="1").categories,["Frames"]);\n assert.deepEqual(result.items.find(item=>item.id==="1").tags,["Fit"]);
 });
 
 test("free web research sources are attached to a proposal and a brief must be approved before hand-off",async()=>{
