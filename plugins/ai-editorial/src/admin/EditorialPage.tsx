@@ -36,6 +36,7 @@ const panel: React.CSSProperties = {
 
 export function EditorialPage() {
   const [activeTab, setActiveTab] = React.useState("overview");
+  const [planningTab, setPlanningTab] = React.useState("automation");
   const [status, setStatus] = React.useState<any>(null);
   const [queueEdits, setQueueEdits] = React.useState<Record<string,{topic:string;primaryKeyword:string}>>({});
   const [brief, setBrief] = React.useState(JSON.stringify(exampleBrief, null, 2));
@@ -259,10 +260,10 @@ export function EditorialPage() {
       </header>
 
       <div className="ai-main-tabs">
-        <Tabs variant="underline" value={activeTab} onValueChange={(value)=>{setActiveTab(value);if(value==="schedule"||value==="overview")void loadStatus();}} tabs={[
+        <Tabs variant="underline" value={activeTab} onValueChange={(value)=>{setActiveTab(value);if(value==="planning"||value==="overview")void loadStatus();}} tabs={[
           { value: "overview", label: "Overview" },
-          { value: "schedule", label: "Schedule" },
-          { value: "operations", label: "Editorial Operations" },
+          { value: "planning", label: "Plan & Schedule" },
+          { value: "research", label: "Research & Fact Check" },
           { value: "performance", label: "Performance & GEO" },
           { value: "draft", label: "Generate Draft" },
           { value: "settings", label: "Settings" }
@@ -317,7 +318,9 @@ export function EditorialPage() {
       </div>
 
       
-      <div hidden={activeTab !== "schedule"} style={panel}>
+      <div hidden={activeTab !== "planning"} style={panel}>
+        <Tabs variant="underline" value={planningTab} onValueChange={setPlanningTab} tabs={[{value:"automation",label:"Daily Automation"},{value:"queue",label:"Topic Queue"},{value:"calendar",label:"Editorial Calendar"},{value:"history",label:"Generation History"}]}/>
+        <div hidden={planningTab !== "automation"}>
         <div>
           <h2>Daily draft schedule</h2>
           <p style={muted}>Control the daily draft runner, its weekly cadence, and generation time. All generated articles remain unpublished. Time zone: Asia/Jakarta (WIB).</p>
@@ -344,17 +347,6 @@ export function EditorialPage() {
           <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><CheckCircleIcon size={16}/> Weekly cadence</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{articlesPerWeek} drafts</div><small style={muted}>Maximum scheduled runs</small></div>
           <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><ArrowsClockwiseIcon size={16}/> Automatic recovery</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>Enabled</div><small style={muted}>Retry after transient generation failures</small></div>
         </div>
-        <div style={{...panel,display:"grid",gap:10,marginBottom:12}}>
-          <div><strong>Upcoming topic queue</strong><p style={muted}>This is the actual execution queue. SEO &amp; Content Intelligence researches and approves topics; AI Editorial owns the final queued title, keyword, order and generation schedule. A topic is removed automatically after a draft is successfully created.</p></div>
-          {daily.topicQueue?.length ? daily.topicQueue.map((topic:any,index:number)=><div key={topic.id??index} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:10,alignItems:"end",borderTop:"1px solid var(--color-kumo-line)",paddingTop:10}}>
-            <div style={{display:"grid",gap:8,minWidth:0}}>
-              <Input size="sm" label="Article topic" value={queueEdits[topic.id]?.topic??topic.topic} onChange={(event)=>setQueueEdits(current=>({...current,[topic.id]:{topic:event.target.value,primaryKeyword:current[topic.id]?.primaryKeyword??topic.primaryKeyword}}))}/>
-              <Input size="sm" label="Primary keyword" value={queueEdits[topic.id]?.primaryKeyword??topic.primaryKeyword} onChange={(event)=>setQueueEdits(current=>({...current,[topic.id]:{topic:current[topic.id]?.topic??topic.topic,primaryKeyword:event.target.value}}))}/>
-              <small style={muted}>Source: {topic.source==="seo-content-intelligence"?"SEO & Content Intelligence":topic.source==="manual-override"?"Edited in AI Editorial":"Manual editorial entry"}{topic.category?" · "+topic.category:""}</small>
-            </div>
-            <div style={{display:"grid",gap:6}}><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,false)}>Save</Button><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,true)}>Remove</Button></div>
-          </div>) : <p style={muted}>No approved topics are queued. Open SEO &amp; Content Intelligence → New Content to discover and approve topics. Automation will skip generation while this queue is empty.</p>}
-        </div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--color-kumo-line)" }}>
           {daily.nextRunAt ? <span style={muted}>Next run: {formatTime(daily.nextRunAt)} WIB</span> : <span style={muted}>Next run: Not scheduled</span>}
           {daily.lastRunAt ? <span style={muted}>Last run: {formatTime(daily.lastRunAt)} WIB</span> : <span style={muted}>Last run: No previous run</span>}
@@ -367,7 +359,21 @@ export function EditorialPage() {
         {daily.lastResult?.status === "failed" && daily.lastResult?.nextRetryAt ? <p style={{...muted,marginTop:6}}>Automatic retry scheduled: {formatTime(daily.lastResult.nextRetryAt)} WIB</p> : null}
         {daily.lastResult?.status === "failed" && daily.lastResult?.date === daily.today && Number(daily.lastResult?.attempts ?? 1) < 2 ? <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginTop:8}}><Button type="button" variant="secondary" size="sm" icon={ArrowsClockwiseIcon} loading={retrying} onClick={()=>void retryFailedRun()}>Retry failed draft now</Button><small style={muted}>Uses the one remaining retry allowed for today's schedule.</small></div>:null}
 
-        {daily.history?.length ? <div style={{marginTop:14,borderTop:"1px solid var(--color-kumo-line)",paddingTop:12}}>
+        </div>
+        <div hidden={planningTab !== "queue"}><div style={{...panel,display:"grid",gap:10,marginBottom:12}}>
+          <div><strong>Upcoming topic queue</strong><p style={muted}>This is the actual execution queue. SEO &amp; Content Intelligence researches and approves topics; AI Editorial owns the final queued title, keyword, order and generation schedule. A topic is removed automatically after a draft is successfully created.</p></div>
+          {daily.topicQueue?.length ? daily.topicQueue.map((topic:any,index:number)=><div key={topic.id??index} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:10,alignItems:"end",borderTop:"1px solid var(--color-kumo-line)",paddingTop:10}}>
+            <div style={{display:"grid",gap:8,minWidth:0}}>
+              <Input size="sm" label="Article topic" value={queueEdits[topic.id]?.topic??topic.topic} onChange={(event)=>setQueueEdits(current=>({...current,[topic.id]:{topic:event.target.value,primaryKeyword:current[topic.id]?.primaryKeyword??topic.primaryKeyword}}))}/>
+              <Input size="sm" label="Primary keyword" value={queueEdits[topic.id]?.primaryKeyword??topic.primaryKeyword} onChange={(event)=>setQueueEdits(current=>({...current,[topic.id]:{topic:current[topic.id]?.topic??topic.topic,primaryKeyword:event.target.value}}))}/>
+              <small style={muted}>Source: {topic.source==="seo-content-intelligence"?"SEO & Content Intelligence":topic.source==="manual-override"?"Edited in AI Editorial":"Manual editorial entry"}{topic.category?" · "+topic.category:""}</small>
+            </div>
+            <div style={{display:"grid",gap:6}}><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,false)}>Save</Button><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,true)}>Remove</Button></div>
+          </div>) : <p style={muted}>No approved topics are queued. Open SEO &amp; Content Intelligence → New Content to discover and approve topics. Automation will skip generation while this queue is empty.</p>}
+        </div>
+        </div>
+        <div hidden={planningTab !== "calendar"}><EditorialOperationsPanel mode="calendar" /></div>
+        <div hidden={planningTab !== "history"}>{daily.history?.length ? <div style={{marginTop:14,borderTop:"1px solid var(--color-kumo-line)",paddingTop:12}}>
           <h3 style={{display:"flex",alignItems:"center",gap:8,marginTop:0}}><ArrowsClockwiseIcon size={17}/> Recent generation history</h3>
           <div style={{display:"grid",gap:8}}>{daily.history.slice(0,8).map((entry:any,index:number)=><div key={(entry.startedAt??entry.date??"run")+"-"+index} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",padding:"8px 0",borderBottom:"1px solid var(--color-kumo-line)"}}>
             <div><strong>{entry.title || (entry.status==="failed"?"Generation failed":entry.status==="skipped"?"Run skipped":"Generation run")}</strong><div style={muted}>{entry.date}{entry.wordCount? " · "+entry.wordCount+" words":""}{entry.qualityScore!=null?" · quality "+entry.qualityScore+"/100":""}</div>{entry.error?<small style={{color:"var(--color-kumo-danger)"}}>{entry.error}</small>:null}</div>
@@ -426,11 +432,11 @@ export function EditorialPage() {
           <h3>Possible keyword overlap</h3>
           {seoAnalysis.cannibalization?.length ? <ul>{seoAnalysis.cannibalization.map((item: any) => <li key={item.slug}><a href={item.url}>{item.title}</a> · {item.score}% overlap</li>)}</ul> : <p style={muted}>No strong keyword overlap detected in the available content sample.</p>}
           <p style={muted}>Scores and similarity are editorial heuristics, not Google ranking predictions. Results cover the first 100 posts and 100 pages returned by EmDash.</p>
-        </div> : null}
+        </div> : null}</div>
       </div>
 
-      <div hidden={activeTab !== "operations"} style={panel}>
-        <EditorialOperationsPanel mode="operations" />
+      <div hidden={activeTab !== "research"} style={panel}>
+        <EditorialOperationsPanel mode="research" />
       </div>
       <div hidden={activeTab !== "performance"} style={panel}>
         <EditorialOperationsPanel mode="performance" />
