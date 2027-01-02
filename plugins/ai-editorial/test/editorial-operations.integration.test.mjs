@@ -2,6 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createPlugin } from "../src/index.ts";
 
+test("integration: all plugin routes declare valid EmDash RBAC permissions", () => {
+  const plugin = createPlugin({ accountId:"test-account" });
+  const validPermissions = new Set(["content:read", "content:create", "editorial:manage"]);
+  for (const [routeName, route] of Object.entries(plugin.routes)) {
+    assert.ok(validPermissions.has(route.permission), `${routeName} declares invalid RBAC permission: ${route.permission}`);
+  }
+});
+
 function fakeKv(){
   const values = new Map();
   const revisions = new Map();
