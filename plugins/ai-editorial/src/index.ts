@@ -649,7 +649,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
     let editorialReviewed=false;
     if(brief.editorialSettings.researchDepth==="deep"){
       try{
-        const reviewPrompt=buildPrompt(brief,research)+"\\n\\nEDITORIAL SECOND-PASS REVIEW: Improve the draft below before it is saved. Strengthen depth, originality, usefulness, clarity, flow, semantic coverage, and non-repetition. Check every factual statement against the supplied source excerpts. Keep Indonesian language, the exact topic and keywords, the configured word-count range, and all editorial guardrails. Do not invent sources, data, product specifications, medical claims, or URLs. Return the complete revised JSON using the exact required schema.\\nDRAFT TO REVIEW:\\n"+JSON.stringify(generated.article);
+        const reviewPrompt=buildPrompt(brief,research)+"\n\nEDITORIAL SECOND-PASS REVIEW: Improve the draft below before it is saved. Strengthen depth, originality, usefulness, clarity, flow, semantic coverage, and non-repetition. Check every factual statement against the supplied source excerpts. Keep Indonesian language, the exact topic and keywords, the configured word-count range, and all editorial guardrails. Do not invent sources, data, product specifications, medical claims, or URLs. Return the complete revised JSON using the exact required schema.\nDRAFT TO REVIEW:\n"+JSON.stringify(generated.article);
         const reviewed=await generateArticle(options.accountId,token,reviewPrompt);
         actualNeurons+=reviewed.neurons;
         const reviewedArticle=validateArticle(reviewed.article,researchedUrls,brief.editorialSettings,brief.primaryKeyword);
