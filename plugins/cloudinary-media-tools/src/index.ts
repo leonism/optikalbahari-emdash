@@ -106,7 +106,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
   return definePlugin({
     id: PLUGIN_ID,
     version: PLUGIN_VERSION,
-    capabilities: ["network:request"],
+    capabilities: ["network:request", "content:read", "content:write"],
     allowedHosts: ["api.cloudinary.com"],
     admin: {
       entry: ADMIN_ENTRY,
@@ -135,6 +135,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
     },
     routes: {
       folders: {
+        permission: "content:read",
         methods: ["GET"],
         handler: async (ctx) => {
           try {
@@ -147,6 +148,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       createFolder: {
+        permission: "content:write",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -172,6 +174,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       tags: {
+        permission: "content:read",
         methods: ["GET"],
         handler: async (ctx) => {
           try {
@@ -184,6 +187,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       asset: {
+        permission: "content:read",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -200,6 +204,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       updateAsset: {
+        permission: "content:write",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -233,6 +238,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       deleteAsset: {
+        permission: "content:write",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -255,6 +261,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       relateAssets: {
+        permission: "content:write",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -278,6 +285,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       unrelateAssets: {
+        permission: "content:write",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -301,6 +309,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       assets: {
+        permission: "content:read",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
