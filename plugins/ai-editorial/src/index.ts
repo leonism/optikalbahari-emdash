@@ -137,7 +137,8 @@ export function createPlugin(options: AiEditorialOptions) {
           }
           return {
             version: VERSION,
-            ready: Boolean(options.accountId && token && cloudinarySafe && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN && modelCheck.ready),
+            ready: Boolean(options.accountId && token && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN && modelCheck.ready),
+            featuredImageReady: cloudinarySafe,
             cloudflareTokenReady: Boolean(token),
             aiModelsReady: modelCheck.ready,
             modelCheckError: modelCheck.error,
