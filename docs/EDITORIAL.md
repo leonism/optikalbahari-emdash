@@ -59,7 +59,7 @@ The Overview panel reports text-generation readiness, optional featured-image av
 2. Enable or pause **daily draft automation**.
 3. Choose the number of articles per week (1–7) and a generation time using the 24-hour clock.
 4. Select **Save schedule and automation**.
-5. Confirm the saved settings, upcoming run, topic queue size, latest outcome, and recent generation history. Failed attempts display their reason and scheduled automatic retry.
+5. Confirm the saved settings, upcoming run, topic queue size, latest outcome, and recent generation history. Failed attempts display their reason and scheduled automatic retry. When the daily retry remains available, an editor can trigger it immediately from the Schedule card.
 
 The schedule uses **Asia/Jakarta (WIB)**. The default time is **08:00 WIB**. The time can be changed from the interface; it is not hard-coded as an unchangeable 08:00 appointment.
 
@@ -419,6 +419,7 @@ All routes are registered by the plugin under:
 |---|---|---|
 | `status` | GET | Integration readiness, model access, schedule, and usage status. |
 | `daily-schedule` | POST | Save the daily generation time in `HH:MM` format (WIB). |
+| `daily-retry` | POST | Manually start the one remaining retry for a failed generation on the current Jakarta day. It respects pause and daily retry limits. |
 | `settings` | GET | Read persistent global editorial settings. |
 | `settings/save` | POST | Save and verify persistent global editorial settings. |
 | `generate` | POST | Generate a draft from a structured brief. |
