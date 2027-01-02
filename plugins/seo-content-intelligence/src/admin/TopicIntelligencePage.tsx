@@ -24,7 +24,7 @@ export function TopicIntelligencePage(){
    const [settings,topics,content]=await Promise.all([request("settings"),request("proposals"),request("inventory")]);
    const s={...emptyStrategy,...settings.settings};
    setStrategy(s);setCategoriesText(s.categories.join("\n"));setKeywordsText(s.focusKeywords.join("\n"));setSeedsText(s.seedTopics.map(x=>[x.title,x.primaryKeyword,x.category].join(" | ")).join("\n"));setExcludedText(s.excludedTopics.join("\n"));
-   setProposals(topics.proposals??[]);setInventory(content.items??[]);setInventoryCount(content.published??0);
+   setProposals(topics.proposals??[]);setInventory(content.items??[]);setInventoryCount(content.published??0);await syncApproved(topics.proposals??[]);
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setLoading(false);}
  }
  React.useEffect(()=>{void load();},[]);
@@ -33,13 +33,13 @@ export function TopicIntelligencePage(){
   try{
    const seeds=seedsText.split("\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>({title:x[0],primaryKeyword:x[1],category:x[2]||"Umum"}));
    const data=await request("settings/save",{...strategy,categories:categoriesText.split("\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\n").map(x=>x.trim()).filter(Boolean),seedTopics:seeds,excludedTopics:excludedText.split("\n").map(x=>x.trim()).filter(Boolean)});
-   setStrategy(data.settings);setNotice("Topic strategy saved and verified.");
+   setStrategy(data.settings);setNotice("Topic strategy saved and verified.");return true;
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
  }
  async function syncApproved(items:Proposal[]){
   const approved=items.filter(x=>x.status==="approved");
   if(!approved.length)return;
-  const data=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topics:approved.map(x=>({id:x.id,topic:x.title,primaryKeyword:x.primaryKeyword,secondaryKeywords:[],category:x.category,opportunityScore:x.opportunityScore,rationale:x.rationale}))})});
+  const data=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({replace:true,topics:approved.map(x=>({id:x.id,topic:x.title,primaryKeyword:x.primaryKeyword,secondaryKeywords:[],category:x.category,opportunityScore:x.opportunityScore,rationale:x.rationale}))})});
   const payload=await data.json() as any,result=payload?.data??payload;
   if(!data.ok||payload?.success===false||result?.ok===false)throw new Error(result?.error||"Approved topics could not be transferred to AI Editorial.");
   return result.imported??0;
@@ -58,7 +58,7 @@ export function TopicIntelligencePage(){
   setBusy(true);setError("");setNotice("");
   try{
    const data=await request("proposal/save",{...item,...patch});setProposals(data.proposals??[]);
-   if(patch.status==="approved")await syncApproved([data.proposal]);
+   await syncApproved(data.proposals??[]);
    setNotice(patch.status==="approved"?"Topic approved and sent to the AI Editorial execution queue.":"Topic updated.");
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
  }
