@@ -85,11 +85,12 @@ export function EditorialPage() {
       });
       const payload = await response.json() as any;
       const data = payload?.data ?? payload;
-      if (!response.ok || payload?.success === false || data?.ok === false) {
-        throw new Error(data?.error || payload?.error?.message || "Unable to save the schedule.");
+      if (!response.ok || payload?.success === false || data?.ok !== true || !data?.dailyAutomation) {
+        throw new Error(data?.error || payload?.error?.message || "The server did not confirm that the schedule was saved.");
       }
       setStatus((current: any) => ({ ...current, dailyAutomation: data.dailyAutomation }));
-      setNotice("Daily schedule saved.");
+      setScheduleTime(data.dailyAutomation.time ?? scheduleTime);
+      setNotice("Daily schedule saved and verified.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -174,7 +175,7 @@ export function EditorialPage() {
       <header className="ai-page-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap", marginBottom: 20 }}>
         <div className="ai-page-heading">
           <h1 style={{ margin: 0 }}>AI Editorial</h1>
-          <p style={muted}>Plan, analyse and prepare search-focused articles. Drafts remain unpublished until reviewed.</p>
+          <p style={muted}>Plan, analyse and prepare search-focused articles. Drafts remain unpublished until reviewed. <span aria-hidden="true">·</span> <strong>WORKSPACE</strong> · Manage your editorial workflow from one place.</p>
         </div>
         <div className="ai-page-actions">
           <Button type="button" variant="secondary" size="sm" icon={ArrowsClockwiseIcon} loading={refreshing} onClick={() => void loadStatus()}>
@@ -184,16 +185,13 @@ export function EditorialPage() {
         </div>
       </header>
 
-      <div style={{ marginBottom: 16 }}>
-        <p style={{ ...muted, margin: 0 }}>WORKSPACE <span aria-hidden="true">·</span> Manage your editorial workflow from one place</p>
-      </div>
-
       <div className="ai-main-tabs">
         <Tabs variant="underline" value={activeTab} onValueChange={setActiveTab} tabs={[
           { value: "overview", label: "Overview" },
           { value: "schedule", label: "Schedule" },
           { value: "seo", label: "SEO Optimiser" },
           { value: "operations", label: "Editorial Operations" },
+          { value: "performance", label: "Performance & GEO" },
           { value: "draft", label: "Generate Draft" }
         ]} />
       </div>
@@ -204,7 +202,7 @@ export function EditorialPage() {
             <h2>Integration status</h2>
             <p style={{ ...muted, margin: 0 }}>Service connections, model access and usage safeguards at a glance.</p>
           </div>
-          <span style={{ ...muted, whiteSpace: "nowrap" }}>{status?.ready ? "Generation ready" : "Readiness checks"}</span>
+
         </div>
         <div className="ai-integration-grid">
           <div className="ai-integration-item">
@@ -323,7 +321,10 @@ export function EditorialPage() {
       </div>
 
       <div hidden={activeTab !== "operations"} style={panel}>
-        <EditorialOperationsPanel />
+        <EditorialOperationsPanel mode="operations" />
+      </div>
+      <div hidden={activeTab !== "performance"} style={panel}>
+        <EditorialOperationsPanel mode="performance" />
       </div>
 
       <div hidden={activeTab !== "draft"} style={panel}>
