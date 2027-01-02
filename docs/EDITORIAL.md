@@ -201,9 +201,9 @@ Claim coverage is a lexical overlap signal, not semantic verification. Every cla
 
 The draft generator can also use up to three supplied HTTPS sources as research context. It only allows references from the supplied source URLs into the generated article; it does not invent a bibliography.
 
-### Editorial Calendar
+## Plan & Schedule: Editorial Calendar
 
-Use the calendar to plan topics independently of the automatic daily draft schedule.
+Open **Plan & Schedule → Editorial Calendar** to plan topics independently of the automatic daily draft schedule.
 
 Each calendar item contains:
 
