@@ -345,7 +345,7 @@ export function EditorialPage() {
         {daily.history?.length ? <div style={{marginTop:14,borderTop:"1px solid var(--color-kumo-line)",paddingTop:12}}>
           <h3 style={{display:"flex",alignItems:"center",gap:8,marginTop:0}}><ArrowsClockwiseIcon size={17}/> Recent generation history</h3>
           <div style={{display:"grid",gap:8}}>{daily.history.slice(0,8).map((entry:any,index:number)=><div key={(entry.startedAt??entry.date??"run")+"-"+index} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",padding:"8px 0",borderBottom:"1px solid var(--color-kumo-line)"}}>
-            <div><strong>{entry.title || (entry.status==="failed"?"Generation failed":entry.status==="skipped"?"Run skipped":"Generation run")}</strong><div style={muted}>{entry.date}{entry.wordCount? " · "+entry.wordCount+" words":""}</div>{entry.error?<small style={{color:"var(--color-kumo-danger)"}}>{entry.error}</small>:null}</div>
+            <div><strong>{entry.title || (entry.status==="failed"?"Generation failed":entry.status==="skipped"?"Run skipped":"Generation run")}</strong><div style={muted}>{entry.date}{entry.wordCount? " · "+entry.wordCount+" words":""}{entry.qualityScore!=null?" · quality "+entry.qualityScore+"/100":""}</div>{entry.error?<small style={{color:"var(--color-kumo-danger)"}}>{entry.error}</small>:null}</div>
             <Badge variant={entry.status==="success"?"success":entry.status==="failed"?"error":"secondary"}>{entry.status}</Badge>
           </div>)}</div>
         </div>:null}
