@@ -60,6 +60,12 @@ async function cloudinaryRequest(ctx: any, path: string, init: RequestInit = {})
   return body;
 }
 
+function isGoogleReviewsAsset(asset: Record<string, unknown>): boolean {
+  const folder = String(asset.asset_folder ?? asset.folder ?? "").toLowerCase();
+  const publicId = String(asset.public_id ?? "").toLowerCase();
+  return folder === "google-reviews" || folder.startsWith("google-reviews/") || publicId.startsWith("google-reviews/");
+}
+
 function buildAssetExpression(input: Record<string, unknown>): string {
   const filters: string[] = [];
   const folder = typeof input.folder === "string" ? input.folder.trim() : "";
@@ -159,7 +165,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             if (!name || name.length > 255 || name.split("/").some((part) => !part || part === "." || part === "..")) {
               return { ok: false, error: "Enter a valid folder path." };
             }
-            if (name === "google-reviews" || name.startsWith("google-reviews/")) {
+            if (name.toLowerCase() === "google-reviews" || name.toLowerCase().startsWith("google-reviews/")) {
               return { ok: false, error: "The Google Reviews folder is managed separately and cannot be changed here." };
             }
             const result = await cloudinaryRequest(ctx, "/folders", {
@@ -197,6 +203,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             const assetId = typeof input.assetId === "string" ? input.assetId.trim() : "";
             if (!assetId || !/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
             const body = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId) + "?related=true");
+            if (isGoogleReviewsAsset(body as Record<string, unknown>)) return { ok: false, error: "Google Reviews assets are managed separately." };
             return { ok: true, asset: body };
           } catch (error) {
             ctx.log?.error?.({ err: error }, "Cloudinary asset detail lookup failed");
@@ -213,16 +220,23 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
             const assetId = typeof input.assetId === "string" ? input.assetId : "";
             if (!/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
+            const current = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId));
+            if (isGoogleReviewsAsset(current as Record<string, unknown>)) return { ok: false, error: "Google Reviews assets are managed separately." };
             const body: Record<string, unknown> = {};
             if (typeof input.displayName === "string") {
               const displayName = input.displayName.trim().slice(0, 255);
               if (displayName.includes("/")) return { ok: false, error: "Display names cannot contain a forward slash." };
               body.display_name = displayName;
             }
-            if (typeof input.folder === "string") body.asset_folder = input.folder.trim().replace(/^\/+|\/+$/g, "");
+            if (typeof input.folder === "string") {
+              const targetFolder = input.folder.trim().replace(/^\/+|\/+$/g, "");
+              if (targetFolder.toLowerCase() === "google-reviews" || targetFolder.toLowerCase().startsWith("google-reviews/")) {
+                return { ok: false, error: "The Google Reviews folder is managed separately and cannot be used here." };
+              }
+              body.asset_folder = targetFolder;
+            }
             if (Array.isArray(input.tags)) body.tags = input.tags.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean).join(",");
             if (typeof input.alt === "string" || typeof input.caption === "string") {
-              const current = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId));
               const context = { ...(current.context ?? {}) };
               if (typeof input.alt === "string") {
                 if (input.alt.trim()) context.alt = input.alt.trim().replace(/[|=]/g, " ");
@@ -261,6 +275,8 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
             const assetId = typeof input.assetId === "string" ? input.assetId : "";
             if (!/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
+            const current = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId));
+            if (isGoogleReviewsAsset(current as Record<string, unknown>)) return { ok: false, error: "Google Reviews assets are managed separately." };
             const params = new URLSearchParams();
             params.append("asset_ids[]", assetId);
             const result = await cloudinaryRequest(ctx, "/resources/", {
@@ -287,6 +303,10 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             if (!/^[a-f0-9]{32}$/i.test(assetId) || assetIds.length < 1 || assetIds.length > 10 || assetIds.some((id) => !/^[a-f0-9]{32}$/i.test(id) || id === assetId)) {
               return { ok: false, error: "Choose one anchor asset and between one and ten different related assets." };
             }
+            const related = await Promise.all([assetId, ...assetIds].map((id) => cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(id))));
+            if (related.some((asset) => isGoogleReviewsAsset(asset as Record<string, unknown>))) {
+              return { ok: false, error: "Google Reviews assets cannot be added to general Cloudinary collections." };
+            }
             const result = await cloudinaryRequest(ctx, "/resources/related_assets/" + encodeURIComponent(assetId), {
               method: "POST",
               headers: { "Content-Type": "application/json" },
@@ -310,6 +330,10 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             const assetIds = Array.isArray(input.assetIds) ? input.assetIds.filter((item): item is string => typeof item === "string") : [];
             if (!/^[a-f0-9]{32}$/i.test(assetId) || assetIds.length < 1 || assetIds.length > 100 || assetIds.some((id) => !/^[a-f0-9]{32}$/i.test(id) || id === assetId)) {
               return { ok: false, error: "A valid anchor asset and related asset IDs are required." };
+            }
+            const related = await Promise.all([assetId, ...assetIds].map((id) => cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(id))));
+            if (related.some((asset) => isGoogleReviewsAsset(asset as Record<string, unknown>))) {
+              return { ok: false, error: "Google Reviews asset relationships are managed separately." };
             }
             const result = await cloudinaryRequest(ctx, "/resources/related_assets/" + encodeURIComponent(assetId), {
               method: "DELETE",
