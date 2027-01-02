@@ -9,6 +9,7 @@ import {
   WarningCircleIcon,
 } from "@phosphor-icons/react";
 import { EditorialOperationsPanel } from "./EditorialOperationsPanel";
+import { EditorialSettingsPanel } from "./EditorialSettingsPanel";
 
 const exampleBrief = {
   topic: "Panduan memilih kacamata untuk aktivitas sehari-hari",
@@ -200,7 +201,8 @@ export function EditorialPage() {
           { value: "seo", label: "SEO Optimiser" },
           { value: "operations", label: "Editorial Operations" },
           { value: "performance", label: "Performance & GEO" },
-          { value: "draft", label: "Generate Draft" }
+          { value: "draft", label: "Generate Draft" },
+          { value: "settings", label: "Settings" }
         ]} />
       </div>
 
@@ -337,6 +339,10 @@ export function EditorialPage() {
       </div>
       <div hidden={activeTab !== "performance"} style={panel}>
         <EditorialOperationsPanel mode="performance" />
+      </div>
+
+      <div hidden={activeTab !== "settings"} style={panel}>
+        <EditorialSettingsPanel />
       </div>
 
       <div hidden={activeTab !== "draft"} style={panel}>
