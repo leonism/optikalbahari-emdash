@@ -414,10 +414,17 @@ function nextDailyRunAt(time:string):string{
 }
 
 async function ensureDailySchedule(ctx:any,overrideTime?:string):Promise<{name:string;schedule:string;nextRunAt:string;lastRunAt:string|null}|null>{
-  if(typeof ctx.cron?.schedule!=="function")return null;
+  if(typeof ctx.cron?.schedule!=="function"||typeof ctx.cron?.list!=="function")return null;
   const time=overrideTime??await getDailyTime(ctx);
   const schedule=dailyTimeToUtcCron(time);
-  await ctx.cron.schedule(DAILY_TASK,{schedule});
+  const currentTasks=await ctx.cron.list();
+  let task=Array.isArray(currentTasks)?currentTasks.find((item:any)=>item.name===DAILY_TASK):null;
+  if(!task||task.schedule!==schedule){
+    await ctx.cron.schedule(DAILY_TASK,{schedule});
+    const updatedTasks=await ctx.cron.list();
+    task=Array.isArray(updatedTasks)?updatedTasks.find((item:any)=>item.name===DAILY_TASK):null;
+  }
+  if(!task)return null;
   const lastRun=await ctx.kv.get(LAST_RUN_KEY).catch(()=>null);
   return {name:DAILY_TASK,schedule,nextRunAt:nextDailyRunAt(time),lastRunAt:typeof lastRun==="string"?lastRun:null};
 }
