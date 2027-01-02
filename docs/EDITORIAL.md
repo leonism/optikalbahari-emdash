@@ -39,7 +39,7 @@ The workspace groups the work into six areas:
 | Area | Purpose |
 |---|---|
 | Overview | Check integrations, model access, and usage safeguards. |
-| Schedule | Configure the daily draft time and review its active state and next/last run details. |
+| Schedule | Configure the daily draft time and review its active state and next/last run details, including whether the latest attempt succeeded or failed. |
 | SEO Optimiser | Analyse a draft or existing article and review on-page SEO and content opportunities. |
 | Editorial Operations | Research sources, review claims, and plan topics in the editorial calendar. |
 | Performance & GEO | Import page-level analytics, review SEO opportunities, assess GEO content readiness, and record manual AI-search observations. |
@@ -57,7 +57,7 @@ The Overview panel reports whether the existing Cloudflare and Cloudinary integr
 2. Find **Draft generation time (WIB)**.
 3. Select a time using the 24-hour clock.
 4. Select **Save schedule**.
-5. Confirm the updated schedule state and next run in the Schedule panel. A success message appears only after the server confirms the save.
+5. Confirm the updated schedule state and next run in the Schedule panel. The panel also reports the latest generation outcome and displays the failure reason when a run does not create a draft.
 
 The schedule uses **Asia/Jakarta (WIB)**. The default time is **08:00 WIB**. The time can be changed from the interface; it is not hard-coded as an unchangeable 08:00 appointment.
 
@@ -416,7 +416,7 @@ The API is authenticated through the EmDash admin request context and enforces t
 
 ### Daily draft did not appear
 
-The daily task records its attempt in the Worker logs. If Workers AI returns malformed or truncated JSON, the plugin retries generation once with stricter JSON-only instructions before stopping. Check the Worker logs for `AI editorial daily draft failed` and the reported reason. A failed generation does not create a post; a successful run creates an unpublished post under **Content → Posts → Drafts**. The schedule status should be treated as an execution timestamp, not proof that a draft was saved.
+The daily task records its attempt and result in EmDash KV and the Worker logs. The Schedule panel displays the latest run outcome, draft title on success, or the failure reason on error. If Workers AI returns malformed or truncated JSON, the plugin retries generation once with stricter JSON-only instructions before stopping. Check the Worker logs for `AI editorial daily draft failed` and the reported reason. A failed generation does not create a post; a successful run creates an unpublished post under **Content → Posts → Drafts**. The schedule status should be treated as an execution timestamp, not proof that a draft was saved.
 
 | Symptom | What to check |
 |---|---|
