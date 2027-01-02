@@ -531,8 +531,8 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
     const research=await fetchResearchSources(brief.sourceUrls??[]);
     const researchedUrls=research.map((source)=>source.url);
     const generated=await generateArticle(options.accountId,token,buildPrompt(brief,research));
-    const article=validateArticle(generated.article,researchedUrls);
     actualNeurons+=generated.neurons;
+    const article=validateArticle(generated.article,researchedUrls);
     const accountNeuronsAfterText=await getAccountNeuronUsage(options.accountId,token);
     if(accountNeuronsAfterText>9000) throw new Error("Penggunaan Workers AI mendekati batas gratis. Pembuatan gambar dihentikan untuk menjaga buffer biaya.");
     actualNeurons+=20;
@@ -580,6 +580,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
       sourceCount:research.length,
     }};
   }catch(error){
+    actualNeurons+=Number((error as any)?.neurons??0);
     ctx.log?.error?.("AI editorial generation failed", {err:error});
     if(reservation) await settleBudget(ctx,reservation,actualNeurons,reservation.localDate,createdDraft).catch(()=>undefined);
     return {ok:false,error:safeError(error)};
@@ -635,6 +636,7 @@ function buildPrompt(brief: Brief, research: Array<{url:string;title:string;text
 
 export async function generateArticle(accountId: string, token: string, prompt: string): Promise<{article:unknown;neurons:number}> {
   let lastParseError: unknown = null;
+  let totalNeurons = 0;
   for (let attempt=1; attempt<=2; attempt++) {
     const retryInstruction = attempt===1 ? "" : [
       "REQUIRED CORRECTION: the previous output could not be parsed as JSON.",
@@ -664,14 +666,17 @@ export async function generateArticle(accountId: string, token: string, prompt: 
     const inputTokens = Number(usage.prompt_tokens ?? usage.input_tokens ?? Math.ceil(prompt.length/4));
     const outputTokens = Number(usage.completion_tokens ?? usage.output_tokens ?? Math.ceil(text.length/4));
     const neurons = Math.ceil(inputTokens*0.0055 + outputTokens*0.036364);
+    totalNeurons += neurons;
     try {
-      return {article:parseJsonObject(text),neurons};
+      return {article:parseJsonObject(text),neurons:totalNeurons};
     } catch (error) {
       lastParseError = error;
       if (attempt===1) continue;
     }
   }
-  throw new Error("Workers AI returned malformed or incomplete article JSON after one automatic retry. "+safeError(lastParseError));
+  const failure = new Error("Workers AI returned malformed or incomplete article JSON after one automatic retry. "+safeError(lastParseError));
+  (failure as any).neurons = totalNeurons;
+  throw failure;
 }
 
 export function parseJsonObject(text: string): unknown {
