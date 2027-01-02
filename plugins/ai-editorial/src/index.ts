@@ -1326,7 +1326,7 @@ async function getAccountNeuronUsage(accountId:string,token:string):Promise<numb
   return rows.reduce((total:number,row:any)=>total+Number(row?.sum?.totalNeurons??0),0);
 }
 
-async function reserveBudget(ctx:any,utcDate:string,localDate:string):Promise<{id:string;localDate:string}>{
+async function reserveBudget(ctx:any,utcDate:string,localDate:string,allowAfterDraft=false):Promise<{id:string;localDate:string}>{
   for(let attempt=0;attempt<5;attempt++){
     const current=await ctx.kv.getVersioned(BUDGET_KEY);
     const previous=(current?.value??{}) as Partial<Budget>;
