@@ -17,6 +17,7 @@ const BUDGET_KEY = "editorial:budget";
 const DAILY_TASK = "daily-editorial";
 const SCHEDULE_KEY = "editorial:schedule";
 const LAST_RUN_KEY = "editorial:last-run-at";
+const LAST_RUN_RESULT_KEY = "editorial:last-run-result";
 const EDITORIAL_OPS_KEY = "editorial:operations:v1";
 const DEFAULT_DAILY_TIME = "08:00";
 const SCHEDULE_TIMEZONE = "Asia/Jakarta";
@@ -431,40 +432,55 @@ async function ensureDailySchedule(ctx:any,overrideTime?:string):Promise<{name:s
 }
 
 async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<void>{
-  await ctx.kv.set(LAST_RUN_KEY,new Date().toISOString());
+  const startedAt=new Date().toISOString();
   const today=jakartaDate();
-  const existing=await ctx.kv.get(BUDGET_KEY).catch(()=>null) as Budget|null;
-  if(existing?.lastDraftDate===today){
-    ctx.log?.info?.("AI editorial daily run skipped: today's draft already exists", {date:today});
-    return;
-  }
-  const parts=today.split("-").map(Number);
-  const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86_400_000);
-  const start=((dayNumber%DAILY_TOPICS.length)+DAILY_TOPICS.length)%DAILY_TOPICS.length;
-  for(let offset=0;offset<DAILY_TOPICS.length;offset++){
-    const topic=DAILY_TOPICS[(start+offset)%DAILY_TOPICS.length];
-    const collisions=await findTopicCollision(ctx,topic.primaryKeyword);
-    if(collisions.length) continue;
-    const brief:Brief={
-      ...topic,
-      searchIntent:"Informational",
-      audience:"Pembaca Indonesia yang ingin memahami pilihan, penggunaan, dan perawatan kacamata.",
-      gsc:{impressions:0,clicks:0,ctr:0,averagePosition:0,topQueries:[]},
-      ga4:{organicSessions:0,engagementRate:0,keyEvents:0},
-      existingUrls:[],
-      sourceUrls:[],
-      editorialNotes:"Artikel edukasi evergreen untuk Optikal Bahari. Jangan mengarang data, spesifikasi produk, harga, atau klaim medis. Tandai needsFactCheck=true jika klaim memerlukan verifikasi. Draft wajib ditinjau editor sebelum publikasi.",
-    };
-    const result=await generateDraft(ctx,options,brief);
-    if(result?.ok){
-      ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug});
+  await ctx.kv.set(LAST_RUN_KEY,startedAt);
+  await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"running",date:today,startedAt});
+  try{
+    const existing=await ctx.kv.get(BUDGET_KEY).catch(()=>null) as Budget|null;
+    if(existing?.lastDraftDate===today){
+      await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),message:"A draft for today already exists."});
+      ctx.log?.info?.("AI editorial daily run skipped: today's draft already exists", {date:today});
       return;
     }
-    if(result?.code==="POSSIBLE_CANNIBALIZATION") continue;
-    ctx.log?.error?.("AI editorial daily draft failed", {date:today,error:result?.error??"Unknown generation error"});
-    return;
+    const parts=today.split("-").map(Number);
+    const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86_400_000);
+    const start=((dayNumber%DAILY_TOPICS.length)+DAILY_TOPICS.length)%DAILY_TOPICS.length;
+    for(let offset=0;offset<DAILY_TOPICS.length;offset++){
+      const topic=DAILY_TOPICS[(start+offset)%DAILY_TOPICS.length];
+      const collisions=await findTopicCollision(ctx,topic.primaryKeyword);
+      if(collisions.length) continue;
+      const brief:Brief={
+        ...topic,
+        searchIntent:"Informational",
+        audience:"Pembaca Indonesia yang ingin memahami pilihan, penggunaan, dan perawatan kacamata.",
+        gsc:{impressions:0,clicks:0,ctr:0,averagePosition:0,topQueries:[]},
+        ga4:{organicSessions:0,engagementRate:0,keyEvents:0},
+        existingUrls:[],
+        sourceUrls:[],
+        editorialNotes:"Artikel edukasi evergreen untuk Optikal Bahari. Jangan mengarang data, spesifikasi produk, harga, atau klaim medis. Tandai needsFactCheck=true jika klaim memerlukan verifikasi. Draft wajib ditinjau editor sebelum publikasi.",
+      };
+      const result=await generateDraft(ctx,options,brief);
+      if(result?.ok){
+        const lastResult={status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null};
+        await ctx.kv.set(LAST_RUN_RESULT_KEY,lastResult);
+        ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug});
+        return;
+      }
+      if(result?.code==="POSSIBLE_CANNIBALIZATION") continue;
+      const message=result?.error??"Unknown generation error";
+      await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"failed",date:today,startedAt,finishedAt:new Date().toISOString(),error:message});
+      ctx.log?.error?.("AI editorial daily draft failed", {date:today,error:message});
+      return;
+    }
+    const message="All queued topics overlap existing content.";
+    await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"skipped",date:today,startedAt,finishedAt:new Date().toISOString(),error:message});
+    ctx.log?.error?.("AI editorial daily run skipped: all queued topics overlap existing content", {date:today});
+  }catch(error){
+    const message=safeError(error);
+    await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"failed",date:today,startedAt,finishedAt:new Date().toISOString(),error:message}).catch(()=>undefined);
+    ctx.log?.error?.("AI editorial daily run failed unexpectedly", {date:today,error:message});
   }
-  ctx.log?.error?.("AI editorial daily run skipped: all queued topics overlap existing content", {date:today});
 }
 
 async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown):Promise<any>{
