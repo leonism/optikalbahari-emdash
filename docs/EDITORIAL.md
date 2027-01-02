@@ -39,7 +39,7 @@ The workspace groups the work into six areas:
 | Area | Purpose |
 |---|---|
 | Overview | Check integrations, model access, and usage safeguards. |
-| Schedule | Configure the daily draft time and review its active state and next/last run details. |
+| Schedule | Configure the daily draft time and review its active state and next/last run details, including whether the latest attempt succeeded or failed. |
 | SEO Optimiser | Analyse a draft or existing article and review on-page SEO and content opportunities. |
 | Editorial Operations | Research sources, review claims, and plan topics in the editorial calendar. |
 | Performance & GEO | Import page-level analytics, review SEO opportunities, assess GEO content readiness, and record manual AI-search observations. |
@@ -57,11 +57,11 @@ The Overview panel reports whether the existing Cloudflare and Cloudinary integr
 2. Find **Draft generation time (WIB)**.
 3. Select a time using the 24-hour clock.
 4. Select **Save schedule**.
-5. Confirm the updated schedule state and next run in the Schedule panel. A success message appears only after the server confirms the save.
+5. Confirm the updated schedule state and next run in the Schedule panel. The panel also reports the latest generation outcome and displays the failure reason when a run does not create a draft.
 
 The schedule uses **Asia/Jakarta (WIB)**. The default time is **08:00 WIB**. The time can be changed from the interface; it is not hard-coded as an unchangeable 08:00 appointment.
 
-The daily task is registered through EmDash's existing cron scheduler. When it runs, it selects an eligible topic from the built-in evergreen topic queue, checks for keyword/topic overlap, and attempts to create one draft. The queue rotates through educational topics relevant to eyewear, lenses, frames, optical measurements, product care, and general eye-care literacy.
+The daily task uses EmDash's existing minute-level cron dispatcher and checks the configured Asia/Jakarta time before generating. It does not generate before the selected time. Once that time has passed, it attempts one eligible topic from the built-in evergreen topic queue, checks for keyword/topic overlap, and attempts to create one draft. If generation fails, it makes one further daily-run attempt 15 minutes later. The AI response parser also retries malformed JSON once within each attempt. The scheduler allows at most two overall generation attempts per Jakarta calendar day, with the second attempt 15 minutes after the first failure. A successful draft ends further attempts for that Jakarta calendar day. The queue rotates through educational topics relevant to eyewear, lenses, frames, optical measurements, product care, and general eye-care literacy.
 
 The daily automation is designed for **at most one successful draft per Jakarta calendar day**. If a topic overlaps existing content, the automation checks another queued topic. If every topic overlaps, or a required integration or safety check fails, it skips generation rather than forcing a duplicate or bypassing a safeguard.
 
@@ -145,12 +145,12 @@ After the brief is submitted, the plugin:
 4. Searches the existing EmDash posts and pages for possible topic or keyword collisions.
 5. Retrieves up to three valid research sources when supplied.
 6. Generates an Indonesian article structure and content with SEO metadata, keywords, FAQs, and a featured-image prompt.
-7. Validates the model response and source references.
+7. Validates the model response and source references. If the model returns malformed or truncated JSON, the generator automatically retries once with stricter JSON-only instructions and a larger output allowance before reporting failure.
 8. Generates a photorealistic editorial featured image and uploads it to the existing Cloudinary account.
 9. Creates a post in EmDash with Indonesian language metadata, SEO fields, Open Graph/Twitter metadata, the featured image, article body, FAQs, and allowed source references.
 10. Records actual usage against the plugin's daily budget and returns a link to the new draft.
 
-The generation prompt targets approximately **1,000–1,400 words**, with **5–8 useful sections** and relevant FAQs. This is a target, not a guarantee of exact length or editorial quality.
+The generation prompt targets approximately **900–1,200 words**, with **5–7 useful sections** and relevant FAQs. The output is capped at 8,192 tokens, and malformed or incomplete JSON receives one automatic generation retry. This is a target, not a guarantee of exact length or editorial quality.
 
 Generated articles are written in Indonesian for Optikal Bahari's audience. The content guidance prohibits fabricated statistics, prices, quotations, medical facts, or sources; discourages keyword stuffing and exaggerated promotion; and treats eye-health topics as general education rather than diagnosis or treatment advice.
 
@@ -413,6 +413,10 @@ All routes are registered by the plugin under:
 The API is authenticated through the EmDash admin request context and enforces the route permissions described above. These routes are implementation references, not a recommendation to bypass the admin interface.
 
 ## Troubleshooting
+
+### Daily draft did not appear
+
+The daily task records its attempt and result in EmDash KV and the Worker logs. The Schedule panel displays the latest run outcome, draft title on success, or the failure reason on error. If Workers AI returns malformed or truncated JSON, the plugin retries generation once with stricter JSON-only instructions. If the overall generation attempt still fails, the minute-level scheduler makes one further attempt 15 minutes later, provided no draft has been created that day. Check the Worker logs for `AI editorial daily draft failed` and the reported reason. A failed generation does not create a post; a successful run creates an unpublished post under **Content → Posts → Drafts**. The schedule status should be treated as an execution timestamp, not proof that a draft was saved.
 
 | Symptom | What to check |
 |---|---|

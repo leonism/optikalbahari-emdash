@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createPlugin } from "../src/index.ts";
+import { createPlugin, generateArticle, parseJsonObject } from "../src/index.ts";
 
 test("integration: all plugin routes declare valid EmDash RBAC permissions", () => {
   const plugin = createPlugin({ accountId:"test-account" });
@@ -109,7 +109,7 @@ test("integration: schedule save registers the daily cron and persists Jakarta t
   assert.equal(result.dailyAutomation.timezone,"Asia/Jakarta");
   assert.equal(scheduled.length,1);
   assert.equal(scheduled[0].name,"daily-editorial");
-  assert.equal(scheduled[0].options.schedule,"15 2 * * *");
+  assert.equal(scheduled[0].options.schedule,"* * * * *");
   assert.equal((await kv.get("editorial:schedule")).time,"09:15");
 });
 
@@ -149,4 +149,64 @@ test("integration: AI-search visibility observations persist and can be read bac
   const report = await plugin.routes.performance.handler(context(kv));
   assert.equal(report.visibilityObservations.length,1);
   assert.equal(report.visibilityObservations[0].id,saved.observation.id);
+});
+
+
+test("integration: AI article JSON parser accepts fenced and prose-wrapped complete objects", () => {
+  const article = { title:"Frame {fit} guide", excerpt:"A useful guide", sections:[{heading:"Fit",paragraphs:["Use a comfortable fit."]}] };
+  const parsed = parseJsonObject("Here is the article:\n\n```json\n"+JSON.stringify(article)+"\n```\n");
+  assert.deepEqual(parsed,article);
+});
+
+test("integration: AI article JSON parser rejects truncated model output", () => {
+  assert.throws(() => parseJsonObject('{"title":"Incomplete","sections":['), /malformed or incomplete article JSON/i);
+});
+
+
+test("integration: AI article generation retries once after malformed JSON", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    const content = calls===1
+      ? '{"title":"truncated"'
+      : JSON.stringify({title:"Valid article",excerpt:"A complete excerpt",sections:[{heading:"Overview",paragraphs:["A complete paragraph."]}]});
+    return new Response(JSON.stringify({result:{choices:[{message:{content}}],usage:{prompt_tokens:100,completion_tokens:200}}}), {
+      status:200,
+      headers:{"content-type":"application/json"}
+    });
+  };
+  try {
+    const result = await generateArticle("00000000000000000000000000000000","test-token","Write a valid JSON article.");
+    assert.equal(calls,2);
+    assert.equal(result.article.title,"Valid article");
+    assert.equal(result.neurons,16);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("integration: failed AI JSON retries still report consumed usage", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({
+      result:{choices:[{message:{content:'{"title":"still truncated"'}}],usage:{prompt_tokens:100,completion_tokens:200}}
+    }),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try {
+    await assert.rejects(
+      generateArticle("00000000000000000000000000000000","test-token","Write a valid JSON article."),
+      (error) => {
+        assert.equal(error.neurons,16);
+        assert.match(error.message,/after one automatic retry/i);
+        return true;
+      }
+    );
+    assert.equal(calls,2);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
