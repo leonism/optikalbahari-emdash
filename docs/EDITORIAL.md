@@ -2,7 +2,7 @@
 
 **Optikal Bahari · EmDash plugin**
 
-AI Editorial is the AI-assisted article execution and draft workflow built into the Optikal Bahari EmDash CMS. Topic research and content opportunity planning are handled by the separate **SEO & Content Intelligence** plugin. It is intended to help editors prepare useful Indonesian-language optical-care content, identify opportunities in the existing content library, and review performance signals without surrendering editorial control.
+AI Editorial is the AI-assisted article execution and draft workflow built into the Optikal Bahari EmDash CMS. Topic research and content opportunity planning are handled by the separate **SEO & Content Intelligence** plugin. It is intended to help editors prepare useful Indonesian-language optical-care drafts while retaining editorial control.
 
 > **Editorial rule:** AI Editorial creates unpublished drafts and recommendations. It does not automatically publish content, rewrite existing posts, insert suggested internal links, or change published pages.
 
@@ -13,7 +13,6 @@ AI Editorial is the AI-assisted article execution and draft workflow built into 
 - [Integration status and daily schedule](#integration-status-and-daily-schedule)
 - [Editorial settings](#editorial-settings)
 - [Generate Draft](#generate-draft)
-- [SEO Optimiser and Content Intelligence](#seo-optimiser-and-content-intelligence)
 - [Editorial Operations](#editorial-operations)
   - [Research and Fact Check](#research-and-fact-check)
   - [Editorial Calendar](#editorial-calendar)
@@ -29,19 +28,19 @@ AI Editorial is the AI-assisted article execution and draft workflow built into 
 
 1. Sign in to the EmDash administrator.
 2. Open **Content Ops → AI Editorial**.
-3. Use the workspace tabs: **Overview**, **Schedule**, **Editorial Operations**, **Performance & GEO**, **Generate Draft**, and **Settings**.\n4. Open **Content Strategy → SEO & Content Intelligence** for the separate Existing Content and New Content workspaces.
+3. Use the workspace tabs: **Overview**, **Schedule**, **Editorial Operations**, **Performance & GEO**, **Generate Draft**, and **Settings**.
+4. Open **Content Strategy → SEO & Content Intelligence** for the separate Existing Content and New Content workspaces.
 
 AI Editorial is a native EmDash plugin page. It is not a separate application and is not installed from the general Plugin Manager.
 
 ## Workspace overview
 
-The workspace groups the work into seven areas:
+The workspace groups the work into six areas:
 
 | Area | Purpose |
 |---|---|
 | Overview | Check integrations, model access, and usage safeguards. |
 | Schedule | Enable or pause automation, set the daily time and weekly cadence, review the topic queue, generation history, automatic retry status, and latest outcome. |
-| SEO Optimiser | Analyse a draft or existing article and review on-page SEO and content opportunities. |
 | Editorial Operations | Research sources, review claims, and plan topics in the editorial calendar. |
 | Performance & GEO | Import page-level analytics, review SEO opportunities, assess GEO content readiness, and record manual AI-search observations. |
 | Generate Draft | Submit a structured SEO brief, set per-article keyword and writing overrides, and create an unpublished article draft. |
@@ -176,59 +175,11 @@ Continue in EmDash:
 
 A draft marked as requiring fact-checking must not be treated as publication-ready.
 
-## SEO Optimiser and Content Intelligence
+## SEO and content opportunity planning
 
-The SEO Optimiser analyses an article using local content checks and the existing published EmDash content library. It does **not** call an AI model, create a post, or modify the article being analysed.
+SEO analysis, existing-content audits, topic research and opportunity discovery are now owned by the separate **SEO & Content Intelligence** plugin. Open **Content Strategy → SEO & Content Intelligence** and choose **Existing Content** or **New Content**. See [SEO-CONTENT-INTELLIGENCE.md](./SEO-CONTENT-INTELLIGENCE.md) for the complete workflow, scoring explanation, approval settings and AI Editorial hand-off.
 
-### Inputs
-
-Provide:
-
-- Article title.
-- Primary keyword.
-- Optional SEO title.
-- Secondary keywords, separated by commas.
-- Meta description.
-- Featured image alt text.
-- Article content as plain text or Markdown.
-
-Select **Analyse SEO & content opportunities** to run the checks.
-
-### Readiness score and checks
-
-The score is a weighted checklist score out of 100, not a Google ranking prediction. Current checks include:
-
-| Check | What it evaluates |
-|---|---|
-| SEO title length | Whether the SEO title is within the 30–60 character target. |
-| Primary keyword in title | Whether the primary keyword appears naturally in the SEO title. |
-| Meta description length | Whether the description is within the 120–160 character target. |
-| Primary keyword in description | Whether the primary keyword appears in the description. |
-| Content depth | Whether the article contains at least 700 words. |
-| Heading structure | Whether at least three section headings are present. |
-| Keyword placement | Whether the primary keyword appears in the title or a relevant heading. |
-| Keyword usage | Whether the keyword is present without exceeding the approximate 2.5% density ceiling. |
-| Featured image alt text | Whether descriptive alt text has been supplied. |
-| Internal links | Whether the article contains at least one recognised internal link. |
-
-The results include passed/failed checks, explanatory recommendations, word and heading counts, and secondary keyword coverage.
-
-### Suggested metadata
-
-The analyser can suggest an SEO title and meta description based on the supplied article information. Use **Use suggested title** or **Use suggested description** to copy a suggestion into the input field. These actions change the analyser form only; they do not update a saved post automatically.
-
-### Content intelligence
-
-The analysis also compares the supplied article with the existing content corpus and can report:
-
-- **Internal link recommendations:** relevant published pages/posts with similarity scores and suggested anchor text.
-- **Internal links needing verification:** links that appear unresolved or non-canonical.
-- **Potential orphaned content:** published pages/posts that do not appear to receive internal links from the analysed corpus.
-- **Keyword clusters:** recurring terms grouped into topic themes across existing content.
-- **Topic opportunities:** recurring subjects that may support additional useful content.
-- **Possible keyword overlap:** existing pages/posts whose content overlaps strongly with the analysed topic, which may indicate cannibalisation risk.
-
-These are editorial suggestions. Review relevance and destination context before adding links or creating another URL. The analysis is read-only and currently evaluates up to the first **100 posts and 100 pages** returned by EmDash. Results can therefore be incomplete on a larger site.
+AI Editorial consumes only the approved topic queue. It owns execution, writing defaults, generation schedules and draft creation. It does not independently invent scheduled topics.
 
 ## Editorial Operations
 
@@ -353,15 +304,14 @@ The article was inspected on **2 January 2027** using its live HTML and the conn
 
 A practical end-to-end process is:
 
-1. **Plan:** add an idea and target date to the Editorial Calendar.
-2. **Research:** retrieve trusted sources and inspect evidence for important claims.
-3. **Prepare:** collect relevant aggregate GSC/GA4 context and list existing URLs.
-4. **Generate:** submit a complete brief through Generate Draft, or let the daily schedule create its next eligible draft.
-5. **Optimise:** run the SEO Optimiser and review keyword coverage, metadata, internal links, topic overlap, and orphaned pages.
-6. **Improve:** use performance and GEO recommendations to prioritise useful updates.
-7. **Fact-check:** verify sources, product details, prices, and any health-related statements.
-8. **Approve:** edit and approve the unpublished draft in EmDash.
-9. **Publish:** publish manually through the normal CMS workflow.
+1. **Audit:** review published posts and pages in SEO & Content Intelligence → Existing Content.
+2. **Plan:** configure the business focus, audience, categories, exclusions, seed topics and focus keywords in New Content.
+3. **Discover:** generate topic proposals and review their rationale and closest existing-content matches. Validate search demand independently where no connected demand evidence is available.
+4. **Approve:** edit and approve only the proposals that deserve a new article.
+5. **Research:** retrieve trusted sources and inspect evidence for important claims.
+6. **Generate:** verify the approved queue and writing defaults in AI Editorial, then generate a draft manually or on schedule.
+7. **Review:** fact-check sources, product details, prices and health-related statements; review metadata and article quality.
+8. **Publish:** edit and publish manually through the normal EmDash content workflow.
 
 ## Usage limits and safety controls
 
@@ -490,7 +440,7 @@ The Overview integration panel presents the operational information in short, la
 
 Warnings remain visible when generation is blocked by missing model access, Cloudinary safety checks, unverified account usage, or the account usage threshold. The schedule control is separate from service status so editors can find and change the daily run time without interpreting the integration details.
 
-The SEO Optimiser uses a consistent two-column field layout on desktop and a single-column layout on narrow screens. Long-form meta descriptions and article content span the full available width. Kumo's standard field sizes are used throughout.
+The standalone SEO & Content Intelligence workspace uses responsive content panels and dedicated Existing Content and New Content tabs.
 
 ### Editorial Operations navigation
 
