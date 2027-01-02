@@ -159,8 +159,8 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             }
             const result = await cloudinaryRequest(ctx, "/folders", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ name }),
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: new URLSearchParams({ name }).toString(),
             });
             return { ok: true, folder: result };
           } catch (error) {
@@ -216,10 +216,12 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
               body.context = context.join("|");
             }
             if (!Object.keys(body).length) return { ok: false, error: "No supported asset changes were provided." };
+            const params = new URLSearchParams();
+            for (const [key, value] of Object.entries(body)) params.set(key, String(value));
             const result = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId), {
               method: "PUT",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(body),
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: params.toString(),
             });
             return { ok: true, asset: result };
           } catch (error) {
@@ -236,10 +238,12 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
             const assetId = typeof input.assetId === "string" ? input.assetId : "";
             if (!/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
+            const params = new URLSearchParams();
+            params.append("asset_ids[]", assetId);
             const result = await cloudinaryRequest(ctx, "/resources/", {
               method: "DELETE",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ asset_ids: [assetId] }),
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: params.toString(),
             });
             return { ok: true, result };
           } catch (error) {
