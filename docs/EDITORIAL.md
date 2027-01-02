@@ -28,7 +28,7 @@ AI Editorial is the AI-assisted article execution and draft workflow built into 
 
 1. Sign in to the EmDash administrator.
 2. Open **Content Ops → AI Editorial**.
-3. Use the workspace tabs: **Overview**, **Schedule**, **Editorial Operations**, **Performance & GEO**, **Generate Draft**, and **Settings**.
+3. Use the workspace tabs: **Overview**, **Plan & Schedule**, **Research & Fact Check**, **Performance & GEO**, **Generate Draft**, and **Settings**. Plan & Schedule contains the separate **Daily Automation**, **Topic Queue**, **Editorial Calendar**, and **Generation History** sections.
 4. Open **Content Strategy → SEO & Content Intelligence** for the separate Existing Content and New Content workspaces.
 
 AI Editorial is a native EmDash plugin page. It is not a separate application and is not installed from the general Plugin Manager.
@@ -50,11 +50,11 @@ Use **Refresh status** to reload integration health, model access, and usage inf
 
 ## Integration status and daily schedule
 
-The Overview panel reports text-generation readiness, optional featured-image availability, model access, and usage safeguards. Cloudinary and image-model availability do not block article generation. The daily schedule is managed separately in the Schedule tab. The Upcoming topic queue shows the exact approved titles and primary keywords eligible for generation. Editors can change a queued title or keyword, save the override, or remove the item directly in AI Editorial. An edit in AI Editorial is treated as an execution-queue override and is not silently replaced by a later SEO workspace refresh. A topic is consumed and removed from the queue after its draft is successfully created; failed generation attempts leave it available for retry.
+The Overview panel reports text-generation readiness, optional featured-image availability, model access, and usage safeguards. Cloudinary and image-model availability do not block article generation. Daily automation is managed in **Plan & Schedule → Daily Automation**. The Upcoming topic queue shows the exact approved titles and primary keywords eligible for generation. Editors can change a queued title or keyword, save the override, or remove the item directly in AI Editorial. An edit in AI Editorial is treated as an execution-queue override and is not silently replaced by a later SEO workspace refresh. A topic is consumed and removed from the queue after its draft is successfully created; failed generation attempts leave it available for retry.
 
 ### Configure the daily draft
 
-1. Open **Schedule**.
+1. Open **Plan & Schedule → Daily Automation**.
 2. Enable or pause **daily draft automation**.
 3. Choose the number of articles per week (1–7) and a generation time using the 24-hour clock.
 4. Select **Save schedule and automation**.
