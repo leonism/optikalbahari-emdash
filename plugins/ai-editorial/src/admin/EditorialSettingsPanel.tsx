@@ -1,6 +1,6 @@
 import * as React from "react";
 import { apiFetch } from "@emdash-cms/admin";
-import { Button, Input, InputArea, Badge } from "@cloudflare/kumo";
+import { Button, InputArea, Badge } from "@cloudflare/kumo";
 import { CheckCircleIcon, GearIcon, FloppyDiskIcon, WarningCircleIcon } from "@phosphor-icons/react";
 
 type Settings = {
@@ -41,7 +41,7 @@ export function EditorialSettingsPanel(){
     <label style={field}><span style={label}>Article type</span><select style={input} value={value.articleType} onChange={e=>update("articleType",e.target.value)}>{["Informational guide","Buying guide","Brand comparison","Product comparison","How-to tutorial","Supporting article","Evergreen explainer"].map(x=><option key={x}>{x}</option>)}</select></label>
     <label style={field}><span style={label}>Search intent</span><select style={input} value={value.searchIntent} onChange={e=>update("searchIntent",e.target.value)}>{["Informational","Commercial investigation","Transactional","Navigational","Mixed"].map(x=><option key={x}>{x}</option>)}</select></label>
     <label style={field}><span style={label}>Research depth</span><select style={input} value={value.researchDepth} onChange={e=>update("researchDepth",e.target.value)}><option value="standard">Standard</option><option value="deep">Deep research</option></select></label>
-    <label style={field}><span style={label}>FAQ count</span><input style={input} type="number" min={0} max={10} value={value.faqCount} onChange={e=>update("faqCount",Number(e.target.value)}/></label>
+    <label style={field}><span style={label}>FAQ count</span><input style={input} type="number" min={0} max={10} value={value.faqCount} onChange={e=>update("faqCount",Number(e.target.value))}/></label>
    </div></div>
    <div style={card}><h3 style={{marginTop:0}}>Writing voice and audience</h3><div style={{display:"grid",gap:12}}>
     <label style={field}><span style={label}>Tone of voice</span><textarea style={{...input,minHeight:100,resize:"vertical"}} value={value.toneOfVoice} onChange={e=>update("toneOfVoice",e.target.value)}/></label>
