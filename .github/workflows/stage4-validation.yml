@@ -63,7 +63,7 @@ jobs:
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             attempts=6
-            if [[ "$PR_HEAD_REF" == feat/ai-editorial-* ]]; then
+            if [[ "$PR_HEAD_REF" == feat/ai-editorial-* || "$PR_HEAD_REF" == fix/ai-editorial-* ]]; then
               # Long AI Editorial branch aliases must come from Cloudflare's
               # deployment metadata, including its generated four-character hash.
               attempts=36
@@ -82,7 +82,7 @@ jobs:
               fi
               sleep 10
             done
-            if [[ "$PR_HEAD_REF" == feat/ai-editorial-* ]]; then
+            if [[ "$PR_HEAD_REF" == feat/ai-editorial-* || "$PR_HEAD_REF" == fix/ai-editorial-* ]]; then
               echo "Cloudflare has not reported a deployed preview URL for commit $PR_HEAD_SHA yet; refusing to guess a branch alias." >&2
               exit 1
             fi
