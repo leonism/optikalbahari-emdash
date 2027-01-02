@@ -144,6 +144,31 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
           }
         },
       },
+      createFolder: {
+        methods: ["POST"],
+        request: { body: "json" },
+        handler: async (ctx) => {
+          try {
+            const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
+            const name = typeof input.name === "string" ? input.name.trim().replace(/^\\/+|\\/+$/g, "") : "";
+            if (!name || name.length > 255 || name.split("/").some((part) => !part || part === "." || part === "..")) {
+              return { ok: false, error: "Enter a valid folder path." };
+            }
+            if (name === "google-reviews" || name.startsWith("google-reviews/")) {
+              return { ok: false, error: "The Google Reviews folder is managed separately and cannot be changed here." };
+            }
+            const result = await cloudinaryRequest(ctx, "/folders", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name }),
+            });
+            return { ok: true, folder: result };
+          } catch (error) {
+            ctx.log?.error?.({ err: error }, "Cloudinary folder creation failed");
+            return { ok: false, error: error instanceof Error ? error.message : String(error) };
+          }
+        },
+      },
       tags: {
         methods: ["GET"],
         handler: async (ctx) => {
