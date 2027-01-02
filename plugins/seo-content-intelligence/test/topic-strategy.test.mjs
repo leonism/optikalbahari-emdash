@@ -12,7 +12,7 @@ test("discovery scores against published posts and pages only and explains missi
  const proposals=discoverTopicProposals(strategy,[{slug:"draft",status:"draft",data:{title:"Lensa polycarbonate"}},{slug:"published",status:"published",data:{title:"Perawatan frame kacamata",content:"Panduan perawatan frame."}}]);
  assert.equal(proposals.length,1); assert.equal(proposals[0].evidence.analysedContent,1);
  assert.equal(proposals[0].evidence.demandEvidence,"not-connected");
- assert.ok(proposals[0].rationale.some(item=>item.includes("search-volume")));
+ assert.ok(proposals[0].rationale.some(item=>item.includes("not a demand forecast")));
 });
 test("automatic approval policy marks discovered proposals approved",()=>{
  const proposals=discoverTopicProposals({...DEFAULT_TOPIC_STRATEGY,approvalMode:"automatic",focusKeywords:["frame titanium"],minimumOpportunityScore:0},[]);
@@ -20,4 +20,12 @@ test("automatic approval policy marks discovered proposals approved",()=>{
 });
 test("manual proposal validation requires a title and primary keyword",()=>{
  assert.throws(()=>parseTopicProposal({title:"Only title"}),/primary keyword/);
+});
+
+test("matching editor-supplied Search Console evidence is attached to the proposal",()=>{
+ const strategy={...DEFAULT_TOPIC_STRATEGY,focusKeywords:["lensa polycarbonate"],minimumOpportunityScore:0,searchDemand:[{keyword:"lensa polycarbonate",clicks:30,impressions:1500,ctrPercent:2,averagePosition:8}]};
+ const proposal=discoverTopicProposals(strategy,[])[0];
+ assert.equal(proposal.evidence.demandEvidence,"provided-by-editor");
+ assert.equal(proposal.evidence.searchSignals.impressions,1500);
+ assert.ok(proposal.rationale.some(item=>item.includes("Search Console metrics were supplied")));
 });
