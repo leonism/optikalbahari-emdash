@@ -36,7 +36,7 @@ The strategy controls the inputs to discovery:
 | Business focus | Describe the products, services, expertise, geography and business priorities that should guide topic selection. |
 | Target audience | Define the reader the content should help. |
 | Topic categories | Set the editorial subject areas to prioritise. |
-| Focus keywords | Supply target search phrases to turn into candidate topics. |
+| Focus keywords | Supply target search phrases to turn into candidate topics. |\n| Search Console query evidence | Optionally paste query metrics from one consistent Search Console reporting period to add observed demand signals to matching proposals. |
 | Seed topics | Supply editor-defined title, primary keyword and optional category, one per line. |
 | Excluded topics | Prevent proposals containing specified restricted subjects or phrases. |
 | Approval policy | Require manual approval or automatically approve proposals that pass the configured threshold. |
@@ -51,6 +51,15 @@ Cara memilih frame kacamata untuk wajah bulat | frame kacamata wajah bulat | Fra
 
 Focus keywords and seed topics are editorial inputs, not evidence of search volume. Add only topics and phrases that are relevant to the business and audience.
 
+Optional Search Console evidence can be pasted one row per line using this format:
+
+```text
+keyword | clicks | impressions | CTR percent | average position
+frame kacamata wanita | 24 | 1300 | 1.85 | 8.4
+```
+
+Use metrics from one consistent reporting period. These values are supplied by the editor and are not fetched live by this plugin. Matching query metrics contribute a demand signal to the opportunity score and are displayed with the proposal. The plugin does not infer missing metrics or label this manual input as a live Search Console connection.
+
 ### Discover opportunities
 
 Select **Discover topic opportunities**. The plugin:
@@ -63,7 +72,7 @@ Select **Discover topic opportunities**. The plugin:
 6. Scores business-focus relevance and apparent content gap.
 7. Returns a rationale and the closest existing-content matches.
 
-The opportunity score is a transparent lexical heuristic. It is not a keyword difficulty metric, competitor analysis, search-volume estimate, ranking forecast or guarantee of demand. The current release does not claim to have connected live keyword-volume data. Editors should validate demand and search intent using their preferred research sources before approval.
+The opportunity score is a transparent lexical heuristic. It is not a keyword difficulty metric, competitor analysis, search-volume estimate, ranking forecast or guarantee of demand. The current release does not fetch live keyword-volume data or connect directly to the Search Console API. Editors should validate demand and search intent using their preferred research sources before approval.
 
 ### Review, edit and approve
 
@@ -106,7 +115,7 @@ Open **Content Ops → AI Editorial → Schedule** to inspect the actual approve
 - Opportunity scores use business-focus relevance and lexical comparison with the available published-content sample.
 - The inventory is limited to the first 200 posts and first 200 pages returned by EmDash for a request.
 - The analysis is a heuristic and should be reviewed by an editor.
-- Google Search Console, GA4 and competitor research are not represented as live evidence by this release unless a future integration explicitly connects and labels those data sources.
+- Google Search Console metrics can be pasted manually as editor-supplied evidence. GA4 and competitor research are not currently integrated as live evidence.
 - Automatic approval is a configurable workflow policy, not a guarantee that a proposal is factually correct or commercially appropriate.
 
 ## Recommended workflow
