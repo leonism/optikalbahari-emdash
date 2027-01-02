@@ -550,7 +550,7 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
         gsc:gscContext,
         ga4:ga4Context,
         existingUrls,
-        sourceUrls:[],
+        sourceUrls:editorialSettings.includeSourceResearch?editorialSettings.trustedSourceUrls:[],
         editorialNotes:"Artikel edukasi evergreen untuk Optikal Bahari. Jangan mengarang data, spesifikasi produk, harga, atau klaim medis. Tandai needsFactCheck=true jika klaim memerlukan verifikasi. Draft wajib ditinjau editor sebelum publikasi.",
       };
       const result=await generateDraft(ctx,options,brief);
