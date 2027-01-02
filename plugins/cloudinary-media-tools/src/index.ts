@@ -155,7 +155,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       createFolder: {
-        permission: "content:write",
+        permission: "plugins:manage",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -212,7 +212,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       updateAsset: {
-        permission: "content:write",
+        permission: "plugins:manage",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -271,7 +271,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       deleteAsset: {
-        permission: "content:write",
+        permission: "plugins:manage",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -296,7 +296,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       relateAssets: {
-        permission: "content:write",
+        permission: "plugins:manage",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {
@@ -324,7 +324,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         },
       },
       unrelateAssets: {
-        permission: "content:write",
+        permission: "plugins:manage",
         methods: ["POST"],
         request: { body: "json" },
         handler: async (ctx) => {

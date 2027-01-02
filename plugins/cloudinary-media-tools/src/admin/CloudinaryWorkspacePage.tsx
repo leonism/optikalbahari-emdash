@@ -55,6 +55,45 @@ function contextValue(asset: CloudinaryAsset, key: string): string {
 function slugify(value: string): string {
   return value.toLowerCase().trim().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
 }
+function thumbnailUrl(url: string): string {
+  if (!url || !url.includes("/upload/")) return url;
+  return url.replace("/upload/", "/upload/c_fill,w_120,h_90,q_10,f_webp/");
+}
+type ComboboxOption = { value: string; label: string };
+function FilterCombobox({ value, onChange, options, placeholder, ariaLabel }: {
+  value: string; onChange: (value: string) => void; options: ComboboxOption[]; placeholder: string; ariaLabel: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState("");
+  const selected = options.find((option) => option.value === value);
+  const filtered = options.filter((option) => option.label.toLowerCase().includes(query.toLowerCase()));
+  return <div style={{ position: "relative", minWidth: 0 }}>
+    <button type="button" role="combobox" aria-label={ariaLabel} aria-expanded={open} aria-haspopup="listbox" onClick={() => { setOpen((current) => !current); setQuery(""); }} style={{ ...inputStyle, width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", textAlign: "left", cursor: "pointer" }}>
+      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{selected?.label || placeholder}</span><span aria-hidden="true" style={{ color: muted, marginLeft: 8 }}>⌄</span>
+    </button>
+    {open ? <div style={{ position: "absolute", zIndex: 30, top: "calc(100% + 5px)", left: 0, right: 0, minWidth: 220, maxHeight: 280, overflow: "auto", border, borderRadius: 9, padding: 6, background: "var(--kumo-card, Canvas)", color: "inherit", boxShadow: "0 12px 32px rgba(0,0,0,.2)" }}>
+      <input autoFocus value={query} onChange={(event) => setQuery(event.currentTarget.value)} placeholder="Search options…" aria-label={"Search " + ariaLabel} style={{ ...inputStyle, width: "100%", minHeight: 34, marginBottom: 5 }} />
+      <div role="listbox" aria-label={ariaLabel}>
+        {filtered.length ? filtered.map((option) => <button key={option.value} type="button" role="option" aria-selected={value === option.value} onClick={() => { onChange(option.value); setOpen(false); setQuery(""); }} style={{ display: "block", width: "100%", border: 0, borderRadius: 6, padding: "8px 9px", textAlign: "left", color: "inherit", background: value === option.value ? "color-mix(in srgb, currentColor 10%, transparent)" : "transparent", cursor: "pointer", fontSize: 12 }}>{option.label}</button>) : <p style={{ margin: 0, padding: 9, color: muted, fontSize: 12 }}>No options found.</p>}
+      </div>
+    </div> : null}
+  </div>;
+}
+const menuItemStyle: React.CSSProperties = { display: "block", width: "100%", border: 0, borderRadius: 6, padding: "8px 9px", textAlign: "left", color: "inherit", background: "transparent", cursor: "pointer", fontSize: 12 };
+function AssetActions({ onEdit, onRelated, onDelete, disabled = false }: {
+  onEdit: () => void; onRelated: () => void; onDelete: () => void; disabled?: boolean;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const action = (callback: () => void) => { setOpen(false); callback(); };
+  return <div style={{ position: "relative", display: "inline-flex" }}>
+    <button type="button" aria-label="Asset actions" aria-haspopup="menu" aria-expanded={open} disabled={disabled} onClick={() => setOpen((current) => !current)} style={{ ...buttonStyle, minHeight: 34, minWidth: 36, padding: "4px 9px", fontSize: 20, lineHeight: 1 }}>⋯</button>
+    {open ? <div role="menu" style={{ position: "absolute", zIndex: 35, right: 0, bottom: "calc(100% + 5px)", width: 160, padding: 5, border, borderRadius: 9, background: "var(--kumo-card, Canvas)", color: "inherit", boxShadow: "0 12px 32px rgba(0,0,0,.2)" }}>
+      <button type="button" role="menuitem" onClick={() => action(onEdit)} style={menuItemStyle}>Edit details</button>
+      <button type="button" role="menuitem" onClick={() => action(onRelated)} style={menuItemStyle}>Related assets</button>
+      <button type="button" role="menuitem" onClick={() => action(onDelete)} style={{ ...menuItemStyle, color: "#d66" }}>Delete asset</button>
+    </div> : null}
+  </div>;
+}
 
 export function CloudinaryWorkspacePage() {
   const [assets, setAssets] = React.useState<CloudinaryAsset[]>([]);
@@ -85,6 +124,7 @@ export function CloudinaryWorkspacePage() {
   const [saving, setSaving] = React.useState(false);
   const [relatedAssets, setRelatedAssets] = React.useState<CloudinaryAsset[]>([]);
   const [relatedFor, setRelatedFor] = React.useState<CloudinaryAsset | null>(null);
+  const [previewAsset, setPreviewAsset] = React.useState<CloudinaryAsset | null>(null);
 
   const loadFilters = React.useCallback(async () => {
     const [folderResult, tagResult] = await Promise.all([
@@ -271,10 +311,10 @@ export function CloudinaryWorkspacePage() {
 
       <form onSubmit={applyFilters} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, alignItems: "end", border, borderRadius: 12, padding: 14 }}>
         <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600 }}>Folder
-          <select value={folder} onChange={(event) => setFolder(event.currentTarget.value)} style={inputStyle}><option value="">All folders</option>{folders.map((item) => <option key={item.path} value={item.path}>{item.path}</option>)}</select>
+          <FilterCombobox value={folder} onChange={setFolder} ariaLabel="Folder filter" placeholder="All folders" options={[{ value: "", label: "All folders" }, ...folders.map((item) => ({ value: item.path, label: item.path }))]} />
         </label>
         <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600 }}>Tag / collection
-          <select value={tag} onChange={(event) => setTag(event.currentTarget.value)} style={inputStyle}><option value="">All tags</option>{tags.map((item) => <option key={item} value={item}>{item}</option>)}</select>
+          <FilterCombobox value={tag} onChange={setTag} ariaLabel="Tag and collection filter" placeholder="All tags" options={[{ value: "", label: "All tags" }, ...tags.map((item) => ({ value: item, label: item }))]} />
         </label>
         <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600 }}>Search assets
           <input value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder="Filename or public ID" style={inputStyle} />
@@ -316,9 +356,9 @@ export function CloudinaryWorkspacePage() {
           const selected = selectedIds.includes(asset.asset_id);
           return <article key={asset.asset_id || asset.public_id} style={{ border, borderRadius: 10, overflow: "hidden", minWidth: 0, background: selected ? "color-mix(in srgb, currentColor 5%, transparent)" : "transparent" }}>
             <div style={{ position: "relative" }}>
-              <a href={asset.secure_url} target="_blank" rel="noreferrer" title="Open original Cloudinary asset" style={{ display: "block", aspectRatio: "4 / 3", background: "color-mix(in srgb, currentColor 7%, transparent)" }}>
-                <img src={asset.secure_url} alt={contextValue(asset, "alt") || asset.display_name || asset.public_id} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-              </a>
+              <button type="button" onClick={() => setPreviewAsset(asset)} aria-label={"Preview " + asset.public_id} title="Preview image" style={{ display: "block", width: "100%", aspectRatio: "4 / 3", padding: 0, border: 0, cursor: "zoom-in", background: "color-mix(in srgb, currentColor 7%, transparent)" }}>
+                <img src={thumbnailUrl(asset.secure_url)} alt={contextValue(asset, "alt") || asset.display_name || asset.public_id} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+              </button>
               <label style={{ position: "absolute", top: 8, left: 8, display: "flex", alignItems: "center", gap: 6, borderRadius: 7, padding: "5px 7px", background: "rgba(0,0,0,.72)", color: "white", fontSize: 11 }}>
                 <input type="checkbox" checked={selected} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((ids) => checked ? [...ids, asset.asset_id] : ids.filter((id) => id !== asset.asset_id)); }} /> Select
               </label>
@@ -328,10 +368,8 @@ export function CloudinaryWorkspacePage() {
               <div style={{ color: muted, fontSize: 11, overflowWrap: "anywhere" }}>{asset.asset_folder || asset.folder || "Root"} · {asset.format?.toUpperCase() || "IMAGE"} · {formatBytes(asset.bytes)}</div>
               {asset.width && asset.height ? <div style={{ color: muted, fontSize: 11 }}>{asset.width} × {asset.height}</div> : null}
               {asset.tags?.length ? <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>{asset.tags.slice(0, 5).map((item) => <span key={item} style={{ fontSize: 10, border, borderRadius: 99, padding: "2px 6px", color: muted }}>{item}</span>)}</div> : null}
-              <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginTop: 3 }}>
-                <button type="button" onClick={() => openEditor(asset)} style={{ ...buttonStyle, minHeight: 32, padding: "5px 8px", fontSize: 11 }}>Edit details</button>
-                <button type="button" onClick={() => void showRelated(asset)} style={{ ...buttonStyle, minHeight: 32, padding: "5px 8px", fontSize: 11 }}>Related</button>
-                <button type="button" disabled={saving} onClick={() => void deleteAsset(asset)} style={{ ...buttonStyle, minHeight: 32, padding: "5px 8px", fontSize: 11, color: "#d66" }}>Delete</button>
+              <div style={{ display: "flex", justifyContent: "end", marginTop: 3 }}>
+                <AssetActions onEdit={() => openEditor(asset)} onRelated={() => void showRelated(asset)} onDelete={() => void deleteAsset(asset)} disabled={saving} />
               </div>
             </div>
           </article>;
@@ -340,11 +378,11 @@ export function CloudinaryWorkspacePage() {
       {layout === "table" ? <div style={{ overflowX: "auto", border, borderRadius: 10 }}>
         <table style={{ width: "100%", minWidth: 1050, borderCollapse: "collapse", fontSize: 12 }}>
           <thead><tr style={{ textAlign: "left", borderBottom: border }}>
-            {["","Filename","Public ID","Folder","Dimensions","Format","File size","Uploaded","Tags","Actions"].map((label) => <th key={label} style={{ padding: "10px 8px", color: muted, fontWeight: 650, whiteSpace: "nowrap" }}>{label}</th>)}
+            {["","Filename","Public ID","Folder","Dimensions","Format","File size","Uploaded","Tags","⋯"].map((label) => <th key={label} aria-label={label === "⋯" ? "Actions" : undefined} title={label === "⋯" ? "Actions" : undefined} style={{ padding: "10px 8px", color: muted, fontWeight: 650, whiteSpace: "nowrap", textAlign: label === "⋯" ? "center" : undefined }}>{label}</th>)}
           </tr></thead>
           <tbody>{assets.map((asset) => <tr key={asset.asset_id || asset.public_id} style={{ borderBottom: border }}>
             <td style={{ padding: 8 }}><input type="checkbox" aria-label={"Select " + asset.public_id} checked={selectedIds.includes(asset.asset_id)} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((ids) => checked ? [...ids, asset.asset_id] : ids.filter((id) => id !== asset.asset_id)); }} /></td>
-            <td style={{ padding: 8, minWidth: 170 }}><div style={{ display: "flex", alignItems: "center", gap: 8 }}><img src={asset.secure_url} alt="" loading="lazy" style={{ width: 48, height: 40, objectFit: "cover", borderRadius: 5 }} /><span>{asset.display_name || asset.public_id.split("/").pop()}</span></div></td>
+            <td style={{ padding: 8, minWidth: 170 }}><div style={{ display: "flex", alignItems: "center", gap: 8 }}><button type="button" onClick={() => setPreviewAsset(asset)} aria-label={"Preview " + asset.public_id} title="Preview image" style={{ display: "block", flex: "0 0 auto", width: 48, height: 40, padding: 0, border: 0, borderRadius: 5, overflow: "hidden", cursor: "zoom-in", background: "color-mix(in srgb, currentColor 7%, transparent)" }}><img src={thumbnailUrl(asset.secure_url)} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></button><span>{asset.display_name || asset.public_id.split("/").pop()}</span></div></td>
             <td style={{ padding: 8, maxWidth: 220, overflowWrap: "anywhere" }}>{asset.public_id}</td>
             <td style={{ padding: 8 }}>{asset.asset_folder || asset.folder || "Root"}</td>
             <td style={{ padding: 8, whiteSpace: "nowrap" }}>{asset.width && asset.height ? asset.width + " × " + asset.height : "—"}</td>
@@ -352,7 +390,7 @@ export function CloudinaryWorkspacePage() {
             <td style={{ padding: 8, whiteSpace: "nowrap" }}>{formatBytes(asset.bytes)}</td>
             <td style={{ padding: 8, whiteSpace: "nowrap" }}>{asset.created_at ? new Date(asset.created_at).toLocaleDateString() : "—"}</td>
             <td style={{ padding: 8, maxWidth: 180, overflowWrap: "anywhere" }}>{(asset.tags || []).join(", ") || "—"}</td>
-            <td style={{ padding: 8 }}><div style={{ display: "flex", gap: 5 }}><a href={asset.secure_url} target="_blank" rel="noreferrer" style={{ ...buttonStyle, minHeight: 30, padding: "4px 7px", fontSize: 10, textDecoration: "none" }}>View</a><button type="button" onClick={() => openEditor(asset)} style={{ ...buttonStyle, minHeight: 30, padding: "4px 7px", fontSize: 10 }}>Edit</button><button type="button" onClick={() => void showRelated(asset)} style={{ ...buttonStyle, minHeight: 30, padding: "4px 7px", fontSize: 10 }}>Related</button><button type="button" disabled={saving} onClick={() => void deleteAsset(asset)} style={{ ...buttonStyle, minHeight: 30, padding: "4px 7px", fontSize: 10, color: "#d66" }}>Delete</button></div></td>
+            <td style={{ padding: 8 }}><AssetActions onEdit={() => openEditor(asset)} onRelated={() => void showRelated(asset)} onDelete={() => void deleteAsset(asset)} disabled={saving} /></td>
           </tr>)}</tbody>
         </table>
       </div> : null}
@@ -374,6 +412,14 @@ export function CloudinaryWorkspacePage() {
           <div style={{ color: muted, fontSize: 11, overflowWrap: "anywhere" }}>Public ID: {editingAsset.public_id}</div>
           <div style={{ display: "flex", justifyContent: "end", gap: 8 }}><button type="button" onClick={() => setEditingAsset(null)} style={buttonStyle}>Cancel</button><button type="submit" disabled={saving} style={buttonStyle}>{saving ? "Saving…" : "Save changes"}</button></div>
         </form>
+      </div> : null}
+
+      {previewAsset ? <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setPreviewAsset(null); }} style={{ position: "fixed", inset: 0, zIndex: 1100, background: "rgba(0,0,0,.78)", display: "grid", placeItems: "center", padding: 18 }}>
+        <section role="dialog" aria-modal="true" aria-labelledby="cloudinary-preview-title" style={{ width: "min(1100px,100%)", maxHeight: "92vh", display: "grid", gap: 10, padding: 14, border, borderRadius: 14, background: "var(--kumo-card, Canvas)", color: "inherit", boxShadow: "0 20px 70px rgba(0,0,0,.35)" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}><div style={{ minWidth: 0 }}><h2 id="cloudinary-preview-title" style={{ margin: 0, fontSize: 16 }}>Image preview</h2><p style={{ margin: "4px 0 0", color: muted, fontSize: 11, overflowWrap: "anywhere" }}>{previewAsset.public_id}</p></div><button type="button" autoFocus onClick={() => setPreviewAsset(null)} style={buttonStyle}>Close</button></div>
+          <div style={{ display: "grid", placeItems: "center", minHeight: 120, maxHeight: "76vh", overflow: "auto", background: "color-mix(in srgb, currentColor 5%, transparent)", borderRadius: 8 }}><img src={previewAsset.secure_url} alt={contextValue(previewAsset, "alt") || previewAsset.display_name || previewAsset.public_id} style={{ display: "block", maxWidth: "100%", maxHeight: "74vh", width: "auto", height: "auto", objectFit: "contain" }} /></div>
+          <div style={{ display: "flex", justifyContent: "end" }}><button type="button" onClick={() => { const asset = previewAsset; setPreviewAsset(null); openEditor(asset); }} style={buttonStyle}>Edit details</button></div>
+        </section>
       </div> : null}
 
       {relatedFor ? <div role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setRelatedFor(null); }} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(0,0,0,.58)", display: "grid", placeItems: "center", padding: 18 }}>
