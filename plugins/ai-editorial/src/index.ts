@@ -145,6 +145,8 @@ export function createPlugin(options: AiEditorialOptions) {
             try { modelCheck = await checkWorkersAiModels(options.accountId, token); }
             catch (error) { modelCheck = {ready:false,error:safeError(error)}; }
           }
+          const scheduledTime=await getDailyTime(ctx);
+          const nextScheduledRun=editorialSettings.dailyEnabled&&dailyTask?getNextScheduledRun(scheduledTime,editorialSettings.articlesPerWeek):null;
           return {
             version: VERSION,
             ready: Boolean(options.accountId && token && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN && modelCheck.ready),
@@ -161,9 +163,9 @@ export function createPlugin(options: AiEditorialOptions) {
               automationEnabled: editorialSettings.dailyEnabled,
               articlesPerWeek: editorialSettings.articlesPerWeek,
               taskName: dailyTask?.name ?? null,
-              time: await getDailyTime(ctx),
+              time: scheduledTime,
               timezone: SCHEDULE_TIMEZONE,
-              nextRunAt: editorialSettings.dailyEnabled ? (lastResult?.status==="failed" && lastResult?.nextRetryAt ? lastResult.nextRetryAt : dailyTask?.nextRunAt ?? null) : null,
+              nextRunAt: editorialSettings.dailyEnabled ? (lastResult?.status==="failed" && lastResult?.nextRetryAt ? lastResult.nextRetryAt : nextScheduledRun) : null,
               lastRunAt: dailyTask?.lastRunAt ?? null,
               lastResult,
               history:Array.isArray(runHistory)?runHistory.slice(0,10):[],
@@ -467,6 +469,23 @@ async function saveEditorialSettings(ctx:any,value:unknown):Promise<void> {
     if(result.applied)return;
   }
   throw new Error("Unable to save editorial settings. Please try again.");
+}
+
+function getNextScheduledRun(time:string,articlesPerWeek:number):string|null{
+  const [hour,minute]=time.split(":").map(Number);
+  if(!Number.isInteger(hour)||!Number.isInteger(minute))return null;
+  const [year,month,day]=jakartaDate().split("-").map(Number);
+  const now=Date.now();
+  const eligibleWeekdays=new Set(Array.from({length:Math.max(1,Math.min(7,articlesPerWeek))},(_,index)=>Math.floor(index*7/Math.max(1,Math.min(7,articlesPerWeek)))));
+  for(let offset=0;offset<8;offset++){
+    const date=new Date(Date.UTC(year,month-1,day+offset));
+    const dateString=date.toISOString().slice(0,10);
+    const weekday=new Date(dateString+"T12:00:00+07:00").getDay();
+    if(!eligibleWeekdays.has(weekday))continue;
+    const candidate=new Date(dateString+"T"+String(hour).padStart(2,"0")+":"+String(minute).padStart(2,"0")+":00+07:00");
+    if(candidate.getTime()>now)return candidate.toISOString();
+  }
+  return null;
 }
 
 async function getDailyTime(ctx:any):Promise<string>{
