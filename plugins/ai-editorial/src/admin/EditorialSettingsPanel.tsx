@@ -1,7 +1,7 @@
 import * as React from "react";
 import { apiFetch } from "@emdash-cms/admin";
 import { Button, InputArea, Badge } from "@cloudflare/kumo";
-import { CheckCircleIcon, GearIcon, FloppyDiskIcon, WarningCircleIcon } from "@phosphor-icons/react";
+import { CheckCircleIcon, GearIcon, FloppyDiskIcon, WarningCircleIcon, CalendarBlankIcon, ArticleIcon, ChatCircleTextIcon, MagnifyingGlassIcon } from "@phosphor-icons/react";
 
 type Settings = {
   dailyEnabled:boolean; articlesPerWeek:number; wordCountMin:number; wordCountTarget:number; wordCountMax:number;
@@ -30,11 +30,11 @@ export function EditorialSettingsPanel(){
  return <section style={{display:"grid",gap:16}}>
   <header style={{display:"flex",gap:10,alignItems:"center"}}><GearIcon size={22}/><div><h2 style={{margin:0}}>Editorial settings</h2><p style={{margin:"4px 0 0",color:"var(--color-kumo-subtle)",fontSize:13}}>Set reusable defaults for daily automation and manual article generation. Article briefs can override these defaults.</p></div></header>
   {loading?<p>Loading settings…</p>:<>
-   <div style={card}><h3 style={{marginTop:0}}>Automation</h3><div style={{display:"grid",gap:14}}>
+   <div style={card}><h3 style={{marginTop:0,display:"flex",alignItems:"center",gap:8}}><CalendarBlankIcon size={18}/> Automation</h3><div style={{display:"grid",gap:14}}>
     {toggle("dailyEnabled","Enable daily draft automation","Pause or resume automatic draft creation without removing the existing scheduler.")}
     <div style={{...field,maxWidth:260}}><span style={label}>Articles per week</span><select style={input} value={value.articlesPerWeek} onChange={e=>update("articlesPerWeek",Number(e.target.value))}>{[1,2,3,4,5,6,7].map(n=><option key={n} value={n}>{n} per week</option>)}</select><small style={{color:"var(--color-kumo-subtle)"}}>The scheduler will distribute eligible runs across the week.</small></div>
    </div></div>
-   <div style={card}><h3 style={{marginTop:0}}>Article length and format</h3><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:12}}>
+   <div style={card}><h3 style={{marginTop:0,display:"flex",alignItems:"center",gap:8}}><ArticleIcon size={18}/> Article length and format</h3><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(150px,1fr))",gap:12}}>
     <label style={field}><span style={label}>Minimum words</span><input style={input} type="number" min={1000} max={5000} step={100} value={value.wordCountMin} onChange={e=>update("wordCountMin",Number(e.target.value))}/></label>
     <label style={field}><span style={label}>Target words</span><input style={input} type="number" min={1000} max={6000} step={100} value={value.wordCountTarget} onChange={e=>update("wordCountTarget",Number(e.target.value))}/></label>
     <label style={field}><span style={label}>Maximum words</span><input style={input} type="number" min={1000} max={6000} step={100} value={value.wordCountMax} onChange={e=>update("wordCountMax",Number(e.target.value))}/></label>
@@ -43,12 +43,12 @@ export function EditorialSettingsPanel(){
     <label style={field}><span style={label}>Research depth</span><select style={input} value={value.researchDepth} onChange={e=>update("researchDepth",e.target.value)}><option value="standard">Standard</option><option value="deep">Deep research</option></select></label>
     <label style={field}><span style={label}>FAQ count</span><input style={input} type="number" min={0} max={10} value={value.faqCount} onChange={e=>update("faqCount",Number(e.target.value))}/></label>
    </div></div>
-   <div style={card}><h3 style={{marginTop:0}}>Writing voice and audience</h3><div style={{display:"grid",gap:12}}>
+   <div style={card}><h3 style={{marginTop:0,display:"flex",alignItems:"center",gap:8}}><ChatCircleTextIcon size={18}/> Writing voice and audience</h3><div style={{display:"grid",gap:12}}>
     <label style={field}><span style={label}>Tone of voice</span><textarea style={{...input,minHeight:100,resize:"vertical"}} value={value.toneOfVoice} onChange={e=>update("toneOfVoice",e.target.value)}/></label>
     <label style={field}><span style={label}>Target audience</span><textarea style={{...input,minHeight:76,resize:"vertical"}} value={value.audience} onChange={e=>update("audience",e.target.value)}/></label>
     <label style={field}><span style={label}>Editorial guardrails</span><textarea style={{...input,minHeight:100,resize:"vertical"}} value={value.editorialGuardrails} onChange={e=>update("editorialGuardrails",e.target.value)}/></label>
    </div></div>
-   <div style={card}><h3 style={{marginTop:0}}>SEO and research controls</h3><div style={{display:"grid",gap:14}}>
+   <div style={card}><h3 style={{marginTop:0,display:"flex",alignItems:"center",gap:8}}><MagnifyingGlassIcon size={18}/> SEO and research controls</h3><div style={{display:"grid",gap:14}}>
     {toggle("includeSourceResearch","Research source material","Retrieve and ground article claims in supplied or approved public sources.")}
     {toggle("useSearchConsole","Use Google Search Console insights","Use aggregate queries, impressions, clicks and positions when a connected source is available.")}
     {toggle("useAnalytics","Use Google Analytics insights","Use aggregate organic sessions and engagement signals when a connected source is available.")}
