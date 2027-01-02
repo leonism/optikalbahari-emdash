@@ -62,7 +62,7 @@ function escapeExpression(value: string): string {
 }
 
 function buildAssetExpression(input: Record<string, unknown>): string {
-  const parts = ["resource_type:image", "type:upload"];
+  const parts = ["resource_type:image", "type:upload", "-asset_folder:google-reviews/*", "-folder:google-reviews/*"];
   const folder = typeof input.folder === "string" ? input.folder.trim() : "";
   const tag = typeof input.tag === "string" ? input.tag.trim() : "";
   const search = typeof input.search === "string" ? input.search.trim() : "";
@@ -128,7 +128,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({ max_results: 500 }),
             });
-            return { ok: true, folders: body.folders ?? [], nextCursor: body.next_cursor };
+            return { ok: true, folders: (body.folders ?? []).filter((folder) => { const path = String(folder.path ?? ""); return path !== "google-reviews" && !path.startsWith("google-reviews/"); }), nextCursor: body.next_cursor };
           } catch (error) {
             ctx.log?.error?.({ err: error }, "Cloudinary folder listing failed");
             return { ok: false, error: error instanceof Error ? error.message : String(error) };
