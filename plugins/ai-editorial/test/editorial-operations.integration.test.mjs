@@ -30,6 +30,7 @@ function fakeKv(){
 function context(kv, records = [], cron){
   const tasks = [];
   const cronApi = cron ?? {
+    cancel:async (name) => { const index=tasks.findIndex((task) => task.name===name); if(index>=0) tasks.splice(index,1); },
     schedule:async (name, options) => {
       const existing = tasks.find((task) => task.name === name);
       if (existing) existing.schedule = options.schedule;
@@ -93,8 +94,14 @@ test("integration: schedule save registers the daily cron and persists Jakarta t
   const plugin = createPlugin({ accountId:"test-account" });
   const kv = fakeKv();
   const scheduled = [];
-  const tasks = [];
+  const cancelled = [];
+  const tasks = [{name:"daily-editorial",schedule:"0 1 * * *"}];
   const ctx = context(kv, [], {
+    cancel:async (name) => {
+      cancelled.push(name);
+      const index=tasks.findIndex((task) => task.name===name);
+      if(index>=0) tasks.splice(index,1);
+    },
     schedule:async (name, options) => {
       scheduled.push({ name, options });
       const existing = tasks.find((task) => task.name === name);
@@ -107,9 +114,12 @@ test("integration: schedule save registers the daily cron and persists Jakarta t
   assert.equal(result.ok,true);
   assert.equal(result.dailyAutomation.time,"09:15");
   assert.equal(result.dailyAutomation.timezone,"Asia/Jakarta");
+  assert.equal(result.dailyAutomation.taskName,"daily-editorial-runner");
   assert.equal(scheduled.length,1);
-  assert.equal(scheduled[0].name,"daily-editorial");
+  assert.deepEqual(cancelled,["daily-editorial"]);
+  assert.equal(scheduled[0].name,"daily-editorial-runner");
   assert.equal(scheduled[0].options.schedule,"* * * * *");
+  assert.deepEqual(tasks,[{name:"daily-editorial-runner",schedule:"* * * * *"}]);
   assert.equal((await kv.get("editorial:schedule")).time,"09:15");
 });
 
