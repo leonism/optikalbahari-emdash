@@ -250,6 +250,17 @@ export function createPlugin(options: AiEditorialOptions) {
           return {ok:true,removed:next.length!==current.length,topics:await getTopicQueue(ctx)};
         }
       },
+      "topic-queue/reorder": {
+        methods:["POST"], request:{body:"json"}, permission:"editorial:manage",
+        handler:async(ctx)=>{
+          const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>,ids=Array.isArray(body.ids)?body.ids.filter((id):id is string=>typeof id==="string").slice(0,100):[];
+          const current=await getTopicQueue(ctx);
+          if(ids.length!==current.length||new Set(ids).size!==current.length||ids.some(id=>!current.some(item=>item.id===id)))return {ok:false,error:"Provide every queued topic ID exactly once to reorder the queue."};
+          const byId=new Map(current.map(item=>[item.id,item])),next=ids.map(id=>byId.get(id)!);
+          await ctx.kv.set(TOPIC_QUEUE_KEY,next);
+          return {ok:true,topics:await getTopicQueue(ctx)};
+        }
+      },
       "daily-retry": {
         methods: ["POST"],
         permission: "editorial:manage",
@@ -634,11 +645,7 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
       ctx.log?.info?.("AI editorial daily run skipped: approved topic queue is empty",{date:today});
       return;
     }
-    const parts=today.split("-").map(Number);
-    const dayNumber=Math.floor(Date.UTC(parts[0],parts[1]-1,parts[2])/86_400_000);
-    const start=((dayNumber%topicQueue.length)+topicQueue.length)%topicQueue.length;
-    for(let offset=0;offset<topicQueue.length;offset++){
-      const topic=topicQueue[(start+offset)%topicQueue.length];
+    for(const topic of topicQueue){
       const collisions=await findTopicCollision(ctx,topic.primaryKeyword);
       if(collisions.length) continue;
       const brief:Brief={
