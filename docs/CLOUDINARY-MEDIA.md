@@ -20,6 +20,10 @@ Google Reviews media remains excluded from the general Cloudinary workspace and 
 5. To replace an image later, edit the Cloudinary Image block and choose a different asset in the same media picker. To remove it from the article, remove the block in the editor. These content edits remain part of the normal EmDash draft/save workflow.
 6. Save the article or page as usual.
 
+The media picker is part of the editor flow, so editors do not need to open the Cloudinary workspace in another tab for routine image selection. The picker searches the connected Cloudinary provider and supports the provider query syntax: `folder:folder/path` to narrow by folder and `tag:tag-name` to find tagged assets, including `tag:collection-name` for curated collections. Uploads made from the picker go directly to the existing Cloudinary account.
+
+Removing a Cloudinary Image block removes that image from the article only. It does not delete the original Cloudinary asset. Replacing the selected image updates the block's media reference while keeping the article's draft/save workflow unchanged.
+
 The custom block renderer delivers responsive Cloudinary URLs using automatic format and quality selection and width-specific variants. The block stores the selected image URL plus its alt text and caption. It does not duplicate the image into EmDash's native R2 media storage.
 
 The existing standard EmDash image field remains available. The custom block is an additional focused path for inserting an image with an inline caption from the Cloudinary source.
