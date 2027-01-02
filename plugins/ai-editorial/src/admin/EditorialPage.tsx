@@ -88,8 +88,16 @@ export function EditorialPage() {
       if (!response.ok || payload?.success === false || data?.ok !== true || !data?.dailyAutomation) {
         throw new Error(data?.error || payload?.error?.message || "The server did not confirm that the schedule was saved.");
       }
-      setStatus((current: any) => ({ ...current, dailyAutomation: data.dailyAutomation }));
-      setScheduleTime(data.dailyAutomation.time ?? scheduleTime);
+
+      const verifyResponse = await apiFetch("/_emdash/api/plugins/ai-editorial/status");
+      const verifyPayload = await verifyResponse.json() as any;
+      const verified = verifyPayload?.data ?? verifyPayload;
+      if (!verifyResponse.ok || verifyPayload?.success === false || verified?.dailyAutomation?.time !== scheduleTime) {
+        throw new Error("The schedule update was accepted, but the saved time could not be verified. Refresh status and try again.");
+      }
+
+      setStatus(verified);
+      setScheduleTime(verified.dailyAutomation.time);
       setNotice("Daily schedule saved and verified.");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
