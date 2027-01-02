@@ -79,6 +79,8 @@ type Article = {
   sources?: Array<{title?:string;url:string}>;
   needsFactCheck?: boolean;
   wordCount?: number;
+  qualityScore?: number;
+  qualityChecks?: Array<{key:string;passed:boolean;detail:string}>;
 };
 type Budget = {
   utcDate: string;
@@ -625,7 +627,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
     const researchedUrls=research.map((source)=>source.url);
     const generated=await generateArticle(options.accountId,token,buildPrompt(brief,research));
     actualNeurons+=generated.neurons;
-    const article=validateArticle(generated.article,researchedUrls,brief.editorialSettings);
+    const article=validateArticle(generated.article,researchedUrls,brief.editorialSettings,brief.primaryKeyword);
     let mediaValue:any=null;
     let imageWarning:string|null=null;
     const imageResult=await generateOptionalImage(async()=>{
@@ -690,6 +692,8 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
       factCheckStatus:"pending_editor_review",
       sourceCount:research.length,
       wordCount:article.wordCount,
+      qualityScore:article.qualityScore,
+      qualityChecks:article.qualityChecks,
     }};
   }catch(error){
     actualNeurons+=Number((error as any)?.neurons??0);
@@ -830,7 +834,7 @@ export function parseJsonObject(text: string): unknown {
   }
   throw new Error("Workers AI returned malformed or incomplete article JSON.");
 }
-function validateArticle(value: unknown, sourceUrls: string[], settings: ReturnType<typeof normalizeEditorialSettings> = DEFAULT_EDITORIAL_SETTINGS): Article {
+function validateArticle(value: unknown, sourceUrls: string[], settings: ReturnType<typeof normalizeEditorialSettings> = DEFAULT_EDITORIAL_SETTINGS, primaryKeyword = ""): Article {
   if (!value || typeof value!=="object" || Array.isArray(value)) throw new Error("Struktur artikel dari model tidak valid.");
   const item = value as Record<string,unknown>;
   const title = typeof item.title==="string" ? item.title.trim() : "";
@@ -852,6 +856,16 @@ function validateArticle(value: unknown, sourceUrls: string[], settings: ReturnT
   const faqs = settings.includeFaq && Array.isArray(item.faqs) ? item.faqs.filter((faq:any)=>faq && typeof faq.question==="string" && typeof faq.answer==="string")
     .slice(0,settings.faqCount).map((faq:any)=>({question:faq.question.slice(0,250),answer:faq.answer.slice(0,1200)})) : [];
   const keywords = Array.isArray(item.keywords) ? item.keywords.filter((v):v is string=>typeof v==="string").map((v)=>v.slice(0,80)).slice(0,20) : [];
+  const qualityChecks=[
+    {key:"wordCount",passed:wordCount>=settings.wordCountMin&&wordCount<=settings.wordCountMax,detail:"Article body is within the configured word-count range."},
+    {key:"sectionDepth",passed:sections.length>=5,detail:"Article contains at least five substantive sections."},
+    {key:"primaryKeyword",passed:!primaryKeyword||(title+" "+seoTitle).toLowerCase().includes(primaryKeyword.toLowerCase()),detail:"Primary keyword appears naturally in the article title or SEO title."},
+    {key:"seoTitle",passed:seoTitle.length>=30&&seoTitle.length<=60,detail:"SEO title is within the recommended 30–60 character range."},
+    {key:"seoDescription",passed:seoDescription.length>=120&&seoDescription.length<=160,detail:"Meta description is within the recommended 120–160 character range."},
+    {key:"sourceEvidence",passed:sources.length>0,detail:"At least one approved source was retrieved and cited."}
+  ];
+  const qualityScore=Math.round(qualityChecks.filter(check=>check.passed).length/qualityChecks.length*100);
+  const qualityIssues=qualityChecks.filter(check=>!check.passed).map(check=>check.detail);
   return {
     title:title.slice(0,160),
     subtitle:typeof item.subtitle==="string"?item.subtitle.slice(0,220):"",
@@ -863,8 +877,10 @@ function validateArticle(value: unknown, sourceUrls: string[], settings: ReturnT
     sections:sections.slice(0,10),
     faqs,
     sources,
-    needsFactCheck:item.needsFactCheck===true || sources.length===0,
+    needsFactCheck:item.needsFactCheck===true || sources.length===0 || qualityScore<80,
     wordCount,
+    qualityScore,
+    qualityChecks,
   };
 }
 
