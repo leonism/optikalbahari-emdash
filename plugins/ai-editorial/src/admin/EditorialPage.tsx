@@ -216,6 +216,7 @@ export function EditorialPage() {
 
   const freeTier = status?.freeTier ?? {};
   const daily = status?.dailyAutomation ?? {};
+  const editorialSettings = status?.editorialSettings ?? {};
   const cloudinary = status?.cloudinary ?? null;
   const formatTime = (value: string) => new Intl.DateTimeFormat("en-GB", {
     dateStyle: "medium",
@@ -327,7 +328,34 @@ export function EditorialPage() {
           <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><CheckCircleIcon size={16}/> Weekly cadence</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{articlesPerWeek} drafts</div><small style={muted}>Maximum scheduled runs</small></div>
           <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><ArrowsClockwiseIcon size={16}/> Automatic recovery</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>Enabled</div><small style={muted}>Retry after transient generation failures</small></div>
         </div>
-        <div style={{...panel,display:"grid",gap:8,marginBottom:12}}><strong>Upcoming topic queue</strong><p style={muted}>These are the approved topics AI Editorial is eligible to generate. Research, edit and approve proposals in the separate SEO &amp; Content Intelligence workspace.</p>{daily.topicQueue?.length ? daily.topicQueue.map((topic:any,index:number)=><div key={topic.id??index} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--color-kumo-line)",paddingTop:8}}><span><strong>{topic.topic}</strong><small style={{display:"block",...muted}}>Primary keyword: {topic.primaryKeyword}{topic.category?" · "+topic.category:""}</small></span><Badge variant="success">Approved</Badge></div>) : <p style={muted}>No approved topics are queued. Open SEO &amp; Content Intelligence → New Content to discover and approve topics. Automation will skip generation while this queue is empty.</p>}</div>
+        <div style={{...panel,display:"grid",gap:8,marginBottom:12}}><strong>Upcoming topic queue</strong><p style={muted}>These are the approved topics AI Editorial is eligible to generate. Research, edit and approve proposals in the separate SEO &amp; Content Intelligence workspace.</p>{daily.topicQueue?.length ? daily.topicQueue.map((topic:any,index:number)=><div key={topic.id??index} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--color-kumo-line)",paddingTop:8}}><span><strong>{topic.topic}</strong><small style={{display:"block",...muted}}>Primary keyword: {topic.primaryKeyword}{topic.category?" · "+topic.category:""}{topic.secondaryKeywords?.length?" · Secondary: "+topic.secondaryKeywords.join(", "):""}{topic.opportunityScore!=null?" · Opportunity score: "+topic.opportunityScore+"/100":""}</small>{topic.rationale?.length?<small style={{display:"block",...muted}}>Rationale: {topic.rationale.join(" ")}</small>:null}</span><Badge variant="success">Approved</Badge></div>) : <p style={muted}>No approved topics are queued. Open SEO &amp; Content Intelligence → New Content to discover and approve topics. Automation will skip generation while this queue is empty.</p>}</div>
+        <div style={{...panel,display:"grid",gap:12,marginBottom:12}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}>
+            <div><h3 style={{margin:0}}>Next draft configuration</h3><p style={muted}>The global writing instructions and quality controls applied to the next scheduled draft. Manual drafts can use per-article overrides.</p></div>
+            <Button type="button" variant="secondary" size="sm" onClick={()=>setActiveTab("settings")}>Edit writing defaults</Button>
+          </div>
+          {status ? <>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(170px,1fr))",gap:10}}>
+              <div><small style={muted}>Language</small><div><strong>{editorialSettings.language==="id"?"Indonesian (Bahasa Indonesia)":editorialSettings.language??"Indonesian"}</strong></div></div>
+              <div><small style={muted}>Article type</small><div><strong>{editorialSettings.articleType||"Not configured"}</strong></div></div>
+              <div><small style={muted}>Search intent</small><div><strong>{editorialSettings.searchIntent||"Not configured"}</strong></div></div>
+              <div><small style={muted}>Research depth</small><div><strong>{editorialSettings.researchDepth==="deep"?"Deep research":"Standard research"}</strong></div></div>
+              <div><small style={muted}>Word-count range</small><div><strong>{editorialSettings.wordCountMin??"—"}–{editorialSettings.wordCountTarget??"—"}–{editorialSettings.wordCountMax??"—"} words</strong></div></div>
+              <div><small style={muted}>FAQ</small><div><strong>{editorialSettings.includeFaq ? "Included, up to " + editorialSettings.faqCount + " questions" : "Disabled"}</strong></div></div>
+              <div><small style={muted}>Structured data</small><div><strong>{editorialSettings.includeSchema?"Recommendations enabled":"Disabled"}</strong></div></div>
+              <div><small style={muted}>Internal links</small><div><strong>{editorialSettings.includeInternalLinks?"Recommendations enabled":"Disabled"}</strong></div></div>
+              <div><small style={muted}>Source research</small><div><strong>{editorialSettings.includeSourceResearch?"Enabled":"Disabled"}</strong></div></div>
+              <div><small style={muted}>Search Console context</small><div><strong>{editorialSettings.useSearchConsole?"Enabled when supplied":"Disabled"}</strong></div></div>
+              <div><small style={muted}>Analytics context</small><div><strong>{editorialSettings.useAnalytics?"Enabled when supplied":"Disabled"}</strong></div></div>
+            </div>
+            <div style={{borderTop:"1px solid var(--color-kumo-line)",paddingTop:10}}>
+              <strong>Brand tone of voice</strong><p style={{...muted,whiteSpace:"pre-wrap",marginBottom:10}}>{editorialSettings.toneOfVoice||"No tone configured."}</p>
+              <strong>Target audience</strong><p style={{...muted,whiteSpace:"pre-wrap",marginBottom:10}}>{editorialSettings.audience||"No audience configured."}</p>
+              <strong>Editorial guardrails</strong><p style={{...muted,whiteSpace:"pre-wrap",marginBottom:10}}>{editorialSettings.editorialGuardrails||"No guardrails configured."}</p>
+              <strong>Trusted research sources</strong><p style={muted}>{editorialSettings.trustedSourceUrls?.length?editorialSettings.trustedSourceUrls.join(" · "):"No trusted source URLs configured."}</p>
+            </div>
+          </> : <div aria-busy="true" style={{height:80,borderRadius:8,background:"var(--color-kumo-line)",opacity:.45}}/>}
+        </div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--color-kumo-line)" }}>
           {daily.nextRunAt ? <span style={muted}>Next run: {formatTime(daily.nextRunAt)} WIB</span> : <span style={muted}>Next run: Not scheduled</span>}
           {daily.lastRunAt ? <span style={muted}>Last run: {formatTime(daily.lastRunAt)} WIB</span> : <span style={muted}>Last run: No previous run</span>}
