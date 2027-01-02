@@ -1,6 +1,6 @@
 # SEO & Content Intelligence
 
-**Optikal Bahari · EmDash plugin · Version 1.1.0**
+**Optikal Bahari · EmDash plugin · Version 1.0.0**
 
 SEO & Content Intelligence is the research, content-audit and planning workspace. It decides what to improve or create. AI Editorial owns writing configuration, the approved execution queue, generation schedule and unpublished draft creation.
 
