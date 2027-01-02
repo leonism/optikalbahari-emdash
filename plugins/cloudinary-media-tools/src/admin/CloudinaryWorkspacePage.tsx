@@ -193,7 +193,26 @@ export function CloudinaryWorkspacePage() {
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
     finally { setSaving(false); }
   }
-  async function createFolder() {\n    const name = window.prompt("New Cloudinary folder path (for example: products/frames)");\n    if (!name?.trim()) return;\n    setSaving(true); setError(""); setNotice("");\n    try {\n      await requestJson("/_emdash/api/plugins/cloudinary-media-tools/createFolder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });\n      setNotice("Folder created."); setRefreshKey((value) => value + 1);\n    } catch (err) { setError(err instanceof Error ? err.message : String(err)); }\n    finally { setSaving(false); }\n  }\n  async function removeRelated(assetId: string) {\n    if (!relatedFor) return;\n    setSaving(true); setError("");\n    try {\n      await requestJson("/_emdash/api/plugins/cloudinary-media-tools/unrelateAssets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assetId: relatedFor.asset_id, assetIds: [assetId] }) });\n      setRelatedAssets((items) => items.filter((item) => item.asset_id !== assetId));\n    } catch (err) { setError(err instanceof Error ? err.message : String(err)); }\n    finally { setSaving(false); }\n  }\n  async function showRelated(asset: CloudinaryAsset) {
+  async function createFolder() {
+    const name = window.prompt("New Cloudinary folder path (for example: products/frames)");
+    if (!name?.trim()) return;
+    setSaving(true); setError(""); setNotice("");
+    try {
+      await requestJson("/_emdash/api/plugins/cloudinary-media-tools/createFolder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
+      setNotice("Folder created."); setRefreshKey((value) => value + 1);
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+    finally { setSaving(false); }
+  }
+  async function removeRelated(assetId: string) {
+    if (!relatedFor) return;
+    setSaving(true); setError("");
+    try {
+      await requestJson("/_emdash/api/plugins/cloudinary-media-tools/unrelateAssets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assetId: relatedFor.asset_id, assetIds: [assetId] }) });
+      setRelatedAssets((items) => items.filter((item) => item.asset_id !== assetId));
+    } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
+    finally { setSaving(false); }
+  }
+  async function showRelated(asset: CloudinaryAsset) {
     setRelatedFor(asset); setRelatedAssets([]); setError("");
     try {
       const result = await requestJson<{ ok: boolean; asset: CloudinaryAsset & { related?: CloudinaryAsset[] } }>(
