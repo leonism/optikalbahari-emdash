@@ -158,9 +158,10 @@ export function createPlugin(options: AiEditorialOptions) {
               taskName: dailyTask?.name ?? null,
               time: await getDailyTime(ctx),
               timezone: SCHEDULE_TIMEZONE,
-              nextRunAt: lastResult?.status==="failed" && lastResult?.nextRetryAt ? lastResult.nextRetryAt : dailyTask?.nextRunAt ?? null,
+              nextRunAt: editorialSettings.dailyEnabled ? (lastResult?.status==="failed" && lastResult?.nextRetryAt ? lastResult.nextRetryAt : dailyTask?.nextRunAt ?? null) : null,
               lastRunAt: dailyTask?.lastRunAt ?? null,
               lastResult,
+              history:Array.isArray(runHistory)?runHistory.slice(0,10):[],
               scheduleUtc: dailyTask?.schedule ?? null,
             },
             cloudinary: cloudinaryUsage ? {
