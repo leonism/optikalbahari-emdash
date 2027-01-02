@@ -3,6 +3,7 @@ export type TopicStrategy = {
   audience: string;
   categories: string[];
   focusKeywords: string[];
+  searchDemand: Array<{keyword:string;clicks:number;impressions:number;ctrPercent:number;averagePosition:number}>;
   seedTopics: Array<{ title: string; primaryKeyword: string; category: string }>;
   excludedTopics: string[];
   approvalMode: "manual" | "automatic";
@@ -20,6 +21,7 @@ export const DEFAULT_TOPIC_STRATEGY: TopicStrategy = {
   audience: "Pembaca Indonesia yang ingin memahami pilihan kacamata dan perawatan penglihatan secara umum.",
   categories: ["Pemilihan kacamata","Lensa dan teknologi","Frame dan kenyamanan","Perawatan kacamata","Literasi optik"],
   focusKeywords: [],
+  searchDemand: [],
   seedTopics: [],
   excludedTopics: ["diagnosis penyakit mata","klaim penyembuhan","obat mata tanpa resep"],
   approvalMode: "manual",
@@ -51,6 +53,7 @@ export function normalizeTopicStrategy(value: unknown): TopicStrategy {
     audience:clean(raw.audience,1000)||DEFAULT_TOPIC_STRATEGY.audience,
     categories:list("categories",30).length ? list("categories",30) : DEFAULT_TOPIC_STRATEGY.categories,
     focusKeywords:list("focusKeywords",100),
+    searchDemand:Array.isArray(raw.searchDemand)?(raw.searchDemand as unknown[]).flatMap(item=>{if(!item||typeof item!=="object"||Array.isArray(item))return[];const row=item as Record<string,unknown>,keyword=clean(row.keyword,120),clicks=Number(row.clicks),impressions=Number(row.impressions),ctrPercent=Number(row.ctrPercent),averagePosition=Number(row.averagePosition);if(!keyword||![clicks,impressions,ctrPercent,averagePosition].every(Number.isFinite)||clicks<0||impressions<0||ctrPercent<0||ctrPercent>100||averagePosition<0)return[];return[{keyword,clicks,impressions,ctrPercent,averagePosition}];}).slice(0,500):[],
     seedTopics,
     excludedTopics:list("excludedTopics",100),
     approvalMode:mode,
@@ -90,9 +93,9 @@ export function discoverTopicProposals(strategyInput: unknown, records: ContentR
     const rationale=[
       relevanceScore>=35?"Strong lexical relevance to the configured business focus or topic categories.":"Business relevance should be reviewed against the configured focus.",
       closest<25?"No close title/content match was found in the available published-content sample.":"Related existing content was found; check whether an update is better than a new article.",
-      "No search-volume or ranking-demand data was connected for this proposal; the score is a content-fit heuristic, not a demand forecast."
+      demand?"Search Console metrics were supplied by an editor and are included as a demand signal; verify the reporting period and query match.":"No matching Search Console query evidence was supplied; the score uses content fit only and is not a demand forecast."
     ];
-    return {id:crypto.randomUUID(),title:candidate.title,primaryKeyword:candidate.primaryKeyword,category:candidate.category,status:strategy.approvalMode==="automatic"?"approved" as const:"proposed" as const,opportunityScore:score,rationale,evidence:{analysedContent:published.length,closestMatches:matches,demandEvidence:"not-connected" as const},createdAt:now,updatedAt:now};
+    return {id:crypto.randomUUID(),title:candidate.title,primaryKeyword:candidate.primaryKeyword,category:candidate.category,status:strategy.approvalMode==="automatic"?"approved" as const:"proposed" as const,opportunityScore:score,rationale,evidence:{analysedContent:published.length,closestMatches:matches,demandEvidence:demand?"provided-by-editor" as const:"not-connected" as const,searchSignals:demand?{clicks:demand.clicks,impressions:demand.impressions,ctrPercent:demand.ctrPercent,averagePosition:demand.averagePosition}:null},createdAt:now,updatedAt:now};
   }).filter(item=>item.opportunityScore>=strategy.minimumOpportunityScore).sort((a,b)=>b.opportunityScore-a.opportunityScore).slice(0,strategy.maximumProposals);
 }
 export function parseTopicProposal(value: unknown, previous?: TopicProposal, now = new Date().toISOString()): TopicProposal {
