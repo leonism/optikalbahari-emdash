@@ -7,7 +7,7 @@ type Settings = {
   dailyEnabled:boolean; articlesPerWeek:number; wordCountMin:number; wordCountTarget:number; wordCountMax:number;
   toneOfVoice:string; audience:string; articleType:string; searchIntent:string; researchDepth:"standard"|"deep";
   faqCount:number; includeFaq:boolean; includeSchema:boolean; includeInternalLinks:boolean; includeSourceResearch:boolean;
-  useSearchConsole:boolean; useAnalytics:boolean; editorialGuardrails:string;
+  useSearchConsole:boolean; useAnalytics:boolean; editorialGuardrails:string; trustedSourceUrls:string[];
 };
 const defaults:Settings = {
   dailyEnabled:true, articlesPerWeek:7, wordCountMin:1500, wordCountTarget:2000, wordCountMax:2500,
@@ -15,7 +15,7 @@ const defaults:Settings = {
   audience:"Konsumen Indonesia yang membutuhkan informasi tepercaya tentang kacamata, lensa, frame, dan kenyamanan penglihatan.",
   articleType:"Informational guide", searchIntent:"Informational", researchDepth:"deep", faqCount:5,
   includeFaq:true, includeSchema:true, includeInternalLinks:true, includeSourceResearch:true, useSearchConsole:true, useAnalytics:true,
-  editorialGuardrails:"Utamakan akurasi dan manfaat nyata. Jangan mengarang statistik, harga, spesifikasi, kutipan, sumber, atau klaim medis. Bedakan fakta, rekomendasi, dan opini. Jangan mendiagnosis atau meresepkan. Hindari keyword stuffing, pengulangan, paragraf generik, dan promosi berlebihan. Setiap bagian harus memberi informasi baru dan praktis."
+  editorialGuardrails:"Utamakan akurasi dan manfaat nyata. Jangan mengarang statistik, harga, spesifikasi, kutipan, sumber, atau klaim medis. Bedakan fakta, rekomendasi, dan opini. Jangan mendiagnosis atau meresepkan. Hindari keyword stuffing, pengulangan, paragraf generik, dan promosi berlebihan. Setiap bagian harus memberi informasi baru dan praktis.", trustedSourceUrls:[]
 };
 const field:React.CSSProperties={display:"grid",gap:6,minWidth:0};
 const label:React.CSSProperties={fontSize:13,fontWeight:600};
@@ -47,6 +47,7 @@ export function EditorialSettingsPanel(){
     <label style={field}><span style={label}>Tone of voice</span><textarea style={{...input,minHeight:100,resize:"vertical"}} value={value.toneOfVoice} onChange={e=>update("toneOfVoice",e.target.value)}/></label>
     <label style={field}><span style={label}>Target audience</span><textarea style={{...input,minHeight:76,resize:"vertical"}} value={value.audience} onChange={e=>update("audience",e.target.value)}/></label>
     <label style={field}><span style={label}>Editorial guardrails</span><textarea style={{...input,minHeight:100,resize:"vertical"}} value={value.editorialGuardrails} onChange={e=>update("editorialGuardrails",e.target.value)}/></label>
+    <label style={field}><span style={label}>Trusted research source URLs</span><textarea style={{...input,minHeight:110,resize:"vertical"}} placeholder="https://www.aao.org/...\nhttps://www.who.int/..." value={value.trustedSourceUrls.join("\n")} onChange={e=>update("trustedSourceUrls",e.target.value.split("\n").map(v=>v.trim()).filter(Boolean).slice(0,10))}/><small style={{color:"var(--color-kumo-subtle)"}}>Up to 10 HTTPS sources. These pages are fetched and used as research evidence for scheduled drafts when source research is enabled.</small></label>
    </div></div>
    <div style={card}><h3 style={{marginTop:0,display:"flex",alignItems:"center",gap:8}}><MagnifyingGlassIcon size={18}/> SEO and research controls</h3><div style={{display:"grid",gap:14}}>
     {toggle("includeSourceResearch","Research source material","Retrieve and ground article claims in supplied or approved public sources.")}
