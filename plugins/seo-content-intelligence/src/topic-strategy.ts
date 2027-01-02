@@ -13,7 +13,7 @@ export type TopicStrategy = {
 export type ContentRecord = { id?: string; slug?: string; status?: string; data?: Record<string, unknown> };
 export type TopicProposal = {
   id: string; title: string; primaryKeyword: string; category: string; status: "proposed" | "approved" | "rejected";
-  opportunityScore: number; rationale: string[]; evidence: { analysedContent: number; closestMatches: Array<{title:string;slug:string;similarity:number}>; demandEvidence: "not-connected" | "provided-by-editor" };
+  opportunityScore: number; rationale: string[]; evidence: { analysedContent: number; closestMatches: Array<{title:string;slug:string;similarity:number}>; demandEvidence: "not-connected" | "provided-by-editor"; searchSignals?: {clicks:number;impressions:number;ctrPercent:number;averagePosition:number} | null };
   createdAt: string; updatedAt: string;
 };
 export const DEFAULT_TOPIC_STRATEGY: TopicStrategy = {
@@ -89,7 +89,9 @@ export function discoverTopicProposals(strategyInput: unknown, records: ContentR
     const relevance=[...candidateTokens].filter(token=>relevanceTokens.has(token)).length;
     const relevanceScore=candidateTokens.size?Math.min(100,Math.round(relevance/candidateTokens.size*100)):0;
     const gapScore=Math.max(0,100-closest);
-    const score=Math.round(relevanceScore*0.45+gapScore*0.55);
+    const demand=strategy.searchDemand.find(row=>row.keyword.toLocaleLowerCase("id")===candidate.primaryKeyword.toLocaleLowerCase("id")||row.keyword.toLocaleLowerCase("id").includes(candidate.primaryKeyword.toLocaleLowerCase("id")));
+    const demandScore=demand?Math.round(Math.min(100,Math.log10(demand.impressions+1)/4*55+Math.min(1,demand.ctrPercent/5)*25+(demand.averagePosition>0?Math.max(0,20-(demand.averagePosition-1)):0))):0;
+    const score=demand?Math.round(relevanceScore*0.4+gapScore*0.3+demandScore*0.3):Math.round(relevanceScore*0.55+gapScore*0.45);
     const rationale=[
       relevanceScore>=35?"Strong lexical relevance to the configured business focus or topic categories.":"Business relevance should be reviewed against the configured focus.",
       closest<25?"No close title/content match was found in the available published-content sample.":"Related existing content was found; check whether an update is better than a new article.",
