@@ -92,7 +92,7 @@ jobs:
               echo "Cloudflare has not reported a deployed preview URL for commit $PR_HEAD_SHA yet; refusing to guess a branch alias." >&2
               exit 1
             fi
-            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g' | cut -c1-39)"
+            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g' | cut -c1-39 | sed -E 's/-+$//')"
             url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
             echo "Using branch-scoped Cloudflare preview hostname: $url"
             echo "url=$url" >> "$GITHUB_OUTPUT"
