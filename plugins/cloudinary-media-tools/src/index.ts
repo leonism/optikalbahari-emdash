@@ -204,7 +204,15 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             if (!assetId || !/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
             const body = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId) + "?related=true");
             if (isGoogleReviewsAsset(body as Record<string, unknown>)) return { ok: false, error: "Google Reviews assets are managed separately." };
-            return { ok: true, asset: body };
+            return {
+              ok: true,
+              asset: {
+                ...body,
+                related: Array.isArray((body as Record<string, unknown>).related_assets)
+                  ? (body as Record<string, unknown>).related_assets
+                  : [],
+              },
+            };
           } catch (error) {
             ctx.log?.error?.({ err: error }, "Cloudinary asset detail lookup failed");
             return { ok: false, error: error instanceof Error ? error.message : String(error) };
@@ -237,7 +245,11 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             }
             if (Array.isArray(input.tags)) body.tags = input.tags.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean).join(",");
             if (typeof input.alt === "string" || typeof input.caption === "string") {
-              const context = { ...(current.context ?? {}) };
+              const currentContext = current.context ?? {};
+              const customContext = currentContext.custom && typeof currentContext.custom === "object"
+                ? currentContext.custom as Record<string, unknown>
+                : currentContext;
+              const context = { ...customContext };
               if (typeof input.alt === "string") {
                 if (input.alt.trim()) context.alt = input.alt.trim().replace(/[|=]/g, " ");
                 else delete context.alt;
