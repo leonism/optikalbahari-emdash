@@ -43,7 +43,8 @@ test("inventory includes published posts and pages, not review records or drafts
  assert.equal(result.published,2);
  assert.equal(result.items.length,2);
  assert.equal(result.items.find(item=>item.id==="1").collection,"posts" );
- assert.deepEqual(result.items.find(item=>item.id==="1").categories,["Frames"]);\n assert.deepEqual(result.items.find(item=>item.id==="1").tags,["Fit"]);
+ assert.deepEqual(result.items.find(item=>item.id==="1").categories,["Frames"]);
+ assert.deepEqual(result.items.find(item=>item.id==="1").tags,["Fit"]);
 });
 
 test("free web research sources are attached to a proposal and a brief must be approved before hand-off",async()=>{
