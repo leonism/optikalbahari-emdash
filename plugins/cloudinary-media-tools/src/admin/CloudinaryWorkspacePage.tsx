@@ -55,9 +55,10 @@ function contextValue(asset: CloudinaryAsset, key: string): string {
 function slugify(value: string): string {
   return value.toLowerCase().trim().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48);
 }
-function thumbnailUrl(url: string): string {
+function thumbnailUrl(url: string, size: "grid" | "table" = "grid"): string {
   if (!url || !url.includes("/upload/")) return url;
-  return url.replace("/upload/", "/upload/c_fill,w_120,h_90,q_10,f_webp/");
+  const transform = size === "grid" ? "c_fill,w_320,h_240,q_35,f_webp" : "c_fill,w_120,h_90,q_25,f_webp";
+  return url.replace("/upload/", "/upload/" + transform + "/");
 }
 type ComboboxOption = { value: string; label: string };
 function FilterCombobox({ value, onChange, options, placeholder, ariaLabel }: {
@@ -101,7 +102,9 @@ export function CloudinaryWorkspacePage() {
   const [tags, setTags] = React.useState<string[]>([]);
   const [folder, setFolder] = React.useState("");
   const [tag, setTag] = React.useState("");
+  const [collection, setCollection] = React.useState("");
   const [search, setSearch] = React.useState("");
+  const [tablePageSize, setTablePageSize] = React.useState(25);
   const [metadataField, setMetadataField] = React.useState("");
   const [metadataValue, setMetadataValue] = React.useState("");
   const [cursor, setCursor] = React.useState<string | null>(null);
@@ -141,7 +144,7 @@ export function CloudinaryWorkspacePage() {
     try {
       const result = await requestJson<{ ok: boolean; assets: CloudinaryAsset[]; nextCursor: string | null; totalCount: number | null }>(
         "/_emdash/api/plugins/cloudinary-media-tools/assets",
-        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder, tag, search, metadataField, metadataValue, recent: view === "recent", cursor: pageCursor, limit: 48 }) },
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder, tag: tag || collection, search, metadataField, metadataValue, recent: view === "recent", cursor: pageCursor, limit: 48 }) },
       );
       const pageAssets = result.assets ?? [];
       setAssets((current) => append
@@ -169,12 +172,11 @@ export function CloudinaryWorkspacePage() {
 
   function applyFilters(event: React.FormEvent) { event.preventDefault(); void loadAssets(null); }
   function clearFilters() {
-    setFolder(""); setTag(""); setSearch(""); setMetadataField(""); setMetadataValue("");
+    setFolder(""); setTag(""); setCollection(""); setSearch(""); setMetadataField(""); setMetadataValue("");
     setCursor(null); setSelectedIds([]); setRefreshKey((value) => value + 1);
   }
   function chooseView(next: View) {
     setView(next); setFolder(""); setTag(""); setSearch(""); setMetadataField(""); setMetadataValue(""); setSelectedIds([]);
-    if (next === "collections") setTag(tags.find((item) => item.startsWith("collection-")) ?? "");
     setRefreshKey((value) => value + 1);
   }
   function openEditor(asset: CloudinaryAsset) {
@@ -274,47 +276,35 @@ export function CloudinaryWorkspacePage() {
   }
 
   const collectionTags = tags.filter((item) => item.startsWith("collection-"));
+  const regularTags = tags.filter((item) => !item.startsWith("collection-"));
+  const visibleTableAssets = assets.slice(0, tablePageSize);
   const tabs: Array<{ id: View; label: string }> = [
     { id: "all", label: "All images" }, { id: "folders", label: "Folders" },
     { id: "collections", label: "Collections" }, { id: "tags", label: "Tags" }, { id: "recent", label: "Recently uploaded" },
   ];
 
   return (
-    <main style={{ display: "grid", gap: 18, color: "inherit", padding: 4 }}>
-      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "start", gap: 16, flexWrap: "wrap" }}>
-        <div>
-          <p style={{ color: muted, fontSize: 12, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase", margin: "0 0 6px" }}>Media tools</p>
-          <h1 style={{ fontSize: 26, lineHeight: 1.2, fontWeight: 700, margin: 0 }}>Cloudinary</h1>
-          <p style={{ color: muted, margin: "7px 0 0", maxWidth: 760, fontSize: 14 }}>Manage your image library, folders, tags and related-asset collections in one workspace. The same Cloudinary source is available from the article editor's media picker.</p>
-        </div>
-        <button type="button" onClick={() => setRefreshKey((value) => value + 1)} style={buttonStyle}>↻ Refresh</button>
+    <main className="cloudinary-workspace" style={{ display: "grid", gap: 18, color: "var(--color-kumo-default, inherit)", maxWidth: 1200, margin: "0 auto", padding: 24, minWidth: 0 }}>
+      <style>{".cloudinary-workspace{line-height:1.55}.cloudinary-workspace h1{font-size:1.75rem;font-weight:650;letter-spacing:-.03em;line-height:1.2}.cloudinary-workspace h2{font-size:1.125rem;font-weight:650;line-height:1.35;margin:0 0 8px}.cloudinary-workspace .cw-panel{border:1px solid var(--color-kumo-line);border-radius:8px;padding:16px;background:var(--color-kumo-elevated);color:var(--color-kumo-default);min-width:0}.cloudinary-workspace input,.cloudinary-workspace select{color:var(--color-kumo-default);background:var(--color-kumo-elevated);border-color:var(--color-kumo-line)}.cloudinary-workspace button:focus-visible,.cloudinary-workspace input:focus-visible,.cloudinary-workspace select:focus-visible{outline:2px solid var(--color-kumo-accent);outline-offset:2px}@media(max-width:760px){.cloudinary-workspace{padding:16px!important}}@media(max-width:420px){.cloudinary-workspace{padding:12px!important}.cloudinary-workspace h1{font-size:1.45rem}}"}
+      </style>
+      <header style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 20, flexWrap: "wrap", marginBottom: 2 }}>
+        <div style={{ flex: 1, minWidth: 260 }}><h1 style={{ margin: 0 }}>Cloudinary</h1><p style={{ color: "var(--color-kumo-subtle)", margin: "7px 0 0", maxWidth: 680, fontSize: 13 }}>Manage your image library, folders, tags and collections. Choose media directly from the article editor without leaving your workflow.</p></div>
+        <button type="button" onClick={() => setRefreshKey((value) => value + 1)} style={buttonStyle}>↻ Refresh status</button>
       </header>
 
-      <nav aria-label="Cloudinary library views" style={{ display: "flex", gap: 6, flexWrap: "wrap", borderBottom: border, paddingBottom: 10 }}>
+      <nav aria-label="Cloudinary library views" style={{ display: "flex", gap: 6, flexWrap: "wrap", borderBottom: "1px solid var(--color-kumo-line)", paddingBottom: 10 }}>
         {tabs.map((item) => <button key={item.id} type="button" onClick={() => chooseView(item.id)} aria-pressed={view === item.id} style={{ ...buttonStyle, borderColor: view === item.id ? "currentColor" : "transparent", background: view === item.id ? "color-mix(in srgb, currentColor 9%, transparent)" : "transparent" }}>{item.label}</button>)}
       </nav>
 
-      {view === "folders" ? (
-        <section style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          <button type="button" style={buttonStyle} onClick={() => { setFolder(""); setRefreshKey((v) => v + 1); }}>All folders</button>
-          {folders.map((item) => <button type="button" key={item.path} style={buttonStyle} onClick={() => { setFolder(item.path); setRefreshKey((v) => v + 1); }}>{item.path}</button>)}
-        </section>
-      ) : null}
-      {view === "collections" || view === "tags" ? (
-        <section style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-          {(view === "collections" ? collectionTags : tags.filter((item) => !item.startsWith("collection-"))).map((item) => (
-            <button type="button" key={item} style={{ ...buttonStyle, background: tag === item ? "color-mix(in srgb, currentColor 9%, transparent)" : "transparent" }} onClick={() => { setTag(item); setRefreshKey((v) => v + 1); }}>{item.replace(/^collection-/, "").replace(/-/g, " ")}</button>
-          ))}
-          {view === "collections" && collectionTags.length === 0 ? <p style={{ color: muted, fontSize: 13 }}>No curated collections yet. Select at least two images below and create a collection.</p> : null}
-        </section>
-      ) : null}
-
-      <form onSubmit={applyFilters} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 10, alignItems: "end", border, borderRadius: 12, padding: 14 }}>
+      <form onSubmit={applyFilters} className="cw-panel" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(180px,1fr))", gap: 12, alignItems: "end" }}>
         <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600 }}>Folder
           <FilterCombobox value={folder} onChange={setFolder} ariaLabel="Folder filter" placeholder="All folders" options={[{ value: "", label: "All folders" }, ...folders.map((item) => ({ value: item.path, label: item.path }))]} />
         </label>
-        <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600 }}>Tag / collection
-          <FilterCombobox value={tag} onChange={setTag} ariaLabel="Tag and collection filter" placeholder="All tags" options={[{ value: "", label: "All tags" }, ...tags.map((item) => ({ value: item, label: item }))]} />
+        <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600 }}>Tag
+          <FilterCombobox value={tag} onChange={(value) => { setTag(value); if (value) setCollection(""); }} ariaLabel="Tag filter" placeholder="All tags" options={[{ value: "", label: "All tags" }, ...regularTags.map((item) => ({ value: item, label: item }))]} />
+        </label>
+        <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600 }}>Collection
+          <FilterCombobox value={collection} onChange={(value) => { setCollection(value); if (value) setTag(""); }} ariaLabel="Collection filter" placeholder="All collections" options={[{ value: "", label: "All collections" }, ...collectionTags.map((item) => ({ value: item, label: item.replace(/^collection-/, "").replace(/-/g, " ") }))]} />
         </label>
         <label style={{ display: "grid", gap: 6, fontSize: 12, fontWeight: 600 }}>Search assets
           <input value={search} onChange={(event) => setSearch(event.currentTarget.value)} placeholder="Filename or public ID" style={inputStyle} />
@@ -357,7 +347,7 @@ export function CloudinaryWorkspacePage() {
           return <article key={asset.asset_id || asset.public_id} style={{ border, borderRadius: 10, overflow: "hidden", minWidth: 0, background: selected ? "color-mix(in srgb, currentColor 5%, transparent)" : "transparent" }}>
             <div style={{ position: "relative" }}>
               <button type="button" onClick={() => setPreviewAsset(asset)} aria-label={"Preview " + asset.public_id} title="Preview image" style={{ display: "block", width: "100%", aspectRatio: "4 / 3", padding: 0, border: 0, cursor: "zoom-in", background: "color-mix(in srgb, currentColor 7%, transparent)" }}>
-                <img src={thumbnailUrl(asset.secure_url)} alt={contextValue(asset, "alt") || asset.display_name || asset.public_id} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                <img src={thumbnailUrl(asset.secure_url, "table")} alt={contextValue(asset, "alt") || asset.display_name || asset.public_id} loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
               </button>
               <label style={{ position: "absolute", top: 8, left: 8, display: "flex", alignItems: "center", gap: 6, borderRadius: 7, padding: "5px 7px", background: "rgba(0,0,0,.72)", color: "white", fontSize: 11 }}>
                 <input type="checkbox" checked={selected} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((ids) => checked ? [...ids, asset.asset_id] : ids.filter((id) => id !== asset.asset_id)); }} /> Select
@@ -375,12 +365,17 @@ export function CloudinaryWorkspacePage() {
           </article>;
         })}
       </section>
-      {layout === "table" ? <div style={{ overflowX: "auto", border, borderRadius: 10 }}>
+      {layout === "table" ? <section style={{ display: "grid", gap: 10 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 8, color: muted, fontSize: 12 }}>Rows per page
+            <select aria-label="Rows per page" value={tablePageSize} onChange={(event) => setTablePageSize(Number(event.currentTarget.value))} style={{ ...inputStyle, minHeight: 34, padding: "5px 9px" }}>{[10,25,50,100].map((size) => <option key={size} value={size}>{size}</option>)}</select>
+          </label><span style={{ color: muted, fontSize: 12 }}>Showing {visibleTableAssets.length} of {assets.length} loaded images</span>
+        </div><div style={{ overflowX: "auto", border, borderRadius: 10 }}>
         <table style={{ width: "100%", minWidth: 1050, borderCollapse: "collapse", fontSize: 12 }}>
           <thead><tr style={{ textAlign: "left", borderBottom: border }}>
             {["","Filename","Public ID","Folder","Dimensions","Format","File size","Uploaded","Tags","⋯"].map((label) => <th key={label} aria-label={label === "⋯" ? "Actions" : undefined} title={label === "⋯" ? "Actions" : undefined} style={{ padding: "10px 8px", color: muted, fontWeight: 650, whiteSpace: "nowrap", textAlign: label === "⋯" ? "center" : undefined }}>{label}</th>)}
           </tr></thead>
-          <tbody>{assets.map((asset) => <tr key={asset.asset_id || asset.public_id} style={{ borderBottom: border }}>
+          <tbody>{visibleTableAssets.map((asset) => <tr key={asset.asset_id || asset.public_id} style={{ borderBottom: border }}>
             <td style={{ padding: 8 }}><input type="checkbox" aria-label={"Select " + asset.public_id} checked={selectedIds.includes(asset.asset_id)} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((ids) => checked ? [...ids, asset.asset_id] : ids.filter((id) => id !== asset.asset_id)); }} /></td>
             <td style={{ padding: 8, minWidth: 170 }}><div style={{ display: "flex", alignItems: "center", gap: 8 }}><button type="button" onClick={() => setPreviewAsset(asset)} aria-label={"Preview " + asset.public_id} title="Preview image" style={{ display: "block", flex: "0 0 auto", width: 48, height: 40, padding: 0, border: 0, borderRadius: 5, overflow: "hidden", cursor: "zoom-in", background: "color-mix(in srgb, currentColor 7%, transparent)" }}><img src={thumbnailUrl(asset.secure_url)} alt="" loading="lazy" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} /></button><span>{asset.display_name || asset.public_id.split("/").pop()}</span></div></td>
             <td style={{ padding: 8, maxWidth: 220, overflowWrap: "anywhere" }}>{asset.public_id}</td>
@@ -393,7 +388,8 @@ export function CloudinaryWorkspacePage() {
             <td style={{ padding: 8 }}><AssetActions onEdit={() => openEditor(asset)} onRelated={() => void showRelated(asset)} onDelete={() => void deleteAsset(asset)} disabled={saving} /></td>
           </tr>)}</tbody>
         </table>
-      </div> : null}
+        </div>
+      </section> : null}
       {loading ? <div style={{ color: muted, fontSize: 13 }}>Fetching assets from Cloudinary…</div> : null}
       <footer style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <span style={{ color: muted, fontSize: 12 }}>{cursor ? "Later page" : "First page"}</span>
