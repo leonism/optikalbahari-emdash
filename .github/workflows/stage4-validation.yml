@@ -363,7 +363,7 @@ jobs:
               -X POST "$PREVIEW_URL/_emdash/api/plugins/cloudinary-media-tools/asset" "${headers[@]}" \
               -H "Content-Type: application/json" --data-binary @/tmp/cloudinary-asset-request.json \
               --output /tmp/cloudinary-asset.json
-            jq -e --arg assetId "$asset_id" '(.data // .) as $d | $d.ok == true and $d.asset.asset_id == $assetId and ($d.asset.related | type == "array")' /tmp/cloudinary-asset.json >/dev/null || { echo "Unexpected Cloudinary asset detail response:"; jq . /tmp/cloudinary-asset.json; exit 1; }
+            jq -e --arg assetId "$asset_id" '(.data // .) as $d | $d.ok == true and $d.asset.asset_id == $assetId and ($d.asset.related_assets | type == "array")' /tmp/cloudinary-asset.json >/dev/null || { echo "Unexpected Cloudinary asset detail response:"; jq . /tmp/cloudinary-asset.json; exit 1; }
           fi
 
           echo "Cloudinary folders, tags, paginated asset search, Google Reviews exclusion, and related-asset detail routes passed."

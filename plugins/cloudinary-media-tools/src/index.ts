@@ -204,15 +204,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
             if (!assetId || !/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
             const body = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId) + "?related=true");
             if (isGoogleReviewsAsset(body as Record<string, unknown>)) return { ok: false, error: "Google Reviews assets are managed separately." };
-            return {
-              ok: true,
-              asset: {
-                ...body,
-                related: Array.isArray((body as Record<string, unknown>).related_assets)
-                  ? (body as Record<string, unknown>).related_assets
-                  : [],
-              },
-            };
+            return { ok: true, asset: body };
           } catch (error) {
             ctx.log?.error?.({ err: error }, "Cloudinary asset detail lookup failed");
             return { ok: false, error: error instanceof Error ? error.message : String(error) };

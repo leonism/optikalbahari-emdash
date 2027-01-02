@@ -15,6 +15,7 @@ type CloudinaryAsset = {
   folder?: string;
   tags?: string[];
   context?: Record<string, unknown>;
+  related_assets?: CloudinaryAsset[];
   metadata?: Record<string, unknown>;
 };
 type Folder = { path: string; name?: string };
@@ -223,7 +224,7 @@ export function CloudinaryWorkspacePage() {
         "/_emdash/api/plugins/cloudinary-media-tools/asset",
         { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ assetId: asset.asset_id }) },
       );
-      setRelatedAssets((result.asset.related || []) as CloudinaryAsset[]);
+      setRelatedAssets((result.asset.related_assets || result.asset.related || []) as CloudinaryAsset[]);
     } catch (err) { setError(err instanceof Error ? err.message : String(err)); }
   }
 
