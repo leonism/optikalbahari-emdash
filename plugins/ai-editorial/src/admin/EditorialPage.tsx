@@ -314,6 +314,14 @@ export function EditorialPage() {
         {daily.lastResult?.status === "success" && daily.lastResult?.title ? <p style={{ ...muted, marginTop: 10 }}>Latest draft created: {daily.lastResult.title}</p> : null}
         {daily.lastResult?.status === "success" && daily.lastResult?.imageWarning ? <p style={{ ...muted, marginTop: 6 }}>Draft saved without a featured image: {daily.lastResult.imageWarning}</p> : null}
         {daily.lastResult?.status === "skipped" ? <p style={{ ...muted, marginTop: 10 }}>Today's run was skipped: {daily.lastResult.error || "No eligible topic was available."}</p> : null}
+        {daily.lastResult?.status === "failed" && daily.lastResult?.nextRetryAt ? <p style={{...muted,marginTop:6}}>Automatic retry scheduled: {formatTime(daily.lastResult.nextRetryAt)} WIB</p> : null}
+        {daily.history?.length ? <div style={{marginTop:14,borderTop:"1px solid var(--color-kumo-line)",paddingTop:12}}>
+          <h3 style={{display:"flex",alignItems:"center",gap:8,marginTop:0}}><ArrowsClockwiseIcon size={17}/> Recent generation history</h3>
+          <div style={{display:"grid",gap:8}}>{daily.history.slice(0,8).map((entry:any,index:number)=><div key={(entry.startedAt??entry.date??"run")+"-"+index} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",padding:"8px 0",borderBottom:"1px solid var(--color-kumo-line)"}}>
+            <div><strong>{entry.title || (entry.status==="failed"?"Generation failed":entry.status==="skipped"?"Run skipped":"Generation run")}</strong><div style={muted}>{entry.date}{entry.wordCount? " · "+entry.wordCount+" words":""}</div>{entry.error?<small style={{color:"var(--color-kumo-danger)"}}>{entry.error}</small>:null}</div>
+            <Badge variant={entry.status==="success"?"success":entry.status==="failed"?"error":"secondary"}>{entry.status}</Badge>
+          </div>)}</div>
+        </div>:null}
       </div>
 
       <div hidden={activeTab !== "seo"} style={panel}>
