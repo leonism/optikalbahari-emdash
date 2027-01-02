@@ -41,7 +41,7 @@ export function TopicIntelligencePage(){
   const data=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topics:approved.map(x=>({id:x.id,topic:x.title,primaryKeyword:x.primaryKeyword,secondaryKeywords:x.secondaryKeywords??[],category:x.category,opportunityScore:x.opportunityScore,rationale:x.rationale}))})});
   const payload=await data.json() as any,result=payload?.data??payload;
   if(!data.ok||payload?.success===false||result?.ok===false)throw new Error(result?.error||"Approved topics could not be transferred to AI Editorial.");
-  return result.imported??0;
+  return Number(result.imported??0)+Number(result.updated??0);
  }
  async function discover(){
   setBusy(true);setError("");setNotice("");
@@ -54,7 +54,7 @@ export function TopicIntelligencePage(){
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
  }
  async function removeFromEditorialQueue(id:string){
-  const response=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/remove",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+  const response=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/remove",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,source:"seo-content-intelligence"})});
   const payload=await response.json() as any,data=payload?.data??payload;
   if(!response.ok||payload?.success===false||data?.ok===false)throw new Error(data?.error||"The topic was updated, but its execution-queue entry could not be removed.");
  }
