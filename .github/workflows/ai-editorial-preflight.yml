@@ -75,7 +75,7 @@ jobs:
             }
           }' /tmp/ai-editorial-status.json
 
-          jq -e '(.data // .) as $d | $d.version == "1.0.3" and $d.ready == true and $d.dailyAutomation.enabled == true and ($d.dailyAutomation.time | test("^([01][0-9]|2[0-3]):[0-5][0-9]$")) and ($d.dailyAutomation.scheduleUtc | test("^\\* \\* \\* \\* \\*$"))' /tmp/ai-editorial-status.json >/dev/null
+          jq -e '(.data // .) as $d | $d.version == "1.0.3" and $d.ready == true and $d.dailyAutomation.enabled == true and ($d.dailyAutomation.time | test("^([01][0-9]|2[0-3]):[0-5][0-9]$")) and ($d.dailyAutomation.scheduleUtc | test("^\\* \\* \\* \\* \\*$")) and $d.dailyAutomation.taskName == "daily-editorial-runner"' /tmp/ai-editorial-status.json >/dev/null
 
           jq -n '{
             title: "Panduan memilih kacamata untuk aktivitas sehari-hari",
