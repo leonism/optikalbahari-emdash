@@ -22,38 +22,7 @@ export const DEFAULT_TOPIC_STRATEGY: TopicStrategy = {
   categories: ["Pemilihan kacamata","Lensa dan teknologi","Frame dan kenyamanan","Perawatan kacamata","Literasi optik"],
   focusKeywords: [],
   searchDemand: [],
-  seedTopics: [
-    { title:"Cara membaca resep kacamata: memahami SPH, CYL, AXIS, dan ADD", primaryKeyword:"cara membaca resep kacamata", category:"Literasi resep dan pengukuran" },
-    { title:"Apa itu pupil distance (PD) dan mengapa penting saat membuat kacamata?", primaryKeyword:"pupil distance kacamata", category:"Literasi resep dan pengukuran" },
-    { title:"Perbedaan bahan lensa polycarbonate dan plastik standar untuk kacamata", primaryKeyword:"lensa polycarbonate vs plastik", category:"Lensa dan teknologi" },
-    { title:"Cara merawat lapisan anti-reflective pada lensa kacamata", primaryKeyword:"cara merawat coating anti reflektif", category:"Perawatan kacamata" },
-    { title:"Memahami indeks lensa 1.56, 1.60, dan 1.67 sebelum memilih kacamata", primaryKeyword:"indeks lensa kacamata 1.56 1.60 1.67", category:"Lensa dan teknologi" },
-    { title:"Cara memilih ukuran frame kacamata agar tidak menekan pelipis", primaryKeyword:"ukuran frame kacamata yang pas", category:"Frame dan kenyamanan" },
-    { title:"Perbedaan frame acetate dan metal: kenyamanan, bobot, dan perawatan", primaryKeyword:"frame acetate vs metal", category:"Frame dan kenyamanan" },
-    { title:"Mengapa posisi optical center penting saat memasang lensa pada frame?", primaryKeyword:"optical center lensa kacamata", category:"Literasi resep dan pengukuran" },
-    { title:"Tips menjaga engsel dan sekrup frame kacamata tetap awet", primaryKeyword:"cara merawat engsel kacamata", category:"Perawatan kacamata" },
-    { title:"Kacamata sering melorot? Memahami nose pad dan bridge fit", primaryKeyword:"kacamata sering melorot", category:"Frame dan kenyamanan" },
-    { title:"Cara membersihkan kacamata tanpa menggores lensa dan merusak coating", primaryKeyword:"cara membersihkan kacamata yang benar", category:"Perawatan kacamata" },
-    { title:"Apa arti label UV400 pada kacamata hitam?", primaryKeyword:"arti UV400 pada kacamata", category:"Lensa dan teknologi" },
-    { title:"Perbedaan lensa polarized dan lensa dengan perlindungan UV", primaryKeyword:"polarized vs UV protection", category:"Lensa dan teknologi" },
-    { title:"Panduan memilih kacamata resep untuk aktivitas luar ruangan", primaryKeyword:"kacamata resep untuk aktivitas outdoor", category:"Gaya hidup dan aktivitas" },
-    { title:"Cara menyimpan kacamata agar frame tidak mudah berubah bentuk", primaryKeyword:"cara menyimpan kacamata", category:"Perawatan kacamata" },
-    { title:"Hal yang perlu diperiksa saat mengambil kacamata baru dari optik", primaryKeyword:"tips mengambil kacamata baru", category:"Literasi resep dan pengukuran" },
-    { title:"Mengenal ukuran bridge, lens width, dan temple pada frame kacamata", primaryKeyword:"ukuran frame kacamata bridge temple", category:"Frame dan kenyamanan" },
-    { title:"Tips memilih frame kacamata yang nyaman untuk anak sekolah", primaryKeyword:"frame kacamata nyaman untuk anak sekolah", category:"Frame dan kenyamanan" },
-    { title:"Kapan sebaiknya memeriksa kembali ukuran resep kacamata?", primaryKeyword:"kapan cek ulang resep kacamata", category:"Literasi resep dan pengukuran" },
-    { title:"Kebiasaan sederhana menjaga kenyamanan mata saat bekerja di depan layar", primaryKeyword:"menjaga kenyamanan mata di depan layar", category:"Gaya hidup dan aktivitas" },
-    { title:"Mengenal perbedaan lensa single vision dan progressive untuk kebutuhan harian", primaryKeyword:"single vision vs progressive", category:"Lensa dan teknologi" },
-    { title:"Mengapa lensa kacamata bisa tampak tebal dan apa pilihan yang tersedia?", primaryKeyword:"penyebab lensa kacamata tebal", category:"Lensa dan teknologi" },
-    { title:"Tips memilih frame ringan untuk pemakaian kacamata sepanjang hari", primaryKeyword:"frame kacamata ringan untuk harian", category:"Frame dan kenyamanan" },
-    { title:"Cara mengenali frame kacamata yang terlalu besar atau terlalu kecil", primaryKeyword:"ukuran frame kacamata terlalu besar", category:"Frame dan kenyamanan" },
-    { title:"Apa yang perlu diketahui sebelum mengganti lensa pada frame lama?", primaryKeyword:"mengganti lensa pada frame lama", category:"Lensa dan teknologi" },
-    { title:"Tips mengurangi pantulan cahaya saat menggunakan kacamata sehari-hari", primaryKeyword:"mengurangi pantulan cahaya pada kacamata", category:"Lensa dan teknologi" },
-    { title:"Mengenal nose pad silikon dan pilihan bantalan hidung pada frame", primaryKeyword:"nose pad silikon kacamata", category:"Frame dan kenyamanan" },
-    { title:"Panduan memilih kacamata pertama setelah mendapatkan resep mata", primaryKeyword:"panduan membeli kacamata pertama", category:"Literasi resep dan pengukuran" },
-    { title:"Cara merawat kacamata saat bepergian dan beraktivitas di luar rumah", primaryKeyword:"merawat kacamata saat bepergian", category:"Perawatan kacamata" },
-    { title:"Apa saja yang perlu ditanyakan saat konsultasi lensa dan frame di optik?", primaryKeyword:"pertanyaan saat konsultasi kacamata", category:"Literasi resep dan pengukuran" },
-  ],
+  seedTopics: [],
   excludedTopics: ["diagnosis penyakit mata","klaim penyembuhan","obat mata tanpa resep"],
   approvalMode: "manual",
   minimumOpportunityScore: 55,
@@ -121,7 +90,7 @@ export function discoverTopicProposals(strategyInput: unknown, records: ContentR
     const relevanceScore=candidateTokens.size?Math.min(100,Math.round(relevance/candidateTokens.size*100)):0;
     const gapScore=Math.max(0,100-closest);
     const demand=strategy.searchDemand.find(row=>row.keyword.toLocaleLowerCase("id")===candidate.primaryKeyword.toLocaleLowerCase("id")||row.keyword.toLocaleLowerCase("id").includes(candidate.primaryKeyword.toLocaleLowerCase("id")));
-    const demandScore=demand?Math.round(Math.min(100,Math.log10(demand.impressions+1)/4*55+Math.min(1,demand.ctrPercent/5)*25+(demand.averagePosition>0?Math.max(0,20-(demand.averagePosition-1)):0))):0;
+    const demandScore=demand?Math.min(100,Math.round(Math.log10(demand.impressions+1)/4*55+Math.min(1,demand.ctrPercent/5)*25+(demand.averagePosition>0?Math.max(0,20-(demand.averagePosition-1)):0))):0;
     const score=demand?Math.round(relevanceScore*0.4+gapScore*0.3+demandScore*0.3):Math.round(relevanceScore*0.55+gapScore*0.45);
     const rationale=[
       relevanceScore>=35?"Strong lexical relevance to the configured business focus or topic categories.":"Business relevance should be reviewed against the configured focus.",
