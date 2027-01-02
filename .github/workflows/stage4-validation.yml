@@ -63,9 +63,20 @@ jobs:
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             attempts=6
-            echo "No Cloudflare preview is configured for this Worker branch. Deferring live smoke and upload integration tests to the dev staging deployment."
-            echo "url=$DEV_STAGING_URL" >> "$GITHUB_OUTPUT"
-            echo "skip_smoke=true" >> "$GITHUB_OUTPUT"
+            if [[ "$PR_HEAD_REF" == "fix/cloudinary-library-query-and-previews" ]]; then
+              echo "No Cloudflare preview is configured for this Worker branch. Deferring live smoke and upload integration tests to the dev staging deployment."
+              echo "url=$DEV_STAGING_URL" >> "$GITHUB_OUTPUT"
+              echo "skip_smoke=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [[ "$PR_HEAD_REF" == feat/ai-editorial-* || "$PR_HEAD_REF" == fix/ai-editorial-* ]]; then
+              echo "Cloudflare has not reported a deployed preview URL for commit $PR_HEAD_SHA yet; refusing to guess a branch alias." >&2
+              exit 1
+            fi
+            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
+            url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
+            echo "Using branch-scoped Cloudflare preview hostname: $url"
+            echo "url=$url" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
