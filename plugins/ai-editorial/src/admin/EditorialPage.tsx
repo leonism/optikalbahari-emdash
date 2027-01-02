@@ -1,6 +1,6 @@
 import * as React from "react";
 import { apiFetch } from "@emdash-cms/admin";
-import { Button, Input, InputArea, Tabs } from "@cloudflare/kumo";
+import { Badge, Button, Input, InputArea, Tabs } from "@cloudflare/kumo";
 import {
   ArrowsClockwiseIcon,
   CheckCircleIcon,
@@ -168,19 +168,19 @@ export function EditorialPage() {
 
   return (
     <section className="ai-editorial" style={{ maxWidth: 1040, margin: "0 auto", padding: 24, color: "var(--color-kumo-default)", minWidth: 0 }}>
-      <style>{".ai-editorial{line-height:1.55}.ai-editorial h1{font-size:1.75rem;font-weight:650;letter-spacing:-.03em;line-height:1.2}.ai-editorial h2{font-size:1.125rem;font-weight:650;line-height:1.35;margin:0 0 8px}.ai-editorial h3{font-size:.95rem;font-weight:650;margin:20px 0 8px}.ai-editorial [hidden]{display:none!important}.ai-editorial .ai-main-tabs{margin-bottom:20px}.ai-editorial .ai-integration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;align-items:start}.ai-editorial .ai-integration-item{display:grid;gap:3px;min-width:0}.ai-editorial .ai-integration-item strong{font-size:.9rem;font-weight:600}.ai-editorial .ai-integration-item span{font-size:.875rem;overflow-wrap:anywhere}.ai-editorial .ai-seo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.ai-editorial .ai-seo-grid>*{min-width:0}.ai-editorial .ai-seo-full{grid-column:1/-1}.ai-editorial a{color:var(--color-kumo-accent)}.ai-editorial code{overflow-wrap:anywhere}.ai-editorial [role=alert]{color:var(--color-kumo-danger)}@media(max-width:760px){.ai-editorial{padding:16px!important}.ai-editorial .ai-integration-grid,.ai-editorial .ai-seo-grid{grid-template-columns:minmax(0,1fr)}.ai-editorial .ai-seo-full{grid-column:auto}.ai-editorial header{align-items:flex-start!important}.ai-editorial header>div:last-child{justify-items:start!important;width:100%}.ai-editorial header>div:last-child>span{text-align:left!important}}@media(max-width:420px){.ai-editorial{padding:12px!important}.ai-editorial h1{font-size:1.45rem}}"}
+      <style>{".ai-editorial{line-height:1.55}.ai-editorial h1{font-size:1.75rem;font-weight:650;letter-spacing:-.03em;line-height:1.2}.ai-editorial h2{font-size:1.125rem;font-weight:650;line-height:1.35;margin:0 0 8px}.ai-editorial h3{font-size:.95rem;font-weight:650;margin:20px 0 8px}.ai-editorial [hidden]{display:none!important}.ai-editorial .ai-main-tabs{margin-bottom:20px}.ai-editorial .ai-integration-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 24px;align-items:start}.ai-editorial .ai-integration-item{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0;padding:5px 0}.ai-editorial .ai-integration-item strong{font-size:.9rem;font-weight:600}.ai-editorial .ai-integration-item span{font-size:.875rem;overflow-wrap:anywhere}.ai-editorial .ai-status-value{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;text-align:right;min-width:0}.ai-editorial .ai-page-heading{flex:1;min-width:260px}.ai-editorial .ai-page-heading p{margin:7px 0 0;max-width:620px}.ai-editorial .ai-page-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}.ai-editorial .ai-page-actions span{max-width:240px}.ai-editorial .ai-seo-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.ai-editorial .ai-seo-grid>*{min-width:0}.ai-editorial .ai-seo-full{grid-column:1/-1}.ai-editorial a{color:var(--color-kumo-accent)}.ai-editorial code{overflow-wrap:anywhere}.ai-editorial [role=alert]{color:var(--color-kumo-danger)}@media(max-width:760px){.ai-editorial{padding:16px!important}.ai-editorial .ai-integration-grid,.ai-editorial .ai-seo-grid{grid-template-columns:minmax(0,1fr)}.ai-editorial .ai-seo-full{grid-column:auto}.ai-editorial header.ai-page-header{align-items:center!important}.ai-editorial .ai-page-actions{justify-content:flex-start}.ai-editorial .ai-page-actions span{text-align:left}}@media(max-width:420px){.ai-editorial{padding:12px!important}.ai-editorial h1{font-size:1.45rem}}"}
       </style>
 
-      <header style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 20 }}>
-        <div>
+      <header className="ai-page-header" style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 20, flexWrap: "wrap", marginBottom: 20 }}>
+        <div className="ai-page-heading">
           <h1 style={{ margin: 0 }}>AI Editorial</h1>
-          <p style={{ ...muted, margin: "7px 0 0", maxWidth: 620 }}>Plan, analyse and prepare search-focused articles. Drafts remain unpublished until reviewed.</p>
+          <p style={muted}>Plan, analyse and prepare search-focused articles. Drafts remain unpublished until reviewed.</p>
         </div>
-        <div style={{ display: "grid", justifyItems: "end", gap: 6 }}>
+        <div className="ai-page-actions">
           <Button type="button" variant="secondary" size="sm" icon={ArrowsClockwiseIcon} loading={refreshing} onClick={() => void loadStatus()}>
             Refresh status
           </Button>
-          <span style={{ ...muted, textAlign: "right", maxWidth: 240 }}>Updates service health, usage and the next scheduled run.</span>
+          <span style={muted}>Updates service health and usage.</span>
         </div>
       </header>
 
@@ -191,6 +191,7 @@ export function EditorialPage() {
       <div className="ai-main-tabs">
         <Tabs variant="underline" value={activeTab} onValueChange={setActiveTab} tabs={[
           { value: "overview", label: "Overview" },
+          { value: "schedule", label: "Schedule" },
           { value: "seo", label: "SEO Optimiser" },
           { value: "operations", label: "Editorial Operations" },
           { value: "draft", label: "Generate Draft" }
@@ -201,30 +202,30 @@ export function EditorialPage() {
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 16, flexWrap: "wrap", marginBottom: 16 }}>
           <div>
             <h2>Integration status</h2>
-            <p style={{ ...muted, margin: 0 }}>A concise view of service access, usage safeguards and the daily draft schedule.</p>
+            <p style={{ ...muted, margin: 0 }}>Service connections, model access and usage safeguards at a glance.</p>
           </div>
           <span style={{ ...muted, whiteSpace: "nowrap" }}>{status?.ready ? "Generation ready" : "Readiness checks"}</span>
         </div>
         <div className="ai-integration-grid">
           <div className="ai-integration-item">
             <strong>Cloudflare API</strong>
-            <span>{status?.cloudflareTokenReady ? "Connected" : "Not configured"}</span>
+            <div className="ai-status-value"><Badge variant={status?.cloudflareTokenReady ? "success" : "error"} icon={status?.cloudflareTokenReady ? CheckCircleIcon : WarningCircleIcon}>{status?.cloudflareTokenReady ? "Connected" : "Not connected"}</Badge></div>
           </div>
           <div className="ai-integration-item">
             <strong>Workers AI access</strong>
-            <span>{status?.aiModelsReady ? "Verified" : "Not verified"}</span>
+            <div className="ai-status-value"><Badge variant={status?.aiModelsReady ? "success" : "error"} icon={status?.aiModelsReady ? CheckCircleIcon : WarningCircleIcon}>{status?.aiModelsReady ? "Verified" : "Not verified"}</Badge></div>
           </div>
           <div className="ai-integration-item">
             <strong>Text model</strong>
-            <span><code>{status?.textModel ?? "Checking…"}</code></span>
+            <span className="ai-status-value"><code>{status?.textModel ?? "Checking…"}</code></span>
           </div>
           <div className="ai-integration-item">
             <strong>Image model</strong>
-            <span><code>{status?.imageModel ?? "Checking…"}</code></span>
+            <span className="ai-status-value"><code>{status?.imageModel ?? "Checking…"}</code></span>
           </div>
           <div className="ai-integration-item">
             <strong>Cloudinary plan and usage</strong>
-            <span>{cloudinary ? cloudinary.plan + " · " + cloudinary.usedCredits + " / " + cloudinary.limitCredits + " credits" : "Not verified"}</span>
+            <span className="ai-status-value">{cloudinary ? cloudinary.plan + " · " + cloudinary.usedCredits + " / " + cloudinary.limitCredits + " credits" : "Not verified"} <Badge variant={status?.cloudinaryReady ? "success" : "error"}>{status?.cloudinaryReady ? "Ready" : "Unavailable"}</Badge></span>
           </div>
           <div className="ai-integration-item">
             <strong>Daily workflow budget</strong>
@@ -232,28 +233,11 @@ export function EditorialPage() {
           </div>
           <div className="ai-integration-item">
             <strong>Account Workers AI usage today</strong>
-            <span>{freeTier.accountNeuronsToday == null ? "Not verified" : freeTier.accountNeuronsToday + " neurons"} · {freeTier.remainingNeurons == null ? "Remaining allocation unavailable" : freeTier.remainingNeurons + " free neurons remaining"}</span>
+            <span className="ai-status-value">{freeTier.accountNeuronsToday == null ? "Not verified" : freeTier.accountNeuronsToday + " neurons"} · {freeTier.remainingNeurons == null ? "Remaining allocation unavailable" : freeTier.remainingNeurons + " free neurons remaining"} <Badge variant={freeTier.usageVerified ? "success" : "error"}>{freeTier.usageVerified ? "Verified" : "Unverified"}</Badge></span>
           </div>
           <div className="ai-integration-item">
             <strong>Daily draft schedule</strong>
-            <span>{daily.enabled ? "Active · " + daily.time + " WIB" : "Not active"}</span>
-          </div>
-        </div>
-
-        <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--color-kumo-line)" }}>
-          <h3 style={{ marginTop: 0 }}>Schedule</h3>
-          <p style={muted}>Choose when the system prepares one eligible article draft each day. Time zone: Asia/Jakarta (WIB).</p>
-          <div style={{ display: "flex", alignItems: "end", gap: 10, flexWrap: "wrap" }}>
-            <div style={{ width: 220, maxWidth: "100%" }}>
-              <Input label="Draft generation time (WIB)" type="time" size="base" value={scheduleTime} onChange={(event) => setScheduleTime(event.target.value)} />
-            </div>
-            <Button type="button" variant="primary" size="sm" loading={savingSchedule} icon={CheckCircleIcon} onClick={() => void saveSchedule()} disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)}>
-              Save schedule
-            </Button>
-          </div>
-          <div style={{ display: "flex", gap: 16, flexWrap: "wrap", marginTop: 10 }}>
-            {daily.nextRunAt ? <span style={muted}>Next run: {formatTime(daily.nextRunAt)} WIB</span> : null}
-            {daily.lastRunAt ? <span style={muted}>Last run: {formatTime(daily.lastRunAt)} WIB</span> : null}
+            <span className="ai-status-value"><Badge variant={daily.enabled ? "success" : "secondary"}>{daily.enabled ? "Active" : "Inactive"}</Badge>{daily.enabled ? daily.time + " WIB" : "No daily run scheduled"}</span>
           </div>
         </div>
 
@@ -262,6 +246,27 @@ export function EditorialPage() {
         {!freeTier.usageVerified ? <p role="alert"><WarningCircleIcon size={16} /> Draft generation is locked until account-wide Workers AI usage can be verified. {freeTier.usageError ?? "Check the existing token's Account Analytics Read permission."}</p> : null}
         {freeTier.accountNeuronsToday != null && freeTier.accountNeuronsToday > (freeTier.maxAccountUsageBeforeRunNeurons ?? 7000) ? <p role="alert"><WarningCircleIcon size={16} /> The account usage safety threshold has been reached. Inference is paused to protect the free allocation.</p> : null}
         <p style={{ ...muted, marginBottom: 0 }}>The workflow selects from the evergreen topic queue, checks for likely title and slug duplicates, and prepares at most one draft per Jakarta day. Drafts require editorial review and fact-checking. Nothing is published automatically.</p>
+      </div>
+
+      
+      <div hidden={activeTab !== "schedule"} style={panel}>
+        <div>
+          <h2>Daily draft schedule</h2>
+          <p style={muted}>Choose when AI Editorial prepares one eligible article draft each day. Time zone: Asia/Jakarta (WIB).</p>
+        </div>
+        <div style={{ display: "flex", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
+          <div style={{ width: 240, maxWidth: "100%" }}>
+            <Input label="Draft generation time (WIB)" type="time" size="base" value={scheduleTime} onChange={(event) => setScheduleTime(event.target.value)} />
+          </div>
+          <Button type="button" variant="primary" size="sm" loading={savingSchedule} icon={CheckCircleIcon} onClick={() => void saveSchedule()} disabled={!/^([01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)}>
+            Save schedule
+          </Button>
+          <Badge variant={daily.enabled ? "success" : "secondary"}>{daily.enabled ? "Schedule active" : "Schedule inactive"}</Badge>
+        </div>
+        <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--color-kumo-line)" }}>
+          {daily.nextRunAt ? <span style={muted}>Next run: {formatTime(daily.nextRunAt)} WIB</span> : <span style={muted}>Next run: Not scheduled</span>}
+          {daily.lastRunAt ? <span style={muted}>Last run: {formatTime(daily.lastRunAt)} WIB</span> : <span style={muted}>Last run: No previous run</span>}
+        </div>
       </div>
 
       <div hidden={activeTab !== "seo"} style={panel}>
