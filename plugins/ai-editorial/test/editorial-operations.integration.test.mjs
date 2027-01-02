@@ -171,7 +171,7 @@ test("integration: AI article generation retries once after malformed JSON", asy
     const content = calls===1
       ? '{"title":"truncated"'
       : JSON.stringify({title:"Valid article",excerpt:"A complete excerpt",sections:[{heading:"Overview",paragraphs:["A complete paragraph."]}]});
-    return new Response(JSON.stringify({result:{choices:[{message:{content}}]}}), {
+    return new Response(JSON.stringify({result:{choices:[{message:{content}}],usage:{prompt_tokens:100,completion_tokens:200}}}), {
       status:200,
       headers:{"content-type":"application/json"}
     });
@@ -180,6 +180,32 @@ test("integration: AI article generation retries once after malformed JSON", asy
     const result = await generateArticle("00000000000000000000000000000000","test-token","Write a valid JSON article.");
     assert.equal(calls,2);
     assert.equal(result.article.title,"Valid article");
+    assert.equal(result.neurons,16);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+
+test("integration: failed AI JSON retries still report consumed usage", async () => {
+  const originalFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({
+      result:{choices:[{message:{content:'{"title":"still truncated"'}}],usage:{prompt_tokens:100,completion_tokens:200}}
+    }),{status:200,headers:{"content-type":"application/json"}});
+  };
+  try {
+    await assert.rejects(
+      generateArticle("00000000000000000000000000000000","test-token","Write a valid JSON article."),
+      (error) => {
+        assert.equal(error.neurons,16);
+        assert.match(error.message,/after one automatic retry/i);
+        return true;
+      }
+    );
+    assert.equal(calls,2);
   } finally {
     globalThis.fetch = originalFetch;
   }
