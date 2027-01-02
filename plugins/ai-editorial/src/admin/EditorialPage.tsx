@@ -275,6 +275,7 @@ export function EditorialPage() {
         </div>
         {daily.lastResult?.status === "failed" ? <p role="alert" style={{ ...muted, marginTop: 10, color: "var(--color-kumo-danger)" }}>Last generation failed: {daily.lastResult.error || "Unknown error"}</p> : null}
         {daily.lastResult?.status === "success" && daily.lastResult?.title ? <p style={{ ...muted, marginTop: 10 }}>Latest draft created: {daily.lastResult.title}</p> : null}
+        {daily.lastResult?.status === "success" && daily.lastResult?.imageWarning ? <p style={{ ...muted, marginTop: 6 }}>Draft saved without a featured image: {daily.lastResult.imageWarning}</p> : null}
         {daily.lastResult?.status === "skipped" ? <p style={{ ...muted, marginTop: 10 }}>Today's run was skipped: {daily.lastResult.error || "No eligible topic was available."}</p> : null}
       </div>
 

@@ -6,7 +6,7 @@ import { buildGeoReadiness, buildPerformanceRecommendations, normalizePerformanc
 export interface AiEditorialOptions { accountId: string; }
 
 const ID = "ai-editorial";
-const VERSION = "1.0.3";
+const VERSION = "1.0.4";
 const ADMIN = "@optikalbahari/ai-editorial/admin";
 const TEXT_MODEL = "@cf/zai-org/glm-4.7-flash";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
@@ -137,7 +137,8 @@ export function createPlugin(options: AiEditorialOptions) {
           }
           return {
             version: VERSION,
-            ready: Boolean(options.accountId && token && cloudinarySafe && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN && modelCheck.ready),
+            ready: Boolean(options.accountId && token && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN && modelCheck.ready),
+            featuredImageReady: cloudinarySafe,
             cloudflareTokenReady: Boolean(token),
             aiModelsReady: modelCheck.ready,
             modelCheckError: modelCheck.error,
@@ -488,7 +489,7 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
       };
       const result=await generateDraft(ctx,options,brief);
       if(result?.ok){
-        await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null});
+        await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null,imageWarning:result.draft?.imageWarning??null});
         ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug,attempts});
         return;
       }
@@ -509,6 +510,11 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
   }
 }
 
+export async function generateOptionalImage<T>(operation:()=>Promise<T>):Promise<{value:T|null;warning:string|null}>{
+  try{return {value:await operation(),warning:null};}
+  catch(error){return {value:null,warning:safeError(error)};}
+}
+
 async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown):Promise<any>{
   let reservation:{id:string;localDate:string}|null=null;
   let actualNeurons=0;
@@ -520,13 +526,6 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
     if(!/^[a-f0-9]{32}$/i.test(options.accountId)) throw new Error("Konfigurasi Cloudflare account ID tidak valid.");
     const modelCheck=await checkWorkersAiModels(options.accountId,token);
     if(!modelCheck.ready) throw new Error(modelCheck.error||"Model Workers AI tidak tersedia pada token atau paket saat ini.");
-    const cloudinaryKey=await getEnv("CLOUDINARY_API_KEY");
-    const cloudinarySecret=await getEnv("CLOUDINARY_API_SECRET");
-    if(!cloudinaryKey||!cloudinarySecret) throw new Error("Kredensial Cloudinary yang sudah ada belum lengkap.");
-    const cloudinaryUsage=await getCloudinaryUsage(cloudinaryKey,cloudinarySecret);
-    if(cloudinaryUsage.plan.toLowerCase()!=="free"||cloudinaryUsage.used>=cloudinaryUsage.limit-5){
-      throw new Error("Cloudinary tidak berada dalam batas aman paket Free. Pembuatan artikel dihentikan sebelum inferensi.");
-    }
     const collisions=await findTopicCollision(ctx,brief.primaryKeyword);
     if(collisions.length){
       return {ok:false,code:"POSSIBLE_CANNIBALIZATION",error:"Ada konten dengan kata kunci serupa. Evaluasi pembaruan konten yang sudah ada sebelum membuat URL baru.",candidates:collisions};
@@ -539,37 +538,54 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
     const generated=await generateArticle(options.accountId,token,buildPrompt(brief,research));
     actualNeurons+=generated.neurons;
     const article=validateArticle(generated.article,researchedUrls);
-    const accountNeuronsAfterText=await getAccountNeuronUsage(options.accountId,token);
-    if(accountNeuronsAfterText>9000) throw new Error("Penggunaan Workers AI mendekati batas gratis. Pembuatan gambar dihentikan untuk menjaga buffer biaya.");
-    actualNeurons+=20;
-    const imageBytes=await generateImage(options.accountId,token,buildImagePrompt(article));
-    const latestCloudinaryUsage=await getCloudinaryUsage(cloudinaryKey,cloudinarySecret);
-    if(latestCloudinaryUsage.plan.toLowerCase()!=="free"||latestCloudinaryUsage.used>=latestCloudinaryUsage.limit-5){
-      throw new Error("Kuota Cloudinary Free berubah selama proses. Upload gambar dihentikan.");
-    }
-    const filename=slugify(article.title)+"-featured.jpg";
-    const mediaValue=await uploadCloudinaryImage(imageBytes,filename,article.title);
+    let mediaValue:any=null;
+    let imageWarning:string|null=null;
+    const imageResult=await generateOptionalImage(async()=>{
+      const accountNeuronsAfterText=await getAccountNeuronUsage(options.accountId,token);
+      if(accountNeuronsAfterText>9000) throw new Error("Image generation skipped to preserve the Workers AI free-tier safety buffer.");
+      const cloudinaryKey=await getEnv("CLOUDINARY_API_KEY");
+      const cloudinarySecret=await getEnv("CLOUDINARY_API_SECRET");
+      if(!cloudinaryKey||!cloudinarySecret) throw new Error("Cloudinary credentials are unavailable; the article will be saved without a featured image.");
+      const cloudinaryUsage=await getCloudinaryUsage(cloudinaryKey,cloudinarySecret);
+      if(cloudinaryUsage.plan.toLowerCase()!=="free"||cloudinaryUsage.used>=cloudinaryUsage.limit-5){
+        throw new Error("Cloudinary is outside the safe Free-plan buffer; the article will be saved without a featured image.");
+      }
+      actualNeurons+=20;
+      const imageBytes=await generateImage(options.accountId,token,buildImagePrompt(article));
+      const latestCloudinaryUsage=await getCloudinaryUsage(cloudinaryKey,cloudinarySecret);
+      if(latestCloudinaryUsage.plan.toLowerCase()!=="free"||latestCloudinaryUsage.used>=latestCloudinaryUsage.limit-5){
+        throw new Error("Cloudinary Free quota changed during generation; the article will be saved without a featured image.");
+      }
+      const filename=slugify(article.title)+"-featured.jpg";
+      return await uploadCloudinaryImage(imageBytes,filename,article.title);
+    });
+    mediaValue=imageResult.value;
+    imageWarning=imageResult.warning;
+    if(imageWarning)ctx.log?.warn?.("AI editorial draft will be saved without a featured image",{warning:imageWarning});
     const content=buildPortableText(article,researchedUrls);
     const keywords=[...new Set([brief.primaryKeyword,...(brief.secondaryKeywords??[]),...article.keywords])]
       .map((value)=>value.trim()).filter(Boolean).slice(0,20).join(", ");
-    const post=await ctx.content.create("posts",{
+    const postData:any={
       title:article.title,
       subtitle:article.subtitle??"",
       excerpt:article.excerpt,
-      featured_image:mediaValue,
       content,
       seo_title:article.seoTitle,
       seo_description:article.seoDescription,
       seo_keywords:keywords,
       og_title:article.seoTitle,
       og_description:article.seoDescription,
-      og_image:mediaValue,
       twitter_title:article.seoTitle,
       twitter_description:article.seoDescription,
       lang:"id",
       author_name:"Optikal Bahari",
       comments_enabled:true,
-    });
+    };
+    if(mediaValue){
+      postData.featured_image=mediaValue;
+      postData.og_image=mediaValue;
+    }
+    const post=await ctx.content.create("posts",postData);
     createdDraft=true;
     const id=String((post as any)?.id??(post as any)?.data?.id??"");
     const slug=String((post as any)?.slug??(post as any)?.data?.slug??"");
@@ -579,7 +595,8 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
     return {ok:true,draft:{
       id,slug,title:article.title,status,
       adminPath:id?"/_emdash/admin/content/posts/"+encodeURIComponent(id):"/_emdash/admin/content/posts",
-      imageUrl:mediaValue.src,
+      imageUrl:mediaValue?.src??null,
+      imageWarning,
       estimatedNeurons:actualNeurons,
       needsFactCheck:true,
       factCheckStatus:"pending_editor_review",
@@ -763,7 +780,10 @@ async function generateImage(accountId:string,token:string,prompt:string):Promis
     headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
     body:JSON.stringify({prompt,seed:Math.floor(Math.random()*2147483647)}),
   });
-  if (!response.ok) throw new Error("Workers AI image generation gagal (HTTP "+response.status+").");
+  if (!response.ok) {
+    const detail=(await response.text().catch(()=>"")).replace(/\s+/g," ").trim().slice(0,500);
+    throw new Error("Workers AI image generation failed (HTTP "+response.status+")."+(detail?" "+detail:""));
+  }
   const type=response.headers.get("content-type") ?? "";
   if (type.includes("json")) {
     const payload=await response.json() as any;
@@ -776,8 +796,10 @@ async function generateImage(accountId:string,token:string,prompt:string):Promis
 }
 
 function buildImagePrompt(article:Article):string {
-  return "Photorealistic editorial hero photograph for an Indonesian optical-care article. "+article.imagePrompt+
-    ". Natural human subjects, realistic eyewear and optical setting, tasteful commercial photography, balanced composition, no text, no logos, no brand marks, no watermark.";
+  const prefix="Photorealistic editorial hero photograph for an Indonesian optical-care article. ";
+  const suffix=". Natural human subjects, realistic eyewear and optical setting, tasteful commercial photography, balanced composition, no text, no logos, no brand marks, no watermark.";
+  const detail=String(article.imagePrompt??"").replace(/\s+/g," ").trim();
+  return prefix+detail.slice(0,2048-prefix.length-suffix.length)+suffix;
 }
 
 
@@ -968,7 +990,7 @@ async function findTopicCollision(ctx:any,keyword:string){
 
 
 async function checkWorkersAiModels(accountId:string,token:string):Promise<{ready:boolean;error:string|null}>{
-  const tasks=[{model:TEXT_MODEL,task:"Text Generation"},{model:IMAGE_MODEL,task:"Text-to-Image"}];
+  const tasks=[{model:TEXT_MODEL,task:"Text Generation"}];
   const checks=await Promise.all(tasks.map(async(item)=>{
     const url="https://api.cloudflare.com/client/v4/accounts/"+accountId+"/ai/models/search?per_page=100&page=1&task="+encodeURIComponent(item.task)+"&hide_experimental=true";
     const response=await fetch(url,{headers:{Authorization:"Bearer "+token,Accept:"application/json"},signal:AbortSignal.timeout(10000)});

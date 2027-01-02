@@ -177,13 +177,13 @@ jobs:
               -w "%{http_code}" \
               "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/status" \
               --output /tmp/ai-editorial-status.json || true)"
-            if [[ "$STATUS_CODE" == "200" ]] && jq -e '(.data // .).version == "1.0.3" and (.data // .).dailyAutomation.taskName == "daily-editorial-runner"' /tmp/ai-editorial-status.json >/dev/null 2>&1; then
+            if [[ "$STATUS_CODE" == "200" ]] && jq -e '(.data // .).version == "1.0.4" and (.data // .).dailyAutomation.taskName == "daily-editorial-runner"' /tmp/ai-editorial-status.json >/dev/null 2>&1; then
               STATUS_READY=true
               break
             fi
             sleep 5
           done
-          [[ "$STATUS_READY" == "true" ]] || { cat /tmp/ai-editorial-status.json; echo "The staging Worker did not report AI Editorial version 1.0.3 within three minutes." >&2; exit 1; }
+          [[ "$STATUS_READY" == "true" ]] || { cat /tmp/ai-editorial-status.json; echo "The staging Worker did not report AI Editorial version 1.0.4 within three minutes." >&2; exit 1; }
           jq -e '(.data // .) as $d | $d.dailyAutomation.enabled == true and ($d.dailyAutomation.time | test("^([01][0-9]|2[0-3]):[0-5][0-9]$"))' /tmp/ai-editorial-status.json >/dev/null
 
           # Validate the schedule route before attempting a write, then save the existing time.
