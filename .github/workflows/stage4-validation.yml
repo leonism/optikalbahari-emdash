@@ -330,7 +330,7 @@ jobs:
           echo "Cloudflare preview/staging homepage, non-indexing robots policy, EmDash search, SEO/link analysis, research validation, editorial calendar, and SEO/GEO performance routes are responding."
 
       - name: Smoke test Cloudinary media workspace APIs
-        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/dev')
         env:
           PREVIEW_URL: ${{ steps.target.outputs.url }}
           EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
@@ -355,6 +355,19 @@ jobs:
             -H "Content-Type: application/json" --data-binary @/tmp/cloudinary-assets-request.json \
             --output /tmp/cloudinary-assets.json
           jq -e '(.data // .) as $d | $d.ok == true and ($d.assets | type == "array") and ($d.assets | length <= 1)' /tmp/cloudinary-assets.json >/dev/null || { echo "Unexpected Cloudinary assets response:"; jq . /tmp/cloudinary-assets.json; exit 1; }
+
+          # Verify Cloudinary cursor pagination on pull requests as well as dev pushes.
+          next_cursor="$(jq -r '(.data // .).nextCursor // empty' /tmp/cloudinary-assets.json)"
+          [[ -n "$next_cursor" ]] || { echo "Cloudinary did not return a cursor for the first page."; jq . /tmp/cloudinary-assets.json; exit 1; }
+          jq -n --arg cursor "$next_cursor" '{limit: 1, cursor: $cursor}' > /tmp/cloudinary-assets-page-two-request.json
+          curl --retry 5 --retry-all-errors --retry-delay 3 --fail --silent --show-error --location \
+            -X POST "$PREVIEW_URL/_emdash/api/plugins/cloudinary-media-tools/assets" "${headers[@]}" \
+            -H "Content-Type: application/json" --data-binary @/tmp/cloudinary-assets-page-two-request.json \
+            --output /tmp/cloudinary-assets-page-two.json
+          jq -e '(.data // .) as $d | $d.ok == true and ($d.assets | type == "array") and ($d.assets | length == 1)' /tmp/cloudinary-assets-page-two.json >/dev/null || { echo "Unexpected Cloudinary second-page response:"; jq . /tmp/cloudinary-assets-page-two.json; exit 1; }
+          first_public_id="$(jq -r '(.data // .).assets[0].public_id' /tmp/cloudinary-assets.json)"
+          second_public_id="$(jq -r '(.data // .).assets[0].public_id' /tmp/cloudinary-assets-page-two.json)"
+          [[ "$first_public_id" != "$second_public_id" ]] || { echo "Cloudinary cursor pagination repeated the first asset."; exit 1; }
 
           asset_id="$(jq -r '(.data // .).assets[0].asset_id // empty' /tmp/cloudinary-assets.json)"
           if [[ -n "$asset_id" ]]; then
