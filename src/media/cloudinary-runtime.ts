@@ -9,6 +9,7 @@ import type {
   MediaValue,
 } from "emdash/media";
 import type { CloudinaryMediaConfig } from "./cloudinary";
+import { buildCloudinarySearchExpression, escapeCloudinarySearchTerm } from "./cloudinary-query.js";
 
 type ResourceType = "image" | "video";
 type CloudinaryResource = {
@@ -59,38 +60,32 @@ function safeCloudName(value: string): string {
   return value;
 }
 
-function escapeExpression(value: string): string {
-  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
-}
-
 function buildExpression(resourceType: ResourceType | "all", query?: string): string {
-  const parts = [resourceType === "all" ? "(resource_type:image OR resource_type:video)" : `resource_type:${resourceType}`, "type:upload", "-asset_folder=google-reviews", "-asset_folder:google-reviews/*", "-folder=google-reviews", "-folder:google-reviews/*"];
+  const filters: string[] = [];
   const raw = query?.trim();
   if (raw) {
-    const filters: string[] = [];
-    const terms = raw.split(/\s+/);
+    const terms = raw.split(/\\s+/);
     const freeText: string[] = [];
     for (const term of terms) {
       if (term.startsWith("folder:") && term.length > 7) {
-        const folder = escapeExpression(term.slice(7));
-        filters.push(`(asset_folder:${folder}/* OR folder:${folder}/*)`);
+        const folder = escapeCloudinarySearchTerm(term.slice(7));
+        filters.push(`(asset_folder:${folder} OR asset_folder:${folder}/*)`);
       } else if (term.startsWith("asset_id=") && term.length > 9) {
-        filters.push(`asset_id=${escapeExpression(term.slice(9))}`);
+        filters.push(`asset_id=${escapeCloudinarySearchTerm(term.slice(9))}`);
       } else if (term.startsWith("tag:") && term.length > 4) {
-        filters.push(`tags=${escapeExpression(term.slice(4))}`);
+        filters.push(`tags=${escapeCloudinarySearchTerm(term.slice(4))}`);
       } else if (term.startsWith("type:") && ["image", "video"].includes(term.slice(5))) {
-        // The resource type is selected by the caller's query.
+        // The resource type is selected by the caller's MIME-type filter.
       } else {
         freeText.push(term);
       }
     }
     if (freeText.length) {
-      const text = escapeExpression(freeText.join(" "));
+      const text = escapeCloudinarySearchTerm(freeText.join(" "));
       filters.push(`(public_id:${text}* OR filename:${text}*)`);
     }
-    parts.push(...filters);
   }
-  return parts.join(" AND ");
+  return buildCloudinarySearchExpression(resourceType, filters);
 }
 
 function assetId(assetId: string, publicId: string, resourceType: ResourceType): string {
