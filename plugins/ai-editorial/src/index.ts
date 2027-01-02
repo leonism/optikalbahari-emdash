@@ -124,6 +124,7 @@ export function createPlugin(options: AiEditorialOptions) {
           const budget = await ctx.kv.get(BUDGET_KEY).catch(() => null) as Budget | null;
           const today = new Date().toISOString().slice(0,10);
           const current = budget && budget.utcDate === today ? budget : null;
+          const lastResult = await ctx.kv.get(LAST_RUN_RESULT_KEY).catch(()=>null) as any;
           let accountNeurons: number | null = null;
           let usageError: string | null = null;
           let modelCheck: {ready:boolean;error:string|null} = {ready:false,error:null};
@@ -144,9 +145,9 @@ export function createPlugin(options: AiEditorialOptions) {
               enabled: Boolean(dailyTask),
               time: await getDailyTime(ctx),
               timezone: SCHEDULE_TIMEZONE,
-              nextRunAt: dailyTask?.nextRunAt ?? null,
+              nextRunAt: lastResult?.status==="failed" && lastResult?.nextRetryAt ? lastResult.nextRetryAt : dailyTask?.nextRunAt ?? null,
               lastRunAt: dailyTask?.lastRunAt ?? null,
-              lastResult: await ctx.kv.get(LAST_RUN_RESULT_KEY).catch(()=>null),
+              lastResult,
               scheduleUtc: dailyTask?.schedule ?? null,
             },
             cloudinary: cloudinaryUsage ? {
@@ -400,9 +401,9 @@ async function saveDailyTime(ctx:any,time:string):Promise<void>{
   throw new Error("Unable to save the schedule. Please try again.");
 }
 
-function dailyTimeToUtcCron(time:string):string{
-  const [hour,minute]=time.split(":").map(Number);
-  const utcHour=(hour-7+24)%24;
+function dailyTimeToUtcCron(_time:string):string{
+  // The existing EmDash cron dispatcher wakes each minute. The plugin gates
+  // generation against the configured Asia/Jakarta time and retries failures.
   return "* * * * *";
 }
 
