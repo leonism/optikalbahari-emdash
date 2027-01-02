@@ -63,53 +63,16 @@ jobs:
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             attempts=6
-            if [[ "$PR_HEAD_REF" == feat/ai-editorial-* || "$PR_HEAD_REF" == fix/ai-editorial-* ]]; then
-              # Long AI Editorial branch aliases must come from Cloudflare's
-              # deployment metadata, including its generated four-character hash.
-              attempts=36
-            fi
-            for attempt in $(seq 1 "$attempts"); do
-              comments="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments")"
-              payload="$(printf '%s' "$comments" | jq -r '.[] | .body | strings | split("\n")[] | select(startswith("[cloudflare-bot-data]: #")) | ltrimstr("[cloudflare-bot-data]: #")' | tail -n 1)"
-              if [[ -n "$payload" ]]; then
-                decoded="$(printf '%s' "$payload" | base64 --decode 2>/dev/null || true)"
-                url="$(printf '%s' "$decoded" | jq -r --arg sha "$PR_HEAD_SHA" '.rows[]? | select(.commit_hash == $sha) | select(.status == "Deployed") | .deployment_urls[0] // empty' | head -n 1)"
-                if [[ -n "$url" ]]; then
-                  echo "Resolved preview for $PR_HEAD_SHA: $url"
-                  echo "url=$url" >> "$GITHUB_OUTPUT"
-                  exit 0
-                fi
-
-                # Reuse an ancestor preview only when later commits changed
-                # documentation/workflow files, never when application code changed.
-                deployed_sha="$(printf '%s' "$decoded" | jq -r '.rows[]? | select(.status == "Deployed") | select(.deployment_urls[0] != null) | .commit_hash' | head -n 1)"
-                deployed_url="$(printf '%s' "$decoded" | jq -r '.rows[]? | select(.status == "Deployed") | select(.deployment_urls[0] != null) | .deployment_urls[0]' | head -n 1)"
-                if [[ -n "$deployed_sha" && -n "$deployed_url" && "$deployed_sha" != "$PR_HEAD_SHA" ]]; then
-                  comparison="$(gh api "repos/$GITHUB_REPOSITORY/compare/$deployed_sha...$PR_HEAD_SHA" 2>/dev/null || true)"
-                  docs_only="$(printf '%s' "$comparison" | jq -r '(.files // []) as $files | (($files | length) > 0) and all($files[]; (.filename | startswith("docs/") or startswith(".github/workflows/")))' 2>/dev/null || echo false)"
-                  if [[ "$docs_only" == "true" ]]; then
-                    echo "Using preview for $deployed_sha; later changes are documentation/workflow-only: $deployed_url"
-                    echo "url=$deployed_url" >> "$GITHUB_OUTPUT"
-                    exit 0
-                  fi
-                fi
-              fi
-              sleep 10
-            done
-            if [[ "$PR_HEAD_REF" == feat/ai-editorial-* || "$PR_HEAD_REF" == fix/ai-editorial-* ]]; then
-              echo "Cloudflare has not reported a deployed preview URL for commit $PR_HEAD_SHA yet; refusing to guess a branch alias." >&2
-              exit 1
-            fi
-            slug="$(printf '%s' "$PR_HEAD_REF" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9]+/-/g; s/^-|-$//g')"
-            url="https://${slug}-optikalbahari-emdashcms.gerryleonugroho.workers.dev"
-            echo "Using branch-scoped Cloudflare preview hostname: $url"
-            echo "url=$url" >> "$GITHUB_OUTPUT"
+            echo "No Cloudflare preview is configured for this Worker branch. Deferring live smoke and upload integration tests to the dev staging deployment."
+            echo "url=$DEV_STAGING_URL" >> "$GITHUB_OUTPUT"
+            echo "skip_smoke=true" >> "$GITHUB_OUTPUT"
             exit 0
           fi
 
           echo "url=$DEV_STAGING_URL" >> "$GITHUB_OUTPUT"
 
       - name: Smoke test current Cloudflare preview or dev staging
+        if: steps.target.outputs.skip_smoke != 'true'
         env:
           PREVIEW_URL: ${{ steps.target.outputs.url }}
           EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
@@ -313,7 +276,7 @@ jobs:
       # One-off authenticated integration test for the Cloudinary provider upload
       # endpoint used by the EmDash Media Library upload control.
       - name: Verify Cloudinary media provider upload and browse
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/cloudinary-library-query-and-previews'
+        if: (github.event_name == 'pull_request' && github.event.pull_request.head.ref == 'fix/cloudinary-library-query-and-previews' && steps.target.outputs.skip_smoke != 'true') || (github.event_name == 'push' && github.ref == 'refs/heads/dev')
         env:
           PREVIEW_URL: ${{ steps.target.outputs.url }}
           EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
