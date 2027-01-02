@@ -93,15 +93,17 @@ export function EditorialPage() {
     finally{setLoading(false);}
   }
 
-  const panel:React.CSSProperties={border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:12,padding:16,marginBottom:16};
+  const panel:React.CSSProperties={border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:14,padding:20,marginBottom:18,background:"var(--kumo-panel, light-dark(#ffffff, #171b22))"};
   const muted:React.CSSProperties={color:"var(--kumo-muted, #6b7280)",fontSize:13};
-  const button:React.CSSProperties={border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:"10px 14px",background:"#111827",color:"white",fontWeight:600,cursor:loading||!status?.ready?"not-allowed":"pointer",opacity:loading||!status?.ready?0.55:1};
+  const button:React.CSSProperties={border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:9,padding:"10px 14px",background:"var(--kumo-button-primary, var(--color-brand, #0f5f5c))",color:"var(--color-on-brand, #ffffff)",fontWeight:650,cursor:loading||!status?.ready?"not-allowed":"pointer",opacity:loading||!status?.ready?0.55:1};
 
-  return <section style={{maxWidth:980,margin:"0 auto",padding:24}}>
+  return <section className="ai-editorial" style={{maxWidth:1040,margin:"0 auto",padding:24}}>
+    <style>{`.ai-editorial{color:var(--kumo-text, var(--color-text, inherit));line-height:1.55}.ai-editorial h1{font-size:clamp(1.55rem,2.5vw,1.9rem);letter-spacing:-.035em;line-height:1.2}.ai-editorial h2{font-size:1.2rem;letter-spacing:-.02em;line-height:1.3;margin:0 0 8px}.ai-editorial h3{font-size:1rem;font-weight:700;margin:22px 0 8px}.ai-editorial header{margin-bottom:20px}.ai-editorial header p{margin:7px 0 0;max-width:62ch}.ai-editorial [role=tabpanel],.ai-editorial>div[hidden]{display:none}.ai-editorial input,.ai-editorial textarea,.ai-editorial select{color:light-dark(#17212b,#f3f6fa)!important;background:light-dark(#ffffff,#202832)!important;border-color:light-dark(#cbd5e1,#526171)!important;color-scheme:light dark}.ai-editorial input::placeholder,.ai-editorial textarea::placeholder{color:light-dark(#64748b,#aab7c5)!important;opacity:1}.ai-editorial input:focus,.ai-editorial textarea:focus,.ai-editorial select:focus{outline:2px solid var(--color-brand, #0f766e);outline-offset:1px}.ai-editorial label{line-height:1.4}.ai-editorial p{line-height:1.6}.ai-editorial button{transition:filter .15s ease,transform .15s ease}.ai-editorial button:hover:not(:disabled){filter:brightness(1.08)}.ai-editorial button:focus-visible{outline:2px solid var(--color-brand, #0f766e);outline-offset:2px}@media(max-width:640px){.ai-editorial{padding:16px!important}.ai-editorial [style*=grid-template-columns]{grid-template-columns:1fr!important}}`}</style>
     <header style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:16,flexWrap:"wrap"}}>
-      <div><h1 style={{fontSize:24,fontWeight:700,margin:0}}>AI Editorial</h1><p style={muted}>Generate Indonesian-language SEO drafts from a manual brief or the daily editorial schedule.</p></div>
-      <button type="button" onClick={()=>void loadStatus()} disabled={refreshing} style={button}>{refreshing?"Loading...":"Refresh status"}</button>
+      <div><h1 style={{fontSize:28,fontWeight:750,margin:0}}>AI Editorial</h1><p style={muted}>Plan, analyse and prepare search-focused articles. Drafts stay unpublished until reviewed.</p></div>
+      <div style={{display:"grid",justifyItems:"end",gap:10}}><button type="button" onClick={()=>void loadStatus()} disabled={refreshing} style={{...button,display:"inline-flex",alignItems:"center",gap:8}}><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M5.6 9a7 7 0 0 1 11.6-2L20 12M4 12l2.8 5a7 7 0 0 0 11.6-2"/></svg>{refreshing?"Refreshing…":"Refresh status"}</button><span style={{...muted,textAlign:"right",maxWidth:240}}>Updates integration health and the next scheduled run.</span></div>
     </header>
+    <div style={{marginBottom:16}}><p style={{...muted,margin:0}}>WORKSPACE <span aria-hidden="true">·</span> Manage your editorial workflow from one place</p></div>
     <Tabs variant="underline" value={activeTab} onValueChange={setActiveTab} tabs={[
       {value:"overview",label:"Overview"},
       {value:"seo",label:"SEO Optimiser"},
@@ -109,12 +111,12 @@ export function EditorialPage() {
       {value:"draft",label:"Generate Draft"}
     ]}/>
     <div hidden={activeTab!=="overview"}><div style={panel}>
-      <strong>Integration status</strong>
+      <h2>Integration status</h2><p style={muted}>Check connected services, usage limits and your daily draft schedule.</p>
       <p style={muted}>Workers AI uses models available on the Workers Free plan. The workflow's internal budget is limited to 1,000 neurons per day, below the free allocation of 10,000 neurons per day.</p>
       <p>Automation schedule: {status?.dailyAutomation?.enabled?"Active daily at "+status.dailyAutomation.time+" WIB":"Not active"}</p>
       <div style={{display:"flex",alignItems:"end",gap:10,flexWrap:"wrap",margin:"12px 0"}}>
         <label htmlFor="ai-editorial-schedule-time" style={{display:"grid",gap:5,fontWeight:600}}>Draft generation time (WIB)
-          <input id="ai-editorial-schedule-time" type="time" value={scheduleTime} onChange={(event)=>setScheduleTime(event.target.value)} style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:"9px 10px",background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
+          <input id="ai-editorial-schedule-time" type="time" value={scheduleTime} onChange={(event)=>setScheduleTime(event.target.value)} style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:"9px 10px",background:"var(--kumo-panel, light-dark(#fff, #202832))",color:"light-dark(#17212b, #f3f6fa)",colorScheme:"light dark"}}/>
         </label>
         <button type="button" onClick={()=>void saveSchedule()} disabled={savingSchedule||!/^([01]\d|2[0-3]):[0-5]\d$/.test(scheduleTime)} style={{...button,cursor:savingSchedule?"wait":"pointer"}}>{savingSchedule?"Saving...":"Save schedule"}</button>
       </div>
@@ -139,7 +141,7 @@ export function EditorialPage() {
       <p style={muted}>Analyse an article before publication. The analysis uses local content checks and the existing published EmDash library. It does not call an AI model or create or modify content.</p>
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(220px,1fr))",gap:12}}>
         <label style={{display:"grid",gap:5,fontWeight:600}}>Article title
-          <input value={seoInput.title} onChange={(event)=>setSeoInput((v)=>({...v,title:event.target.value}))} style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
+          <input value={seoInput.title} onChange={(event)=>setSeoInput((v)=>({...v,title:event.target.value}))} style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, light-dark(#fff, #202832))",color:"light-dark(#17212b, #f3f6fa)",colorScheme:"light dark"}}/>
         </label>
         <label style={{display:"grid",gap:5,fontWeight:600}}>Primary keyword
           <input value={seoInput.primaryKeyword} onChange={(event)=>setSeoInput((v)=>({...v,primaryKeyword:event.target.value}))} style={{border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"}}/>
