@@ -232,6 +232,9 @@ for (const seedItem of seedMedia) {
   if (!updated || updated.id !== item.id || updated.storageKey !== item.storageKey || updated.status !== "ready") {
     throw new Error("Replacement did not preserve the existing media record for " + seedItem.filename + ".");
   }
+  if (updated.contentHash !== sourceHash || updated.size !== imageBytes.byteLength) {
+    throw new Error("EmDash did not persist the restored image checksum and byte size for " + seedItem.filename + ".");
+  }
 
   const verified = await fetch(fileUrl, { headers: { Range: "bytes=0-0" } });
   if (!verified.ok) {
