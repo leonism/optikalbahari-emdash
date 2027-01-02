@@ -168,7 +168,7 @@ export function createPlugin(options: AiEditorialOptions) {
           };
         },
       },
-      schedule: {
+      "daily-schedule": {
         methods: ["POST"],
         request: { body: "json" },
         permission: "content:write",
