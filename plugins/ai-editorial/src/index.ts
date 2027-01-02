@@ -172,7 +172,7 @@ export function createPlugin(options: AiEditorialOptions) {
       "daily-schedule": {
         methods: ["POST"],
         request: { body: "json" },
-        permission: "content:write",
+        permission: "editorial:manage",
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           const time = typeof body.time === "string" ? body.time.trim() : "";
@@ -260,7 +260,7 @@ export function createPlugin(options: AiEditorialOptions) {
       "calendar/save": {
         methods: ["POST"],
         request: { body: "json" },
-        permission: "content:write",
+        permission: "editorial:manage",
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           let item;
@@ -276,7 +276,7 @@ export function createPlugin(options: AiEditorialOptions) {
       "calendar/delete": {
         methods: ["POST"],
         request: { body: "json" },
-        permission: "content:write",
+        permission: "editorial:manage",
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           const id = typeof body.id === "string" ? body.id : "";
@@ -306,7 +306,7 @@ export function createPlugin(options: AiEditorialOptions) {
       "performance/import": {
         methods: ["POST"],
         request: { body: "json" },
-        permission: "content:write",
+        permission: "editorial:manage",
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           let snapshot;
@@ -323,7 +323,7 @@ export function createPlugin(options: AiEditorialOptions) {
       "performance/visibility": {
         methods: ["POST"],
         request: { body: "json" },
-        permission: "content:write",
+        permission: "editorial:manage",
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           const platform = ["ChatGPT","Gemini","Perplexity","Other"].includes(String(body.platform)) ? String(body.platform) : "";
