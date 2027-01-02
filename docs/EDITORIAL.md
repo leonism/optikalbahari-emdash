@@ -381,7 +381,8 @@ All routes are registered by the plugin under:
 |---|---|---|
 | `status` | GET | Integration readiness, model access, schedule, and usage status. |
 | `daily-schedule` | POST | Save the daily generation time in `HH:MM` format (WIB). |
-| `daily-retry` | POST | Manually start the one remaining retry for a failed generation on the current Jakarta day. It respects pause and daily retry limits. |\n| `topic-suggestions` | POST | Generate topic ideas using the existing Workers AI model and shared usage safeguards; does not create an article draft. |
+| `daily-retry` | POST | Manually start the one remaining retry for a failed generation on the current Jakarta day. It respects pause and daily retry limits. |
+| `topic-suggestions` | POST | Generate topic ideas using the existing Workers AI model and shared usage safeguards; does not create an article draft. |
 | `topic-queue` | GET | Read the actual approved execution queue. |
 | `topic-queue/import` | POST | Add or update an approved topic transferred from SEO & Content Intelligence without replacing manually managed queue items or editor overrides. |
 | `topic-queue/update` | POST | Edit a queued title and primary keyword; the item becomes an AI Editorial override. |
