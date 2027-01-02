@@ -488,7 +488,7 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
       };
       const result=await generateDraft(ctx,options,brief);
       if(result?.ok){
-        await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null});
+        await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"success",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,title:result.draft?.title??null,slug:result.draft?.slug??null,postId:result.draft?.id??null,imageWarning:result.draft?.imageWarning??null,imageWarning:result.draft?.imageWarning??null});
         ctx.log?.info?.("AI editorial daily draft created", {date:today,title:result.draft?.title,slug:result.draft?.slug,attempts});
         return;
       }
@@ -507,6 +507,11 @@ async function runDailyEditorial(ctx:any,options:AiEditorialOptions):Promise<voi
     await ctx.kv.set(LAST_RUN_RESULT_KEY,{status:"failed",date:today,startedAt,finishedAt:new Date().toISOString(),attempts,error:message,nextRetryAt:attempts<2?new Date(Date.now()+15*60*1000).toISOString():null}).catch(()=>undefined);
     ctx.log?.error?.("AI editorial daily run failed unexpectedly", {date:today,error:message,attempts});
   }
+}
+
+export async function generateOptionalImage<T>(operation:()=>Promise<T>):Promise<{value:T|null;warning:string|null}>{
+  try{return {value:await operation(),warning:null};}
+  catch(error){return {value:null,warning:safeError(error)};}
 }
 
 async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown):Promise<any>{
@@ -534,7 +539,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
     const article=validateArticle(generated.article,researchedUrls);
     let mediaValue:any=null;
     let imageWarning:string|null=null;
-    try{
+    const imageResult=await generateOptionalImage(async()=>{
       const accountNeuronsAfterText=await getAccountNeuronUsage(options.accountId,token);
       if(accountNeuronsAfterText>9000) throw new Error("Image generation skipped to preserve the Workers AI free-tier safety buffer.");
       const cloudinaryKey=await getEnv("CLOUDINARY_API_KEY");
@@ -551,11 +556,11 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
         throw new Error("Cloudinary Free quota changed during generation; the article will be saved without a featured image.");
       }
       const filename=slugify(article.title)+"-featured.jpg";
-      mediaValue=await uploadCloudinaryImage(imageBytes,filename,article.title);
-    }catch(imageError){
-      imageWarning=safeError(imageError);
-      ctx.log?.warn?.("AI editorial draft will be saved without a featured image",{warning:imageWarning});
-    }
+      return await uploadCloudinaryImage(imageBytes,filename,article.title);
+    });
+    mediaValue=imageResult.value;
+    imageWarning=imageResult.warning;
+    if(imageWarning)ctx.log?.warn?.("AI editorial draft will be saved without a featured image",{warning:imageWarning});
     const content=buildPortableText(article,researchedUrls);
     const keywords=[...new Set([brief.primaryKeyword,...(brief.secondaryKeywords??[]),...article.keywords])]
       .map((value)=>value.trim()).filter(Boolean).slice(0,20).join(", ");
