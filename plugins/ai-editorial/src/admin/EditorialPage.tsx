@@ -140,8 +140,8 @@ export function EditorialPage() {
       const response=await apiFetch("/_emdash/api/plugins/ai-editorial/daily-retry",{method:"POST"});
       const payload=await response.json() as any;
       const data=payload?.data??payload;
-      if(!response.ok||payload?.success===false||data?.ok!==true) throw new Error(data?.error||payload?.error?.message||"The daily retry did not complete successfully.");
       await loadStatus();
+      if(!response.ok||payload?.success===false||data?.ok!==true) throw new Error(data?.error||payload?.error?.message||"The daily retry did not complete successfully.");
       setNotice(data.result?.status==="success"?"The retry created today's unpublished draft.":"The retry completed.");
     } catch(e) {
       setError(e instanceof Error?e.message:String(e));
