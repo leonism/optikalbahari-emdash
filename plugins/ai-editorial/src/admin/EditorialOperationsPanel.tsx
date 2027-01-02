@@ -3,10 +3,10 @@ import { apiFetch } from "@emdash-cms/admin";
 import { Tabs } from "@cloudflare/kumo";
 import { parsePerformanceCsv } from "../editorial-operations";
 
-const field:React.CSSProperties={display:"grid",gap:5,fontWeight:600};
-const control:React.CSSProperties={width:"100%",boxSizing:"border-box",border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:9,padding:"10px 11px",background:"var(--kumo-panel, light-dark(#fff, #202832))",color:"light-dark(#17212b, #f3f6fa)",colorScheme:"light dark",minHeight:40};
-const muted:React.CSSProperties={color:"var(--kumo-muted, #6b7280)",fontSize:13};
-const button:React.CSSProperties={border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:9,padding:"9px 13px",background:"var(--kumo-button-primary, var(--color-brand, #0f5f5c))",color:"var(--color-on-brand, #fff)",fontWeight:650,cursor:"pointer"};
+const field:React.CSSProperties={display:"grid",gap:6,fontWeight:600,color:"var(--color-kumo-default)"};
+const control:React.CSSProperties={width:"100%",boxSizing:"border-box",border:"1px solid var(--color-kumo-line)",borderRadius:6,padding:"9px 11px",background:"var(--color-kumo-base)",color:"var(--color-kumo-default)",colorScheme:"light dark",minHeight:40};
+const muted:React.CSSProperties={color:"var(--color-kumo-subtle)",fontSize:13};
+const button:React.CSSProperties={border:"1px solid var(--color-kumo-brand)",borderRadius:6,padding:"8px 12px",background:"var(--color-kumo-brand)",color:"white",fontWeight:600,cursor:"pointer"};
 
 async function request(path:string,body?:unknown){
   const response=await apiFetch("/_emdash/api/plugins/ai-editorial/"+path,{
@@ -100,12 +100,14 @@ export function EditorialOperationsPanel(){
     }catch(e){setError(e instanceof Error?e.message:String(e));}
   }
 
-  return <section style={{display:"grid",gap:16,marginTop:16}}>
-    <Tabs variant="underline" value={activeTab} onValueChange={setActiveTab} tabs={[
+  return <section className="ai-operations-shell">
+    <style>{`.ai-editorial .ai-operations-shell{display:grid;gap:16;min-width:0}.ai-editorial .ai-ops-navigation-card{border:1px solid var(--color-kumo-line);border-radius:8px;background:var(--color-kumo-elevated);padding:12px;overflow-x:auto}.ai-editorial .ai-ops-navigation-card [role=tablist]{max-width:100%;overflow-x:auto;white-space:nowrap}.ai-editorial .ai-ops-content-card{min-width:0}.ai-editorial .ai-operations-shell section{border-color:var(--color-kumo-line)!important;background:var(--color-kumo-elevated)!important;color:var(--color-kumo-default)!important;border-radius:8px!important;padding:16px!important}.ai-editorial .ai-operations-shell input,.ai-editorial .ai-operations-shell textarea,.ai-editorial .ai-operations-shell select{background:var(--color-kumo-base)!important;color:var(--color-kumo-default)!important;border-color:var(--color-kumo-line)!important;max-width:100%;min-width:0}.ai-editorial .ai-operations-shell button{max-width:100%}@media(max-width:760px){.ai-editorial .ai-operations-shell [style*=grid-template-columns]{grid-template-columns:minmax(0,1fr)!important}.ai-editorial .ai-operations-shell form{min-width:0}}`}</style>
+    <div className="ai-ops-navigation-card"><Tabs variant="underline" value={activeTab} onValueChange={setActiveTab} tabs={[
       {value:"research",label:"Research & Fact Check"},
       {value:"calendar",label:"Editorial Calendar"},
       {value:"performance",label:"Performance & GEO"}
-    ]}/>
+    ]}/></div>
+    <div className="ai-ops-content-card">
     <div hidden={activeTab!=="research"}><section style={{border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:12,padding:16}}>
       <h2 style={{fontSize:18,fontWeight:700,marginTop:0}}>Research & Fact-check Workbench</h2>
       <p style={muted}>Retrieve up to three HTTPS sources, inspect their excerpts, and compare claims against the retrieved text. This is an evidence-assistance tool, not an automated truth verdict.</p>
@@ -189,6 +191,7 @@ export function EditorialOperationsPanel(){
       </div>:null}
     </section></div>
     {error?<p role="alert" style={{color:"#b91c1c",border:"1px solid #fecaca",borderRadius:8,padding:10}}>{error}</p>:null}
-    {message?<p role="status" style={{border:"1px solid var(--kumo-border, #d1d5db)",borderRadius:8,padding:10}}>{message}</p>:null}
+    {message?<p role="status" style={{border:"1px solid var(--color-kumo-line)",borderRadius:8,padding:10,background:"var(--color-kumo-elevated)"}}>{message}</p>:null}
+    </div>
   </section>;
 }
