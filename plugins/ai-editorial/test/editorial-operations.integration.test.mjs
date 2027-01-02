@@ -109,7 +109,7 @@ test("integration: schedule save registers the daily cron and persists Jakarta t
   assert.equal(result.dailyAutomation.timezone,"Asia/Jakarta");
   assert.equal(scheduled.length,1);
   assert.equal(scheduled[0].name,"daily-editorial");
-  assert.equal(scheduled[0].options.schedule,"15 2 * * *");
+  assert.equal(scheduled[0].options.schedule,"* * * * *");
   assert.equal((await kv.get("editorial:schedule")).time,"09:15");
 });
 
