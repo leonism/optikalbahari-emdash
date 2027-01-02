@@ -24,7 +24,7 @@ export function TopicIntelligencePage(){
    const [settings,topics,content]=await Promise.all([request("settings"),request("proposals"),request("inventory")]);
    const s={...emptyStrategy,...settings.settings};
    setStrategy(s);setCategoriesText(s.categories.join("\n"));setKeywordsText(s.focusKeywords.join("\n"));setSeedsText(s.seedTopics.map(x=>[x.title,x.primaryKeyword,x.category].join(" | ")).join("\n"));setSearchDemandText((s.searchDemand??[]).map(x=>[x.keyword,x.clicks,x.impressions,x.ctrPercent,x.averagePosition].join(" | ")).join("\n"));setExcludedText(s.excludedTopics.join("\n"));
-   setProposals(topics.proposals??[]);setInventory(content.items??[]);setInventoryCount(content.published??0);await syncApproved(topics.proposals??[]);
+   setProposals(topics.proposals??[]);setInventory(content.items??[]);setInventoryCount(content.published??0);
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setLoading(false);}
  }
  React.useEffect(()=>{void load();},[]);
@@ -38,10 +38,10 @@ export function TopicIntelligencePage(){
  }
  async function syncApproved(items:Proposal[]){
   const approved=items.filter(x=>x.status==="approved");
-  const data=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({replace:true,topics:approved.map(x=>({id:x.id,topic:x.title,primaryKeyword:x.primaryKeyword,secondaryKeywords:x.secondaryKeywords??[],category:x.category,opportunityScore:x.opportunityScore,rationale:x.rationale}))})});
+  const data=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topics:approved.map(x=>({id:x.id,topic:x.title,primaryKeyword:x.primaryKeyword,secondaryKeywords:x.secondaryKeywords??[],category:x.category,opportunityScore:x.opportunityScore,rationale:x.rationale}))})});
   const payload=await data.json() as any,result=payload?.data??payload;
   if(!data.ok||payload?.success===false||result?.ok===false)throw new Error(result?.error||"Approved topics could not be transferred to AI Editorial.");
-  return result.imported??0;
+  return Number(result.imported??0)+Number(result.updated??0);
  }
  async function discover(){
   setBusy(true);setError("");setNotice("");
@@ -49,16 +49,22 @@ export function TopicIntelligencePage(){
    const saved=await saveStrategy();if(!saved)return;
    const data=await request("discover",{});
    setProposals(data.proposals??[]);
-   const count=await syncApproved(data.proposals??[]);
+   const count=await syncApproved(data.createdProposals??[]);
    setNotice((data.created??0)+" topic proposal(s) created from configured seed topics and focus keywords. "+(count??0)+" approved topic(s) synced to AI Editorial.");
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
+ }
+ async function removeFromEditorialQueue(id:string){
+  const response=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/remove",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,source:"seo-content-intelligence"})});
+  const payload=await response.json() as any,data=payload?.data??payload;
+  if(!response.ok||payload?.success===false||data?.ok===false)throw new Error(data?.error||"The topic was updated, but its execution-queue entry could not be removed.");
  }
  async function updateProposal(item:Proposal,patch:Partial<Proposal>){
   setBusy(true);setError("");setNotice("");
   try{
    const data=await request("proposal/save",{...item,...patch});setProposals(data.proposals??[]);
-   await syncApproved(data.proposals??[]);
-   setNotice(patch.status==="approved"?"Topic approved and sent to the AI Editorial execution queue.":"Topic updated.");
+   if(data.proposal?.status==="approved")await syncApproved([data.proposal]);
+   else await removeFromEditorialQueue(data.proposal?.id??item.id);
+   setNotice(data.proposal?.status==="approved"?"Topic approved and sent to the AI Editorial execution queue.":"Topic updated.");
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
  }
  async function analyseExisting(item:any){
@@ -84,7 +90,6 @@ export function TopicIntelligencePage(){
    {analysis&&<div style={panel}><h2 style={{marginTop:0}}>Analysis: {selected?.title}</h2><p style={muted}>Editorial heuristic score, not a Google ranking prediction.</p><strong style={{fontSize:28}}>{analysis.score}/100</strong><div style={{display:"grid",gap:8,marginTop:12}}>{(analysis.checks??[]).map((check:any)=><div key={check.key} style={{display:"flex",justifyContent:"space-between",gap:12,borderTop:"1px solid var(--color-kumo-line)",paddingTop:8}}><span>{check.label}</span><Badge color={check.passed?"green":"yellow"}>{check.passed?"Good":"Review"}</Badge></div>)}</div>{(analysis.checks??[]).some((check:any)=>!check.passed)&&<div><h3>Recommended improvements</h3><ul style={{paddingLeft:20}}>{analysis.checks.filter((check:any)=>!check.passed).map((check:any)=><li key={check.key} style={muted}>{check.detail}</li>)}</ul></div>}{(analysis.topicSuggestions??[]).length>0&&<div><h3>Related content opportunities</h3>{analysis.topicSuggestions.map((x:any,i:number)=><p key={i}>{x.title??x.topic??String(x)}</p>)}</div>}</div>}
   </div>:<div style={{display:"grid",gap:16}}>
    <div style={panel}><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><div><h2 style={{margin:"0 0 6px"}}>Topic strategy</h2><p style={muted}>Configure the inputs that drive topic proposals. Discovery uses your seed topics and focus keywords, compares them with published posts and pages, and explains its content-fit score.</p></div><Badge variant="secondary">Strategy owned here</Badge></div>
-    <div style={{...panel,marginBottom:14}}><strong>Starter topic seeds</strong><p style={muted}>The initial list contains 30 editable evergreen ideas from the previous editorial plan. They are inputs for discovery, not an approved generation queue. Discovery scores them against published posts and pages; the default policy still requires your approval before AI Editorial can generate them.</p></div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(260px,1fr))",gap:16}}>
      {field("Business focus","Describe products, services, expertise, locations and editorial priorities.",strategy.businessFocus,v=>setStrategy({...strategy,businessFocus:v}),4)}
      {field("Target audience","Who should benefit from this content?",strategy.audience,v=>setStrategy({...strategy,audience:v}),4)}
