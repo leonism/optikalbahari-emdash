@@ -4,9 +4,9 @@ import { Tabs } from "@cloudflare/kumo";
 import { parsePerformanceCsv } from "../editorial-operations";
 
 const field:React.CSSProperties={display:"grid",gap:5,fontWeight:600};
-const control:React.CSSProperties={width:"100%",boxSizing:"border-box",border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:9,background:"var(--kumo-panel, #fff)",color:"inherit"};
+const control:React.CSSProperties={width:"100%",boxSizing:"border-box",border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:9,padding:"10px 11px",background:"var(--kumo-panel, light-dark(#fff, #202832))",color:"light-dark(#17212b, #f3f6fa)",colorScheme:"light dark",minHeight:40};
 const muted:React.CSSProperties={color:"var(--kumo-muted, #6b7280)",fontSize:13};
-const button:React.CSSProperties={border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:8,padding:"9px 13px",background:"#111827",color:"#fff",fontWeight:600,cursor:"pointer"};
+const button:React.CSSProperties={border:"1px solid var(--kumo-border, #9ca3af)",borderRadius:9,padding:"9px 13px",background:"var(--kumo-button-primary, var(--color-brand, #0f5f5c))",color:"var(--color-on-brand, #fff)",fontWeight:650,cursor:"pointer"};
 
 async function request(path:string,body?:unknown){
   const response=await apiFetch("/_emdash/api/plugins/ai-editorial/"+path,{
@@ -149,7 +149,7 @@ export function EditorialOperationsPanel(){
         <button type="button" onClick={()=>setCalendarForm({...item})} style={{...button,padding:"5px 8px",marginTop:5,background:"transparent",color:"inherit"}}>Edit</button>{" "}
         <button type="button" onClick={()=>void deleteCalendar(item.id)} style={{...button,padding:"5px 8px",marginTop:5,background:"transparent",color:"inherit"}}>Delete</button>
       </li>)}</ul>:<p style={muted}>No editorial items yet.</p>}
-      <h3>Refresh recommendations</h3>
+      <h3>Refresh recommendations</h3><p style={muted}>Prioritised pages that may benefit from a content update.</p>
       {refreshCandidates.length?<ul>{refreshCandidates.map((item:any)=><li key={item.id||item.slug} style={{marginBottom:8}}><a href={item.url} target="_blank" rel="noreferrer">{item.title}</a> · {item.priority} priority<p style={muted}>{item.reasons.join(" ")} {item.action}</p></li>)}</ul>:<p style={muted}>No refresh candidates found in the available content and performance data.</p>}
     </section></div>
 
@@ -163,7 +163,7 @@ export function EditorialOperationsPanel(){
           <label style={field}>Period end<input type="date" required value={periodEnd} onChange={e=>setPeriodEnd(e.target.value)} style={control}/></label>
         </div>
         <label style={field}>Page metrics as JSON or CSV<textarea value={rowsJson} onChange={e=>setRowsJson(e.target.value)} rows={7} spellCheck={false} style={{...control,fontFamily:"ui-monospace,monospace",fontSize:12}}/></label>
-        <p style={muted}>{provider==="gsc"?'Fields: url or path, clicks, impressions, ctrPercent (0–100), averagePosition.':'Fields: path or url, sessions, engagementRate, keyEvents.'} Paste a JSON array or a Google-exported CSV with its header row. Paste a JSON array or Google-exported CSV with its header row. Maximum 500 rows per import. Use aggregate page-level metrics only.</p>
+        <p style={muted}>{provider==="gsc"?'Fields: url or path, clicks, impressions, ctrPercent (0–100), averagePosition.':'Fields: path or url, sessions, engagementRate, keyEvents.'} Paste a JSON array or a Google-exported CSV with its header row. Maximum 500 rows per import. Use aggregate page-level metrics only.</p>
         <button type="submit" disabled={importing||!periodStart||!periodEnd} style={{...button,opacity:importing?0.6:1}}>{importing?"Importing...":"Import performance snapshot"}</button>
       </form>
       {performance?<div style={{marginTop:16}}>
