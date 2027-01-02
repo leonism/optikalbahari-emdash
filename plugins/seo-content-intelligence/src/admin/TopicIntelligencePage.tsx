@@ -95,7 +95,7 @@ export function TopicIntelligencePage(){
      {field("Target audience","Who should benefit from this content?",strategy.audience,v=>setStrategy({...strategy,audience:v}),4)}
      {field("Topic categories","One category per line.",categoriesText,setCategoriesText,4)}
      {field("Focus keywords","One keyword per line. These become candidate topics.",keywordsText,setKeywordsText,5)}
-     {field("Seed topics","One per line: Article title | primary keyword | category.",seedsText,setSeedsText,5)}
+     {field("Seed topics","The 30 starter ideas were carried over from the previous evergreen editorial plan. They are research inputs only, not approved or queued articles. Edit or remove them freely. Format: Article title | primary keyword | category.",seedsText,setSeedsText,5)}
      {field("Search Console query evidence","Optional manual paste from a Search Console export. One per line: query | clicks | impressions | CTR percent | average position. Use one consistent reporting period.",searchDemandText,setSearchDemandText,5)}
      {field("Excluded topics","Topics or phrases the discovery process must not propose.",excludedText,setExcludedText,4)}
     </div>
