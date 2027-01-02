@@ -45,6 +45,7 @@ export function EditorialPage() {
   const [notice, setNotice] = React.useState("");
   const [scheduleTime, setScheduleTime] = React.useState("08:00");
   const [savingSchedule, setSavingSchedule] = React.useState(false);
+  const [retrying, setRetrying] = React.useState(false);
   const [automationEnabled, setAutomationEnabled] = React.useState(true);
   const [articlesPerWeek, setArticlesPerWeek] = React.useState(7);
   const [seoInput, setSeoInput] = React.useState({
@@ -128,6 +129,24 @@ export function EditorialPage() {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSavingSchedule(false);
+    }
+  }
+
+  async function retryFailedRun() {
+    setError("");
+    setNotice("");
+    setRetrying(true);
+    try {
+      const response=await apiFetch("/_emdash/api/plugins/ai-editorial/daily-retry",{method:"POST"});
+      const payload=await response.json() as any;
+      const data=payload?.data??payload;
+      if(!response.ok||payload?.success===false||data?.ok!==true) throw new Error(data?.error||payload?.error?.message||"The daily retry did not complete successfully.");
+      await loadStatus();
+      setNotice(data.result?.status==="success"?"The retry created today's unpublished draft.":"The retry completed.");
+    } catch(e) {
+      setError(e instanceof Error?e.message:String(e));
+    } finally {
+      setRetrying(false);
     }
   }
 
@@ -321,6 +340,8 @@ export function EditorialPage() {
         {daily.lastResult?.status === "success" && daily.lastResult?.imageWarning ? <p style={{ ...muted, marginTop: 6 }}>Draft saved without a featured image: {daily.lastResult.imageWarning}</p> : null}
         {daily.lastResult?.status === "skipped" ? <p style={{ ...muted, marginTop: 10 }}>Today's run was skipped: {daily.lastResult.error || "No eligible topic was available."}</p> : null}
         {daily.lastResult?.status === "failed" && daily.lastResult?.nextRetryAt ? <p style={{...muted,marginTop:6}}>Automatic retry scheduled: {formatTime(daily.lastResult.nextRetryAt)} WIB</p> : null}
+        {daily.lastResult?.status === "failed" && Number(daily.lastResult?.attempts ?? 1) < 2 ? <div style={{display:"flex",alignItems:"center",gap:12,flexWrap:"wrap",marginTop:8}}><Button type="button" variant="secondary" size="sm" icon={ArrowsClockwiseIcon} loading={retrying} onClick={()=>void retryFailedRun()}>Retry failed draft now</Button><small style={muted}>Uses the one remaining retry allowed for today's schedule.</small></div>:null}
+
         {daily.history?.length ? <div style={{marginTop:14,borderTop:"1px solid var(--color-kumo-line)",paddingTop:12}}>
           <h3 style={{display:"flex",alignItems:"center",gap:8,marginTop:0}}><ArrowsClockwiseIcon size={17}/> Recent generation history</h3>
           <div style={{display:"grid",gap:8}}>{daily.history.slice(0,8).map((entry:any,index:number)=><div key={(entry.startedAt??entry.date??"run")+"-"+index} style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:12,flexWrap:"wrap",padding:"8px 0",borderBottom:"1px solid var(--color-kumo-line)"}}>
