@@ -140,6 +140,118 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
           }
         },
       },
+      asset: {
+        methods: ["GET"],
+        handler: async (ctx) => {
+          try {
+            const url = new URL(ctx.request.url);
+            const assetId = url.searchParams.get("assetId")?.trim();
+            if (!assetId || !/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
+            const body = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId) + "?related=true");
+            return { ok: true, asset: body };
+          } catch (error) {
+            ctx.log?.error?.({ err: error }, "Cloudinary asset detail lookup failed");
+            return { ok: false, error: error instanceof Error ? error.message : String(error) };
+          }
+        },
+      },
+      updateAsset: {
+        methods: ["POST"],
+        request: { body: "json" },
+        handler: async (ctx) => {
+          try {
+            const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
+            const assetId = typeof input.assetId === "string" ? input.assetId : "";
+            if (!/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
+            const body: Record<string, unknown> = {};
+            if (typeof input.displayName === "string") body.display_name = input.displayName.trim().slice(0, 255);
+            if (typeof input.folder === "string") body.asset_folder = input.folder.trim().replace(/^\\/+|\\/+$/g, "");
+            if (Array.isArray(input.tags)) body.tags = input.tags.filter((item): item is string => typeof item === "string").map((item) => item.trim()).filter(Boolean).join(",");
+            if (typeof input.alt === "string" || typeof input.caption === "string") {
+              const context: string[] = [];
+              if (typeof input.alt === "string" && input.alt.trim()) context.push("alt=" + input.alt.trim().replace(/[|=]/g, " "));
+              if (typeof input.caption === "string" && input.caption.trim()) context.push("caption=" + input.caption.trim().replace(/[|=]/g, " "));
+              body.context = context.join("|");
+            }
+            if (!Object.keys(body).length) return { ok: false, error: "No supported asset changes were provided." };
+            const result = await cloudinaryRequest(ctx, "/resources/" + encodeURIComponent(assetId), {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify(body),
+            });
+            return { ok: true, asset: result };
+          } catch (error) {
+            ctx.log?.error?.({ err: error }, "Cloudinary asset update failed");
+            return { ok: false, error: error instanceof Error ? error.message : String(error) };
+          }
+        },
+      },
+      deleteAsset: {
+        methods: ["POST"],
+        request: { body: "json" },
+        handler: async (ctx) => {
+          try {
+            const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
+            const assetId = typeof input.assetId === "string" ? input.assetId : "";
+            if (!/^[a-f0-9]{32}$/i.test(assetId)) return { ok: false, error: "A valid Cloudinary asset ID is required." };
+            const result = await cloudinaryRequest(ctx, "/resources/", {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ asset_ids: [assetId] }),
+            });
+            return { ok: true, result };
+          } catch (error) {
+            ctx.log?.error?.({ err: error }, "Cloudinary asset deletion failed");
+            return { ok: false, error: error instanceof Error ? error.message : String(error) };
+          }
+        },
+      },
+      relateAssets: {
+        methods: ["POST"],
+        request: { body: "json" },
+        handler: async (ctx) => {
+          try {
+            const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
+            const assetId = typeof input.assetId === "string" ? input.assetId : "";
+            const assetIds = Array.isArray(input.assetIds) ? input.assetIds.filter((item): item is string => typeof item === "string") : [];
+            if (!/^[a-f0-9]{32}$/i.test(assetId) || assetIds.length < 1 || assetIds.length > 10 || assetIds.some((id) => !/^[a-f0-9]{32}$/i.test(id) || id === assetId)) {
+              return { ok: false, error: "Choose one anchor asset and between one and ten different related assets." };
+            }
+            const result = await cloudinaryRequest(ctx, "/resources/related_assets/" + encodeURIComponent(assetId), {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ assets_to_relate: assetIds }),
+            });
+            return { ok: true, result };
+          } catch (error) {
+            ctx.log?.error?.({ err: error }, "Cloudinary asset relation creation failed");
+            return { ok: false, error: error instanceof Error ? error.message : String(error) };
+          }
+        },
+      },
+      unrelateAssets: {
+        methods: ["POST"],
+        request: { body: "json" },
+        handler: async (ctx) => {
+          try {
+            const input = ctx.input && typeof ctx.input === "object" ? ctx.input as Record<string, unknown> : {};
+            const assetId = typeof input.assetId === "string" ? input.assetId : "";
+            const assetIds = Array.isArray(input.assetIds) ? input.assetIds.filter((item): item is string => typeof item === "string") : [];
+            if (!/^[a-f0-9]{32}$/i.test(assetId) || assetIds.length < 1 || assetIds.length > 100 || assetIds.some((id) => !/^[a-f0-9]{32}$/i.test(id) || id === assetId)) {
+              return { ok: false, error: "A valid anchor asset and related asset IDs are required." };
+            }
+            const result = await cloudinaryRequest(ctx, "/resources/related_assets/" + encodeURIComponent(assetId), {
+              method: "DELETE",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ assets_to_unrelate: assetIds }),
+            });
+            return { ok: true, result };
+          } catch (error) {
+            ctx.log?.error?.({ err: error }, "Cloudinary asset relation removal failed");
+            return { ok: false, error: error instanceof Error ? error.message : String(error) };
+          }
+        },
+      },
       assets: {
         methods: ["POST"],
         request: { body: "json" },
