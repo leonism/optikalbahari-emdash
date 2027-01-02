@@ -42,7 +42,23 @@ export const DEFAULT_EDITORIAL_SETTINGS: EditorialSettings = {
   editorialGuardrails: "Utamakan akurasi dan manfaat nyata. Jangan mengarang statistik, harga, spesifikasi, kutipan, sumber, atau klaim medis. Bedakan fakta, rekomendasi, dan opini. Jangan mendiagnosis atau meresepkan. Hindari keyword stuffing, pengulangan, paragraf generik, dan promosi berlebihan. Setiap bagian harus memberi informasi baru dan praktis.",
   trustedSourceUrls: []
 };
-function isSafeResearchUrl(value:string):boolean{\n  try{const url=new URL(value);const host=url.hostname.toLowerCase().replace(/^\\[|\\]$/g,"");if(url.protocol!=="https:"||url.username||url.password||host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal"))return false;const parts=host.split(".").map(Number);if(parts.length===4&&parts.every(n=>Number.isInteger(n)&&n>=0&&n<=255)){const [a,b]=parts;return !(a===0||a===10||a===127||a>=224||(a===169&&b===254)||(a===172&&b>=16&&b<=31)||(a===192&&b===168)||(a===100&&b>=64&&b<=127)||(a===198&&(b===18||b===19)));}if(host.includes(":"))return !(host==="::"||host==="::1"||host.startsWith("fc")||host.startsWith("fd")||host.startsWith("fe80"));return true;}catch{return false;}\n}\nexport function normalizeEditorialSettings(value: unknown): EditorialSettings {
+function isSafeResearchUrl(value:string):boolean {
+  try {
+    const url = new URL(value);
+    const host = url.hostname.toLowerCase().replace("[","").replace("]","");
+    if (url.protocol !== "https:" || url.username || url.password || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local") || host.endsWith(".internal")) return false;
+    const parts = host.split(".").map(Number);
+    if (parts.length === 4 && parts.every(n => Number.isInteger(n) && n >= 0 && n <= 255)) {
+      const [a,b] = parts;
+      return !(a === 0 || a === 10 || a === 127 || a >= 224 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127) || (a === 198 && (b === 18 || b === 19)));
+    }
+    if (host.includes(":")) return !(host === "::" || host === "::1" || host.startsWith("fc") || host.startsWith("fd") || host.startsWith("fe80"));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function normalizeEditorialSettings(value: unknown): EditorialSettings {
   const input = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
   const base = DEFAULT_EDITORIAL_SETTINGS;
   const bounded = (key: string, fallback: number, min: number, max: number) => {
