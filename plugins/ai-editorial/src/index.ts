@@ -175,9 +175,9 @@ export function createPlugin(options: AiEditorialOptions) {
         handler: async (ctx) => {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           const time = typeof body.time === "string" ? body.time.trim() : "";
-          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "Waktu harus menggunakan format 24 jam HH:MM." };
+          if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "Time must use the 24-hour HH:MM format." };
           const task = await ensureDailySchedule(ctx, time);
-          if (!task) return { ok: false, error: "Penjadwal EmDash tidak tersedia. Jadwal tidak diubah." };
+          if (!task) return { ok: false, error: "The EmDash scheduler is unavailable. The schedule was not changed." };
           await saveDailyTime(ctx, time);
           return { ok: true, dailyAutomation: { enabled: true, time, timezone: SCHEDULE_TIMEZONE, nextRunAt: task.nextRunAt, lastRunAt: task.lastRunAt, scheduleUtc: task.schedule } };
         },
@@ -388,7 +388,7 @@ async function saveDailyTime(ctx:any,time:string):Promise<void>{
     const result=await ctx.kv.compareAndSet(SCHEDULE_KEY,current?.revision??null,{time,timezone:SCHEDULE_TIMEZONE,updatedAt:new Date().toISOString()});
     if(result.applied)return;
   }
-  throw new Error("Tidak dapat menyimpan jadwal. Silakan coba lagi.");
+  throw new Error("Unable to save the schedule. Please try again.");
 }
 
 function dailyTimeToUtcCron(time:string):string{
