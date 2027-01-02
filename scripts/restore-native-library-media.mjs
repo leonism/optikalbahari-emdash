@@ -82,9 +82,10 @@ if (workspaceFolders.folders.some((folder) => {
 assertNoGoogleReviews(workspaceAssets.assets, "Cloudinary workspace image listing");
 
 const firstWorkspaceAsset = workspaceAssets.assets[0];
-if (firstWorkspaceAsset.asset_folder) {
+const folderAsset = workspaceAssets.assets.find((asset) => typeof asset.asset_folder === "string" && asset.asset_folder);
+if (folderAsset) {
   const folderAssets = await cloudinaryWorkspaceRequest("assets", "POST", {
-    folder: firstWorkspaceAsset.asset_folder,
+    folder: folderAsset.asset_folder,
     limit: 10,
   });
   if (!folderAssets.assets.length) {
@@ -92,7 +93,8 @@ if (firstWorkspaceAsset.asset_folder) {
   }
   assertNoGoogleReviews(folderAssets.assets, "Cloudinary workspace folder filter");
 }
-const selectedTag = Array.isArray(firstWorkspaceAsset.tags) ? firstWorkspaceAsset.tags[0] : undefined;
+const taggedAsset = workspaceAssets.assets.find((asset) => Array.isArray(asset.tags) && asset.tags.length > 0);
+const selectedTag = taggedAsset?.tags?.[0];
 if (selectedTag) {
   const tagAssets = await cloudinaryWorkspaceRequest("assets", "POST", {
     tag: selectedTag,
