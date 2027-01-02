@@ -655,7 +655,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
         const reviewedArticle=validateArticle(reviewed.article,researchedUrls,brief.editorialSettings,brief.primaryKeyword);
         const originalDistance=Math.abs(article.wordCount-brief.editorialSettings.wordCountTarget);
         const reviewedDistance=Math.abs(reviewedArticle.wordCount-brief.editorialSettings.wordCountTarget);
-        if(reviewedArticle.qualityScore>article.qualityScore||(reviewedArticle.qualityScore===article.qualityScore&&reviewedDistance<=originalDistance)){
+        if(reviewedArticle.qualityScore>article.qualityScore||(reviewedArticle.qualityScore===article.qualityScore&&reviewedDistance<originalDistance)){
           article=reviewedArticle;
           editorialReviewed=true;
         }
