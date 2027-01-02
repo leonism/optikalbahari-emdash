@@ -1,0 +1,104 @@
+export type TopicStrategy = {
+  businessFocus: string;
+  audience: string;
+  categories: string[];
+  focusKeywords: string[];
+  seedTopics: Array<{ title: string; primaryKeyword: string; category: string }>;
+  excludedTopics: string[];
+  approvalMode: "manual" | "automatic";
+  minimumOpportunityScore: number;
+  maximumProposals: number;
+};
+export type ContentRecord = { id?: string; slug?: string; status?: string; data?: Record<string, unknown> };
+export type TopicProposal = {
+  id: string; title: string; primaryKeyword: string; category: string; status: "proposed" | "approved" | "rejected";
+  opportunityScore: number; rationale: string[]; evidence: { analysedContent: number; closestMatches: Array<{title:string;slug:string;similarity:number}>; demandEvidence: "not-connected" | "provided-by-editor" };
+  createdAt: string; updatedAt: string;
+};
+export const DEFAULT_TOPIC_STRATEGY: TopicStrategy = {
+  businessFocus: "Optik ritel, pemilihan kacamata, lensa, frame, pengukuran optik, dan perawatan kacamata.",
+  audience: "Pembaca Indonesia yang ingin memahami pilihan kacamata dan perawatan penglihatan secara umum.",
+  categories: ["Pemilihan kacamata","Lensa dan teknologi","Frame dan kenyamanan","Perawatan kacamata","Literasi optik"],
+  focusKeywords: [],
+  seedTopics: [],
+  excludedTopics: ["diagnosis penyakit mata","klaim penyembuhan","obat mata tanpa resep"],
+  approvalMode: "manual",
+  minimumOpportunityScore: 55,
+  maximumProposals: 20,
+};
+const STOP = new Set(["yang","dan","atau","untuk","dengan","dari","pada","dalam","ini","itu","cara","apa","mengapa","kapan","the","and","for","with","from","how","what"]);
+const clean = (value: unknown, max=300) => typeof value === "string" ? value.trim().slice(0,max) : "";
+const tokens = (value: string) => new Set(value.toLocaleLowerCase("id").normalize("NFD").replace(/[\u0300-\u036f]/g,"").match(/[\p{L}\p{N}]{3,}/gu)?.filter(word=>!STOP.has(word)) ?? []);
+function textOf(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(textOf).join(" ");
+  if (value && typeof value === "object") return Object.values(value as Record<string,unknown>).map(textOf).join(" ");
+  return "";
+}
+export function normalizeTopicStrategy(value: unknown): TopicStrategy {
+  const raw = value && typeof value === "object" && !Array.isArray(value) ? value as Record<string,unknown> : {};
+  const list = (key:string, max:number) => Array.isArray(raw[key]) ? [...new Set((raw[key] as unknown[]).map(item=>clean(item)).filter(Boolean))].slice(0,max) : [];
+  const seedTopics = Array.isArray(raw.seedTopics) ? (raw.seedTopics as unknown[]).flatMap(item => {
+    if (!item || typeof item !== "object" || Array.isArray(item)) return [];
+    const row=item as Record<string,unknown>, title=clean(row.title,180), primaryKeyword=clean(row.primaryKeyword,120);
+    return title && primaryKeyword ? [{title,primaryKeyword,category:clean(row.category,80)||"Umum"}] : [];
+  }).slice(0,50) : [];
+  const mode = raw.approvalMode === "automatic" ? "automatic" : "manual";
+  const score = Number(raw.minimumOpportunityScore);
+  const count = Number(raw.maximumProposals);
+  return {
+    businessFocus:clean(raw.businessFocus,2000)||DEFAULT_TOPIC_STRATEGY.businessFocus,
+    audience:clean(raw.audience,1000)||DEFAULT_TOPIC_STRATEGY.audience,
+    categories:list("categories",30).length ? list("categories",30) : DEFAULT_TOPIC_STRATEGY.categories,
+    focusKeywords:list("focusKeywords",100),
+    seedTopics,
+    excludedTopics:list("excludedTopics",100),
+    approvalMode:mode,
+    minimumOpportunityScore:Number.isFinite(score)?Math.max(0,Math.min(100,Math.round(score))):DEFAULT_TOPIC_STRATEGY.minimumOpportunityScore,
+    maximumProposals:Number.isFinite(count)?Math.max(1,Math.min(50,Math.round(count))):DEFAULT_TOPIC_STRATEGY.maximumProposals,
+  };
+}
+export function discoverTopicProposals(strategyInput: unknown, records: ContentRecord[], existing: TopicProposal[] = [], now = new Date().toISOString()): TopicProposal[] {
+  const strategy=normalizeTopicStrategy(strategyInput);
+  const published=records.filter(record=>String(record.status??record.data?.status??"").toLowerCase()==="published");
+  const candidates=[...strategy.seedTopics];
+  for (const keyword of strategy.focusKeywords) {
+    if (!candidates.some(item=>item.primaryKeyword.toLowerCase()===keyword.toLowerCase())) {
+      candidates.push({title:"Panduan "+keyword+" untuk kebutuhan sehari-hari",primaryKeyword:keyword,category:strategy.categories[0]??"Umum"});
+    }
+  }
+  const prior=new Set(existing.map(item=>item.primaryKeyword.toLocaleLowerCase("id")));
+  return candidates.filter(candidate=>{
+    const haystack=(candidate.title+" "+candidate.primaryKeyword+" "+candidate.category).toLocaleLowerCase("id");
+    return !prior.has(candidate.primaryKeyword.toLocaleLowerCase("id")) && !strategy.excludedTopics.some(term=>haystack.includes(term.toLocaleLowerCase("id")));
+  }).map(candidate=>{
+    const candidateTokens=tokens(candidate.title+" "+candidate.primaryKeyword);
+    const matches=published.map(record=>{
+      const title=clean(record.data?.title,180)||clean(record.slug,180)||"Untitled";
+      const content=textOf(record.data?.content);
+      const recordTokens=tokens(title+" "+content.slice(0,5000));
+      const overlap=[...candidateTokens].filter(token=>recordTokens.has(token)).length;
+      const similarity=candidateTokens.size?Math.round(overlap/candidateTokens.size*100):0;
+      return {title,slug:clean(record.slug,180),similarity};
+    }).sort((a,b)=>b.similarity-a.similarity).slice(0,3);
+    const closest=matches[0]?.similarity??0;
+    const relevanceTokens=tokens(strategy.businessFocus+" "+strategy.categories.join(" "));
+    const relevance=[...candidateTokens].filter(token=>relevanceTokens.has(token)).length;
+    const relevanceScore=candidateTokens.size?Math.min(100,Math.round(relevance/candidateTokens.size*100)):0;
+    const gapScore=Math.max(0,100-closest);
+    const score=Math.round(relevanceScore*0.45+gapScore*0.55);
+    const rationale=[
+      relevanceScore>=35?"Strong lexical relevance to the configured business focus or topic categories.":"Business relevance should be reviewed against the configured focus.",
+      closest<25?"No close title/content match was found in the available published-content sample.":"Related existing content was found; check whether an update is better than a new article.",
+      "No search-volume or ranking-demand data was connected for this proposal; the score is a content-fit heuristic, not a demand forecast."
+    ];
+    return {id:crypto.randomUUID(),title:candidate.title,primaryKeyword:candidate.primaryKeyword,category:candidate.category,status:strategy.approvalMode==="automatic"?"approved" as const:"proposed" as const,opportunityScore:score,rationale,evidence:{analysedContent:published.length,closestMatches:matches,demandEvidence:"not-connected" as const},createdAt:now,updatedAt:now};
+  }).filter(item=>item.opportunityScore>=strategy.minimumOpportunityScore).sort((a,b)=>b.opportunityScore-a.opportunityScore).slice(0,strategy.maximumProposals);
+}
+export function parseTopicProposal(value: unknown, previous?: TopicProposal, now = new Date().toISOString()): TopicProposal {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Topic proposal must be an object.");
+  const row=value as Record<string,unknown>, title=clean(row.title,180), primaryKeyword=clean(row.primaryKeyword,120);
+  if(!title||!primaryKeyword) throw new Error("A topic title and primary keyword are required.");
+  const status=row.status==="approved"||row.status==="rejected"||row.status==="proposed"?row.status:previous?.status??"proposed";
+  return {id:previous?.id??clean(row.id,80)||crypto.randomUUID(),title,primaryKeyword,category:clean(row.category,80)||"Umum",status,opportunityScore:previous?.opportunityScore??0,rationale:previous?.rationale??["Manually added by an editor."],evidence:previous?.evidence??{analysedContent:0,closestMatches:[],demandEvidence:"not-connected"},createdAt:previous?.createdAt??now,updatedAt:now};
+}
