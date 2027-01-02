@@ -11,6 +11,7 @@ AI Editorial is the editorial planning, SEO analysis, research-assistance, and A
 - [Where to find it](#where-to-find-it)
 - [Workspace overview](#workspace-overview)
 - [Integration status and daily schedule](#integration-status-and-daily-schedule)
+- [Editorial settings](#editorial-settings)
 - [Generate Draft](#generate-draft)
 - [SEO Optimiser and Content Intelligence](#seo-optimiser-and-content-intelligence)
 - [Editorial Operations](#editorial-operations)
@@ -28,22 +29,22 @@ AI Editorial is the editorial planning, SEO analysis, research-assistance, and A
 
 1. Sign in to the EmDash administrator.
 2. Open **Content Ops → AI Editorial**.
-3. Use the workspace tabs: **Overview**, **Schedule**, **SEO Optimiser**, **Editorial Operations**, **Performance & GEO**, and **Generate Draft**.
+3. Use the workspace tabs: **Overview**, **Schedule**, **SEO Optimiser**, **Editorial Operations**, **Performance & GEO**, **Generate Draft**, and **Settings**.
 
 AI Editorial is a native EmDash plugin page. It is not a separate application and is not installed from the general Plugin Manager.
 
 ## Workspace overview
 
-The workspace groups the work into six areas:
+The workspace groups the work into seven areas:
 
 | Area | Purpose |
 |---|---|
 | Overview | Check integrations, model access, and usage safeguards. |
-| Schedule | Configure the daily draft time and review its active state and next/last run details, including whether the latest attempt succeeded or failed. |
+| Schedule | Enable or pause automation, set the daily time and weekly cadence, review the topic queue, generation history, automatic retry status, and latest outcome. |
 | SEO Optimiser | Analyse a draft or existing article and review on-page SEO and content opportunities. |
 | Editorial Operations | Research sources, review claims, and plan topics in the editorial calendar. |
 | Performance & GEO | Import page-level analytics, review SEO opportunities, assess GEO content readiness, and record manual AI-search observations. |
-| Generate Draft | Submit a structured editorial brief and create an unpublished article draft, with a featured image when image generation and Cloudinary are available. |
+| Generate Draft | Submit a structured SEO brief, set per-article keyword and writing overrides, and create an unpublished article draft. |\n| Settings | Configure reusable writing, research, SEO, automation, and quality defaults. |
 
 Use **Refresh status** to reload integration health, model access, and usage information shown in Overview.
 
@@ -63,7 +64,7 @@ The schedule uses **Asia/Jakarta (WIB)**. The default time is **08:00 WIB**. The
 
 The daily task uses a dedicated `daily-editorial-runner` task on EmDash's existing minute-level cron dispatcher and checks the configured Asia/Jakarta time before generating. On upgrade, it cancels the legacy `daily-editorial` task and creates a fresh runner so a stale next-run timestamp cannot postpone catch-up until the following day. It does not generate before the selected time. Once that time has passed, it attempts one eligible topic from the built-in evergreen topic queue, checks for keyword/topic overlap, and attempts to create one draft. If generation fails, it makes one further daily-run attempt 15 minutes later. The AI response parser also retries malformed JSON once within each attempt. Featured-image generation is optional: a Workers AI image or Cloudinary failure is recorded as a warning and does not prevent the text article from being saved as an unpublished draft. The scheduler allows at most two overall generation attempts per Jakarta calendar day, with the second attempt 15 minutes after the first failure. A successful draft ends further attempts for that Jakarta calendar day. If image generation or Cloudinary upload fails, the article is still saved as a draft and the Schedule panel displays the featured-image warning. The queue rotates through educational topics relevant to eyewear, lenses, frames, optical measurements, product care, and general eye-care literacy.
 
-The daily automation is designed for **at most one successful draft per Jakarta calendar day**. If a topic overlaps existing content, the automation checks another queued topic. If every topic overlaps, or a required integration or safety check fails, it skips generation rather than forcing a duplicate or bypassing a safeguard.
+The weekly cadence distributes eligible runs across the selected weekdays. The daily automation is designed for **at most one successful draft per Jakarta calendar day**. If a topic overlaps existing content, the automation checks another queued topic. If every topic overlaps, or a required integration or safety check fails, it skips generation rather than forcing a duplicate or bypassing a safeguard.
 
 The schedule is a generation schedule, not a publishing schedule. A generated post remains a draft until an editor reviews and publishes it through the normal EmDash content workflow.
 
@@ -79,11 +80,11 @@ A status of “not ready” is intentional protection. Resolve the underlying co
 
 ## Editorial settings
 
-The **Settings** tab stores reusable defaults in the existing plugin KV namespace through `GET /settings` and `POST /settings/save`. The interface exposes Indonesian-only language, daily automation enablement, article frequency, minimum/target/maximum word counts, article type, search intent, research depth, FAQ count, tone of voice, target audience, editorial guardrails, and SEO/research options. Defaults are 1,500 minimum, 2,000 target, and 2,500 maximum words. The target and range can be configured from 1,000 to 6,000 words. Up to 10 trusted public HTTPS research source URLs can be configured for the scheduled workflow. Private, loopback, link-local, and local hostnames are rejected to reduce server-side request forgery risk; when source research is enabled, the runner fetches these pages and grounds factual claims in the retrieved excerpts. Tone, audience, article type, intent, FAQ count, and guardrails are editable. Per-article `editorialSettings` fields in a Generate Draft brief override the global defaults for that article only. Disabling daily automation pauses the existing minute-level runner without deleting or recreating Workers, bindings, or cron infrastructure. The articles-per-week control throttles eligible days within the existing runner.
+The **Settings** tab stores reusable defaults in the existing plugin KV namespace through `GET /settings` and `POST /settings/save`. The interface exposes Indonesian-only language, daily automation enablement, article frequency, minimum/target/maximum word counts, article type, search intent, research depth, FAQ count, tone of voice, target audience, editorial guardrails, and SEO/research options. Defaults are 1,500 minimum, 2,000 target, and 2,500 maximum words. The target and range can be configured from 1,000 to 6,000 words. Up to 10 trusted public HTTPS research source URLs can be configured for the scheduled workflow. Private, loopback, link-local, and local hostnames are rejected to reduce server-side request forgery risk; when source research is enabled, the runner fetches these pages and grounds factual claims in the retrieved excerpts. Tone, audience, article type, intent, FAQ count, and guardrails are editable. Per-article `editorialSettings` fields in a Generate Draft brief override the global defaults for that article only. Disabling daily automation pauses the existing minute-level runner without deleting or recreating Workers, bindings, or cron infrastructure. The articles-per-week control distributes eligible weekdays within the existing runner. The Schedule panel retains up to 30 generation-history entries, displays the most recent ten, and shows the next retry time after a transient failure.
 
 ## Generate Draft
 
-The **Generate Draft** tab accepts a structured JSON SEO brief. It is intended for a deliberate, editor-directed article rather than an unstructured one-line prompt.
+The **Generate Draft** tab accepts a structured JSON SEO brief and provides optional per-article overrides for the primary and secondary keywords, word-count range, tone, audience, article type, and search intent. Leave overrides blank to inherit global Settings. It is intended for a deliberate, editor-directed article rather than an unstructured one-line prompt.
 
 ### Preparing a brief
 
@@ -154,7 +155,7 @@ After the brief is submitted, the plugin:
 9. Creates a post in EmDash with Indonesian language metadata, SEO fields, Open Graph/Twitter metadata, the featured image, article body, FAQs, and allowed source references.
 10. Records actual usage against the plugin's daily budget and returns a link to the new draft.
 
-The generation prompt uses the configurable word-count minimum, target, and maximum, with a deeper multi-section structure and non-repetitive practical detail. The generator produces descriptive image alt text and optional structured-data recommendations, and displays a quality score with checks for length, section depth, primary-keyword placement, metadata lengths, and retrieved source evidence. These checks are editorial aids, not ranking predictions. The generator validates the actual article body word count against the configured minimum and maximum and rejects an under-length or over-length result rather than silently saving it as a successful draft. It also requires at least five substantive sections. Missing GSC/GA4 metrics are not replaced with fabricated zero values or inferred performance claims. The default is **1,500–2,500 words** with a **2,000-word target**. The writing tone, audience, article type, search intent, research depth, FAQ count, and editorial guardrails come from Settings unless overridden in the article brief. The output is capped at 8,192 tokens, and malformed or incomplete JSON receives one automatic generation retry. This is a target, not a guarantee of exact length or editorial quality.
+The generation prompt uses the configurable word-count minimum, target, and maximum, with a deeper multi-section structure and non-repetitive practical detail. The generator produces descriptive image alt text and optional structured-data recommendations, and displays a quality score with checks for length, section depth, primary-keyword placement, metadata lengths, and retrieved source evidence. These checks are editorial aids, not ranking predictions. The generator validates the actual article body word count against the configured minimum and maximum and rejects an under-length or over-length result rather than silently saving it as a successful draft. It also requires at least five substantive sections. A draft is never published automatically. It also requires at least five substantive sections. Missing GSC/GA4 metrics are not replaced with fabricated zero values or inferred performance claims. The default is **1,500–2,500 words** with a **2,000-word target**. The writing tone, audience, article type, search intent, research depth, FAQ count, and editorial guardrails come from Settings unless overridden in the article brief. The output is capped at 8,192 tokens, and malformed or incomplete JSON receives one automatic generation retry. This is a target, not a guarantee of exact length or editorial quality.
 
 Generated articles are written in Indonesian for Optikal Bahari's audience. The content guidance prohibits fabricated statistics, prices, quotations, medical facts, or sources; discourages keyword stuffing and exaggerated promotion; and treats eye-health topics as general education rather than diagnosis or treatment advice.
 
@@ -266,6 +267,10 @@ Select **Add to calendar** to save an item. Existing items can be edited or dele
 #### Content refresh recommendations
 
 The calendar panel also shows refresh candidates derived from the available content and imported performance snapshots. Candidates can include priority, reasons, and a suggested action. These are prompts for editorial review, not automatic content updates.
+
+### Imported analytics in scheduled briefs
+
+When **Use Search Console insights** or **Use Google Analytics insights** is enabled, the daily runner reads the latest corresponding page-level performance snapshot already imported through **Performance & GEO**. It includes the reporting period, aggregate page metrics, and a small list of top-performing pages in the brief. Missing snapshots are omitted rather than replaced with fabricated zero values. Search Console page-level CSV imports do not provide query-level keyword rows; supply primary and secondary keywords in the brief or use an appropriate query export separately.
 
 ## Performance and GEO
 
@@ -445,6 +450,10 @@ The daily task records its attempt and result in EmDash KV and the Worker logs. 
 | GEO score is low | Review the missing structure checks. The score measures content readiness signals, not AI search visibility. |
 
 If an operation fails, read the displayed error and correct the underlying input or integration condition. Do not expose API credentials in logs, screenshots, briefs, or support messages.
+
+## Research and SERP scope
+
+The existing workflow can use imported Search Console and GA4 page snapshots plus up to 10 configured trusted HTTPS source URLs for scheduled research. It does not currently call a paid keyword-volume provider or a live SERP scraping API from inside the Worker. No additional API token or external service has been introduced. Editors should provide the target keywords and approved sources; the AI must not invent search volume, ranking difficulty, competitor metrics, or performance figures.
 
 ## Current scope and limitations
 
