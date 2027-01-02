@@ -6,7 +6,7 @@ import { buildGeoReadiness, buildPerformanceRecommendations, normalizePerformanc
 export interface AiEditorialOptions { accountId: string; }
 
 const ID = "ai-editorial";
-const VERSION = "1.0.1";
+const VERSION = "1.0.2";
 const ADMIN = "@optikalbahari/ai-editorial/admin";
 const TEXT_MODEL = "@cf/zai-org/glm-4.7-flash";
 const IMAGE_MODEL = "@cf/black-forest-labs/flux-1-schnell";
@@ -146,6 +146,7 @@ export function createPlugin(options: AiEditorialOptions) {
               timezone: SCHEDULE_TIMEZONE,
               nextRunAt: dailyTask?.nextRunAt ?? null,
               lastRunAt: dailyTask?.lastRunAt ?? null,
+              lastResult: await ctx.kv.get(LAST_RUN_RESULT_KEY).catch(()=>null),
               scheduleUtc: dailyTask?.schedule ?? null,
             },
             cloudinary: cloudinaryUsage ? {
