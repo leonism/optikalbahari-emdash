@@ -37,6 +37,7 @@ const panel: React.CSSProperties = {
 export function EditorialPage() {
   const [activeTab, setActiveTab] = React.useState("overview");
   const [status, setStatus] = React.useState<any>(null);
+  const [queueEdits, setQueueEdits] = React.useState<Record<string,{topic:string;primaryKeyword:string}>>({});
   const [brief, setBrief] = React.useState(JSON.stringify(exampleBrief, null, 2));
   const [loading, setLoading] = React.useState(false);
   const [refreshing, setRefreshing] = React.useState(false);
@@ -79,6 +80,22 @@ export function EditorialPage() {
     }
   }
   React.useEffect(() => { void loadStatus(); }, []);
+
+  async function saveQueuedTopic(item:any,remove=false) {
+    setError("");setNotice("");
+    try {
+      const edit=queueEdits[item.id]??{topic:item.topic,primaryKeyword:item.primaryKeyword};
+      const response=await apiFetch("/_emdash/api/plugins/ai-editorial/"+(remove?"topic-queue/remove":"topic-queue/update"),{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify(remove?{id:item.id}:{id:item.id,topic:edit.topic,primaryKeyword:edit.primaryKeyword})
+      });
+      const payload=await response.json() as any,data=payload?.data??payload;
+      if(!response.ok||payload?.success===false||data?.ok!==true)throw new Error(data?.error||"The topic queue change could not be verified.");
+      setQueueEdits(current=>{const next={...current};delete next[item.id];return next;});
+      await loadStatus();
+      setNotice(remove?"Topic removed from the execution queue.":"Topic updated and saved in the execution queue.");
+    } catch(e) { setError(e instanceof Error?e.message:String(e)); }
+  }
 
   async function saveSchedule() {
     setError("");
@@ -327,7 +344,17 @@ export function EditorialPage() {
           <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><CheckCircleIcon size={16}/> Weekly cadence</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>{articlesPerWeek} drafts</div><small style={muted}>Maximum scheduled runs</small></div>
           <div style={panel}><strong style={{display:"flex",alignItems:"center",gap:7}}><ArrowsClockwiseIcon size={16}/> Automatic recovery</strong><div style={{fontSize:22,fontWeight:650,marginTop:6}}>Enabled</div><small style={muted}>Retry after transient generation failures</small></div>
         </div>
-        <div style={{...panel,display:"grid",gap:8,marginBottom:12}}><strong>Upcoming topic queue</strong><p style={muted}>These are the approved topics AI Editorial is eligible to generate. Research, edit and approve proposals in the separate SEO &amp; Content Intelligence workspace.</p>{daily.topicQueue?.length ? daily.topicQueue.map((topic:any,index:number)=><div key={topic.id??index} style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap",borderTop:"1px solid var(--color-kumo-line)",paddingTop:8}}><span><strong>{topic.topic}</strong><small style={{display:"block",...muted}}>Primary keyword: {topic.primaryKeyword}{topic.category?" · "+topic.category:""}</small></span><Badge variant="success">Approved</Badge></div>) : <p style={muted}>No approved topics are queued. Open SEO &amp; Content Intelligence → New Content to discover and approve topics. Automation will skip generation while this queue is empty.</p>}</div>
+        <div style={{...panel,display:"grid",gap:10,marginBottom:12}}>
+          <div><strong>Upcoming topic queue</strong><p style={muted}>This is the actual execution queue. SEO &amp; Content Intelligence researches and approves topics; AI Editorial owns the final queued title, keyword, order and generation schedule. A topic is removed automatically after a draft is successfully created.</p></div>
+          {daily.topicQueue?.length ? daily.topicQueue.map((topic:any,index:number)=><div key={topic.id??index} style={{display:"grid",gridTemplateColumns:"minmax(0,1fr) auto",gap:10,alignItems:"end",borderTop:"1px solid var(--color-kumo-line)",paddingTop:10}}>
+            <div style={{display:"grid",gap:8,minWidth:0}}>
+              <Input size="sm" label="Article topic" value={queueEdits[topic.id]?.topic??topic.topic} onChange={(event)=>setQueueEdits(current=>({...current,[topic.id]:{topic:event.target.value,primaryKeyword:current[topic.id]?.primaryKeyword??topic.primaryKeyword}}))}/>
+              <Input size="sm" label="Primary keyword" value={queueEdits[topic.id]?.primaryKeyword??topic.primaryKeyword} onChange={(event)=>setQueueEdits(current=>({...current,[topic.id]:{topic:current[topic.id]?.topic??topic.topic,primaryKeyword:event.target.value}}))}/>
+              <small style={muted}>Source: {topic.source==="seo-content-intelligence"?"SEO & Content Intelligence":topic.source==="manual-override"?"Edited in AI Editorial":"Manual editorial entry"}{topic.category?" · "+topic.category:""}</small>
+            </div>
+            <div style={{display:"grid",gap:6}}><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,false)}>Save</Button><Button size="xs" variant="secondary" onClick={()=>void saveQueuedTopic(topic,true)}>Remove</Button></div>
+          </div>) : <p style={muted}>No approved topics are queued. Open SEO &amp; Content Intelligence → New Content to discover and approve topics. Automation will skip generation while this queue is empty.</p>}
+        </div>
         <div style={{ display: "flex", gap: 16, flexWrap: "wrap", paddingTop: 12, borderTop: "1px solid var(--color-kumo-line)" }}>
           {daily.nextRunAt ? <span style={muted}>Next run: {formatTime(daily.nextRunAt)} WIB</span> : <span style={muted}>Next run: Not scheduled</span>}
           {daily.lastRunAt ? <span style={muted}>Last run: {formatTime(daily.lastRunAt)} WIB</span> : <span style={muted}>Last run: No previous run</span>}
