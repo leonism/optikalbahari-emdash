@@ -54,6 +54,23 @@ export function TopicIntelligencePage(){
    setNotice((data.created??0)+" topic proposal(s) created from configured seed topics and focus keywords. "+(count??0)+" brief-approved topic(s) synced to AI Editorial.");
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
  }
+ async function generateAiSuggestions(){
+  setBusy(true);setError("");setNotice("");
+  try{
+   const response=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-suggestions",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({businessFocus:strategy.businessFocus,audience:strategy.audience,categories:categoriesText.split("\\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\\n").map(x=>x.trim()).filter(Boolean),existingTitles:inventory.map(x=>x.title).slice(0,80)})});
+   const payload=await response.json() as any,data=payload?.data??payload;
+   if(!response.ok||payload?.success===false||data?.ok===false)throw new Error(data?.error||"AI topic suggestions could not be generated.");
+   const existing=seedsText.split("\\n").map(line=>line.split("|").map(x=>x.trim())).filter(row=>row[0]&&row[1]).map(row=>({title:row[0],primaryKeyword:row[1],category:row[2]||"Umum"}));
+   const generated=(data.suggestions??[]).map((item:any)=>({title:item.title,primaryKeyword:item.primaryKeyword,category:item.category||"Umum",secondaryKeywords:item.secondaryKeywords??[],searchIntent:item.searchIntent,readerQuestion:item.readerQuestion,rationale:item.rationale,source:"ai"}));
+   const seen=new Set(existing.map(x=>x.primaryKeyword.toLocaleLowerCase("id")));
+   const combined=[...existing,...generated.filter((x:any)=>!seen.has(String(x.primaryKeyword).toLocaleLowerCase("id")))];
+   const nextStrategy={...strategy,categories:categoriesText.split("\\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\\n").map(x=>x.trim()).filter(Boolean),seedTopics:combined,searchDemand:searchDemandText.split("\\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x[0]&&x.length>=5).map(x=>({keyword:x[0],clicks:Number(x[1]),impressions:Number(x[2]),ctrPercent:Number(x[3]),averagePosition:Number(x[4])})),excludedTopics:excludedText.split("\\n").map(x=>x.trim()).filter(Boolean)};
+   const saved=await request("settings/save",nextStrategy);setStrategy(saved.settings);setSeedsText(combined.map(x=>[x.title,x.primaryKeyword,x.category].join(" | ")).join("\\n"));
+   const discovered=await request("discover",{});
+   setProposals(discovered.proposals??[]);
+   setNotice((generated.length)+" AI-generated topic suggestion(s) added to your strategy. "+(discovered.created??0)+" new opportunity proposal(s) are ready for review. Estimated Workers AI usage: "+Number(data.neuronsUsed??0)+" neurons.");
+  }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
+ }
  async function researchAndDiscover(){
   setError("");setNotice("");
   const saved=await saveStrategy();if(!saved)return;
@@ -130,7 +147,7 @@ export function TopicIntelligencePage(){
      <label style={{display:"grid",gap:6}}><strong>Minimum opportunity score</strong><span style={muted}>0 to 100, based on business fit and content gap.</span><Input type="number" min={0} max={100} value={String(strategy.minimumOpportunityScore)} onChange={(e:any)=>setStrategy({...strategy,minimumOpportunityScore:Number(e.target.value)})}/></label>
      <label style={{display:"grid",gap:6}}><strong>Maximum proposals</strong><span style={muted}>Maximum topics created per discovery run.</span><Input type="number" min={1} max={50} value={String(strategy.maximumProposals)} onChange={(e:any)=>setStrategy({...strategy,maximumProposals:Number(e.target.value)})}/></label>
     </div>
-    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Button icon={FloppyDiskIcon} loading={busy} onClick={()=>void saveStrategy()}>Save strategy</Button><Button variant="secondary" icon={SparkleIcon} loading={busy} onClick={()=>void discover()}>Discover topic opportunities</Button><Button variant="secondary" icon={MagnifyingGlassIcon} loading={busy} onClick={()=>void researchAndDiscover()}>Research web &amp; discover</Button></div>
+    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Button icon={FloppyDiskIcon} loading={busy} onClick={()=>void saveStrategy()}>Save strategy</Button><Button variant="secondary" icon={SparkleIcon} loading={busy} onClick={()=>void discover()}>Discover topic opportunities</Button><Button variant="secondary" icon={SparkleIcon} loading={busy} onClick={()=>void generateAiSuggestions()}>Generate AI topic suggestions</Button><Button variant="secondary" icon={MagnifyingGlassIcon} loading={busy} onClick={()=>void researchAndDiscover()}>Research web &amp; discover</Button></div>
    </div>
    <div style={panel}><h2 style={{margin:"0 0 6px"}}>Topic proposals</h2><p style={muted}>Review the reason, closest existing-content matches and evidence limitations before approving a topic. Approval sends it to AI Editorial's execution queue.</p>
     {proposals.length===0?<p style={muted}>No proposals yet. Configure your focus keywords or seed topics, then run discovery.</p>:proposals.map(item=><article key={item.id} style={{borderTop:"1px solid var(--color-kumo-line)",padding:"14px 0",display:"grid",gap:8}}>
