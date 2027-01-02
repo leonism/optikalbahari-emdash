@@ -96,7 +96,7 @@ export function CloudinaryWorkspacePage() {
     try {
       const result = await requestJson<{ ok: boolean; assets: CloudinaryAsset[]; nextCursor: string | null; totalCount: number | null }>(
         "/_emdash/api/plugins/cloudinary-media-tools/assets",
-        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder, tag, search, metadataField, metadataValue, cursor: pageCursor, limit: 48 }) },
+        { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ folder, tag, search, metadataField, metadataValue, recent: view === "recent", cursor: pageCursor, limit: 48 }) },
       );
       setAssets(result.assets ?? []);
       setNextCursor(result.nextCursor ?? null);
@@ -108,7 +108,7 @@ export function CloudinaryWorkspacePage() {
       setTotalCount(null);
       setError(err instanceof Error ? err.message : String(err));
     } finally { setLoading(false); }
-  }, [folder, tag, search, metadataField, metadataValue]);
+  }, [folder, tag, search, metadataField, metadataValue, view]);
 
   React.useEffect(() => {
     void Promise.all([loadFilters(), loadAssets(null)]).catch((err) => {
