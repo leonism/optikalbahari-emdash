@@ -69,6 +69,7 @@ export function CloudinaryWorkspacePage() {
   const [notice, setNotice] = React.useState("");
   const [refreshKey, setRefreshKey] = React.useState(0);
   const [view, setView] = React.useState<View>("all");
+  const [layout, setLayout] = React.useState<"grid" | "table">("grid");
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
   const [collectionName, setCollectionName] = React.useState("");
   const [editingAsset, setEditingAsset] = React.useState<CloudinaryAsset | null>(null);
@@ -289,13 +290,19 @@ export function CloudinaryWorkspacePage() {
 
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
         <div style={{ color: muted, fontSize: 13 }}>{loading ? "Loading Cloudinary assets…" : totalCount === null ? assets.length + " assets shown" : totalCount.toLocaleString() + " matching assets"}</div>
-        <div style={{ color: muted, fontSize: 12 }}>{folders.length} folders · {tags.length} tags · 48 images per page</div>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+          <span style={{ color: muted, fontSize: 12 }}>{folders.length} folders · {tags.length} tags · 48 images per page</span>
+          <div role="group" aria-label="Asset layout" style={{ display: "flex", gap: 4 }}>
+            <button type="button" aria-pressed={layout === "grid"} onClick={() => setLayout("grid")} style={{ ...buttonStyle, minHeight: 32, padding: "5px 8px", fontSize: 11 }}>Grid</button>
+            <button type="button" aria-pressed={layout === "table"} onClick={() => setLayout("table")} style={{ ...buttonStyle, minHeight: 32, padding: "5px 8px", fontSize: 11 }}>Table</button>
+          </div>
+        </div>
       </div>
       {error ? <div role="alert" style={{ border: "1px solid #dc6464", background: "color-mix(in srgb, #dc6464 9%, transparent)", borderRadius: 8, padding: 12, fontSize: 13 }}>{error}</div> : null}
       {notice ? <div role="status" style={{ border, borderRadius: 8, padding: 12, fontSize: 13 }}>{notice}</div> : null}
       {!loading && !error && assets.length === 0 ? <div style={{ border, borderRadius: 12, padding: 32, textAlign: "center", color: muted }}>No images match these filters.</div> : null}
 
-      <section aria-label="Cloudinary image assets" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))", gap: 14 }}>
+      <section aria-label="Cloudinary image assets" style={{ display: layout === "grid" ? "grid" : "none", gridTemplateColumns: "repeat(auto-fill,minmax(210px,1fr))", gap: 14 }}>
         {assets.map((asset) => {
           const selected = selectedIds.includes(asset.asset_id);
           return <article key={asset.asset_id || asset.public_id} style={{ border, borderRadius: 10, overflow: "hidden", minWidth: 0, background: selected ? "color-mix(in srgb, currentColor 5%, transparent)" : "transparent" }}>
@@ -321,6 +328,25 @@ export function CloudinaryWorkspacePage() {
           </article>;
         })}
       </section>
+      {layout === "table" ? <div style={{ overflowX: "auto", border, borderRadius: 10 }}>
+        <table style={{ width: "100%", minWidth: 1050, borderCollapse: "collapse", fontSize: 12 }}>
+          <thead><tr style={{ textAlign: "left", borderBottom: border }}>
+            {["","Filename","Public ID","Folder","Dimensions","Format","File size","Uploaded","Tags","Actions"].map((label) => <th key={label} style={{ padding: "10px 8px", color: muted, fontWeight: 650, whiteSpace: "nowrap" }}>{label}</th>)}
+          </tr></thead>
+          <tbody>{assets.map((asset) => <tr key={asset.asset_id || asset.public_id} style={{ borderBottom: border }}>
+            <td style={{ padding: 8 }}><input type="checkbox" aria-label={"Select " + asset.public_id} checked={selectedIds.includes(asset.asset_id)} onChange={(event) => { const checked = event.currentTarget.checked; setSelectedIds((ids) => checked ? [...ids, asset.asset_id] : ids.filter((id) => id !== asset.asset_id)); }} /></td>
+            <td style={{ padding: 8, minWidth: 170 }}><div style={{ display: "flex", alignItems: "center", gap: 8 }}><img src={asset.secure_url} alt="" loading="lazy" style={{ width: 48, height: 40, objectFit: "cover", borderRadius: 5 }} /><span>{asset.display_name || asset.public_id.split("/").pop()}</span></div></td>
+            <td style={{ padding: 8, maxWidth: 220, overflowWrap: "anywhere" }}>{asset.public_id}</td>
+            <td style={{ padding: 8 }}>{asset.asset_folder || asset.folder || "Root"}</td>
+            <td style={{ padding: 8, whiteSpace: "nowrap" }}>{asset.width && asset.height ? asset.width + " × " + asset.height : "—"}</td>
+            <td style={{ padding: 8 }}>{asset.format?.toUpperCase() || "IMAGE"}</td>
+            <td style={{ padding: 8, whiteSpace: "nowrap" }}>{formatBytes(asset.bytes)}</td>
+            <td style={{ padding: 8, whiteSpace: "nowrap" }}>{asset.created_at ? new Date(asset.created_at).toLocaleDateString() : "—"}</td>
+            <td style={{ padding: 8, maxWidth: 180, overflowWrap: "anywhere" }}>{(asset.tags || []).join(", ") || "—"}</td>
+            <td style={{ padding: 8 }}><div style={{ display: "flex", gap: 5 }}><button type="button" onClick={() => openEditor(asset)} style={{ ...buttonStyle, minHeight: 30, padding: "4px 7px", fontSize: 10 }}>Edit</button><button type="button" onClick={() => void showRelated(asset)} style={{ ...buttonStyle, minHeight: 30, padding: "4px 7px", fontSize: 10 }}>Related</button><button type="button" disabled={saving} onClick={() => void deleteAsset(asset)} style={{ ...buttonStyle, minHeight: 30, padding: "4px 7px", fontSize: 10, color: "#d66" }}>Delete</button></div></td>
+          </tr>)}</tbody>
+        </table>
+      </div> : null}
       {loading ? <div style={{ color: muted, fontSize: 13 }}>Fetching assets from Cloudinary…</div> : null}
       <footer style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12 }}>
         <span style={{ color: muted, fontSize: 12 }}>{cursor ? "Later page" : "First page"}</span>
