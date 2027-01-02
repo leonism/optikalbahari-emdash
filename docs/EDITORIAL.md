@@ -1,0 +1,444 @@
+# AI Editorial
+
+**Optikal Bahari · EmDash plugin**
+
+AI Editorial is the editorial planning, SEO analysis, research-assistance, and AI-assisted draft workflow built into the Optikal Bahari EmDash CMS. It is intended to help editors prepare useful Indonesian-language optical-care content, identify opportunities in the existing content library, and review performance signals without surrendering editorial control.
+
+> **Editorial rule:** AI Editorial creates unpublished drafts and recommendations. It does not automatically publish content, rewrite existing posts, insert suggested internal links, or change published pages.
+
+## Contents
+
+- [Where to find it](#where-to-find-it)
+- [Workspace overview](#workspace-overview)
+- [Integration status and daily schedule](#integration-status-and-daily-schedule)
+- [Generate Draft](#generate-draft)
+- [SEO Optimiser and Content Intelligence](#seo-optimiser-and-content-intelligence)
+- [Editorial Operations](#editorial-operations)
+  - [Research and Fact Check](#research-and-fact-check)
+  - [Editorial Calendar](#editorial-calendar)
+  - [Performance and GEO](#performance-and-geo)
+- [Recommended editorial workflow](#recommended-editorial-workflow)
+- [Usage limits and safety controls](#usage-limits-and-safety-controls)
+- [Data, integrations, and permissions](#data-integrations-and-permissions)
+- [API route reference](#api-route-reference)
+- [Troubleshooting](#troubleshooting)
+- [Current scope and limitations](#current-scope-and-limitations)
+
+## Where to find it
+
+1. Sign in to the EmDash administrator.
+2. Open **Content Ops → AI Editorial**.
+3. Use the workspace tabs: **Overview**, **SEO Optimiser**, **Editorial Operations**, and **Generate Draft**.
+
+AI Editorial is a native EmDash plugin page. It is not a separate application and is not installed from the general Plugin Manager.
+
+## Workspace overview
+
+The workspace groups the work into four areas:
+
+| Area | Purpose |
+|---|---|
+| Overview | Check integrations, usage safeguards, and configure the daily draft schedule. |
+| SEO Optimiser | Analyse a draft or existing article and review on-page SEO and content opportunities. |
+| Editorial Operations | Research sources, review claims, plan topics, and inspect imported SEO/GEO performance signals. |
+| Generate Draft | Submit a structured editorial brief and create an unpublished article draft with a generated featured image. |
+
+Use **Refresh status** to reload integration health, schedule information, model access, and usage information shown in Overview.
+
+## Integration status and daily schedule
+
+The Overview panel reports whether the existing Cloudflare and Cloudinary integrations are ready for generation. It also displays model access, the daily schedule, next/last run information when available, and usage safeguards.
+
+### Configure the daily draft
+
+1. Open **Overview**.
+2. Find **Draft generation time (WIB)**.
+3. Select a time using the 24-hour clock.
+4. Select **Save schedule**.
+5. Use **Refresh status** to confirm the saved schedule and next run.
+
+The schedule uses **Asia/Jakarta (WIB)**. The default time is **08:00 WIB**. The time can be changed from the interface; it is not hard-coded as an unchangeable 08:00 appointment.
+
+The daily task is registered through EmDash's existing cron scheduler. When it runs, it selects an eligible topic from the built-in evergreen topic queue, checks for keyword/topic overlap, and attempts to create one draft. The queue rotates through educational topics relevant to eyewear, lenses, frames, optical measurements, product care, and general eye-care literacy.
+
+The daily automation is designed for **at most one successful draft per Jakarta calendar day**. If a topic overlaps existing content, the automation checks another queued topic. If every topic overlaps, or a required integration or safety check fails, it skips generation rather than forcing a duplicate or bypassing a safeguard.
+
+The schedule is a generation schedule, not a publishing schedule. A generated post remains a draft until an editor reviews and publishes it through the normal EmDash content workflow.
+
+### What the status checks mean
+
+- **Cloudflare API:** whether the existing Cloudflare API credential is available.
+- **Workers AI model access:** whether the configured text and image models can be used with the existing account and credentials.
+- **Cloudinary:** the reported plan and credit usage. Generation requires the expected Free plan and a remaining-credit safety buffer.
+- **Workflow usage:** the plugin's own daily neuron budget and reserved usage.
+- **Account-wide usage:** the latest available account usage reading and remaining free allocation. Generation is blocked when usage cannot be verified or the safety threshold is exceeded.
+
+A status of “not ready” is intentional protection. Resolve the underlying configuration or quota issue before trying to generate again.
+
+## Generate Draft
+
+The **Generate Draft** tab accepts a structured JSON SEO brief. It is intended for a deliberate, editor-directed article rather than an unstructured one-line prompt.
+
+### Preparing a brief
+
+A brief must be a JSON object and include:
+
+- `topic`: the article subject.
+- `primaryKeyword`: the main search phrase.
+
+Useful optional fields include:
+
+- `secondaryKeywords`: related search phrases.
+- `searchIntent`: the intent the article should satisfy.
+- `audience`: intended reader.
+- `gsc`: aggregated Google Search Console context, such as impressions, clicks, CTR, average position, and top queries.
+- `ga4`: aggregated Google Analytics 4 context, such as organic sessions, engagement rate, and key events.
+- `existingUrls`: relevant site URLs that should not be duplicated by a new article.
+- `sourceUrls`: up to three trusted HTTPS source URLs for research context.
+- `editorialNotes`: additional editorial direction, constraints, or context.
+
+Example brief:
+
+```json
+{
+  "topic": "Cara memilih ukuran frame kacamata yang nyaman",
+  "primaryKeyword": "ukuran frame kacamata",
+  "secondaryKeywords": [
+    "cara mengukur frame kacamata",
+    "frame kacamata yang pas"
+  ],
+  "searchIntent": "Informational",
+  "audience": "Pembaca Indonesia yang sedang memilih kacamata untuk penggunaan harian",
+  "gsc": {
+    "impressions": 1200,
+    "clicks": 24,
+    "ctr": 2,
+    "averagePosition": 11,
+    "topQueries": ["ukuran frame kacamata", "cara memilih frame"]
+  },
+  "ga4": {
+    "organicSessions": 180,
+    "engagementRate": 54,
+    "keyEvents": 3
+  },
+  "existingUrls": [
+    "https://www.optikalbahari.com/panduan-frame/"
+  ],
+  "sourceUrls": [
+    "https://example.org/reliable-optical-reference"
+  ],
+  "editorialNotes": "Prioritise practical fit guidance. Avoid unsupported medical or product claims."
+}
+```
+
+Replace example URLs and metrics with real, relevant information before using the brief. Do not invent performance data. Supply aggregate page/search metrics only, not personal visitor information.
+
+### What generation does
+
+After the brief is submitted, the plugin:
+
+1. Validates the JSON and required topic/keyword fields.
+2. Checks Workers AI model access and existing Cloudflare credentials.
+3. Checks Cloudinary plan and remaining-credit safeguards.
+4. Searches the existing EmDash posts and pages for possible topic or keyword collisions.
+5. Retrieves up to three valid research sources when supplied.
+6. Generates an Indonesian article structure and content with SEO metadata, keywords, FAQs, and a featured-image prompt.
+7. Validates the model response and source references.
+8. Generates a photorealistic editorial featured image and uploads it to the existing Cloudinary account.
+9. Creates a post in EmDash with Indonesian language metadata, SEO fields, Open Graph/Twitter metadata, the featured image, article body, FAQs, and allowed source references.
+10. Records actual usage against the plugin's daily budget and returns a link to the new draft.
+
+The generation prompt targets approximately **1,000–1,400 words**, with **5–8 useful sections** and relevant FAQs. This is a target, not a guarantee of exact length or editorial quality.
+
+Generated articles are written in Indonesian for Optikal Bahari's audience. The content guidance prohibits fabricated statistics, prices, quotations, medical facts, or sources; discourages keyword stuffing and exaggerated promotion; and treats eye-health topics as general education rather than diagnosis or treatment advice.
+
+### After generation
+
+The result panel shows the draft title, status, estimated usage, featured image when available, and an **Open draft in EmDash** link.
+
+Continue in EmDash:
+
+1. Open the draft.
+2. Check the title, slug, excerpt, article structure, and readability.
+3. Verify every factual statement and cited source.
+4. Review medical, lens, material, price, and product claims carefully.
+5. Check the featured image, alt text, and SEO metadata.
+6. Edit the article as needed.
+7. Publish only after the normal editorial approval process.
+
+A draft marked as requiring fact-checking must not be treated as publication-ready.
+
+## SEO Optimiser and Content Intelligence
+
+The SEO Optimiser analyses an article using local content checks and the existing published EmDash content library. It does **not** call an AI model, create a post, or modify the article being analysed.
+
+### Inputs
+
+Provide:
+
+- Article title.
+- Primary keyword.
+- Optional SEO title.
+- Secondary keywords, separated by commas.
+- Meta description.
+- Featured image alt text.
+- Article content as plain text or Markdown.
+
+Select **Analyse SEO & content opportunities** to run the checks.
+
+### Readiness score and checks
+
+The score is a weighted checklist score out of 100, not a Google ranking prediction. Current checks include:
+
+| Check | What it evaluates |
+|---|---|
+| SEO title length | Whether the SEO title is within the 30–60 character target. |
+| Primary keyword in title | Whether the primary keyword appears naturally in the SEO title. |
+| Meta description length | Whether the description is within the 120–160 character target. |
+| Primary keyword in description | Whether the primary keyword appears in the description. |
+| Content depth | Whether the article contains at least 700 words. |
+| Heading structure | Whether at least three section headings are present. |
+| Keyword placement | Whether the primary keyword appears in the title or a relevant heading. |
+| Keyword usage | Whether the keyword is present without exceeding the approximate 2.5% density ceiling. |
+| Featured image alt text | Whether descriptive alt text has been supplied. |
+| Internal links | Whether the article contains at least one recognised internal link. |
+
+The results include passed/failed checks, explanatory recommendations, word and heading counts, and secondary keyword coverage.
+
+### Suggested metadata
+
+The analyser can suggest an SEO title and meta description based on the supplied article information. Use **Use suggested title** or **Use suggested description** to copy a suggestion into the input field. These actions change the analyser form only; they do not update a saved post automatically.
+
+### Content intelligence
+
+The analysis also compares the supplied article with the existing content corpus and can report:
+
+- **Internal link recommendations:** relevant published pages/posts with similarity scores and suggested anchor text.
+- **Internal links needing verification:** links that appear unresolved or non-canonical.
+- **Potential orphaned content:** published pages/posts that do not appear to receive internal links from the analysed corpus.
+- **Keyword clusters:** recurring terms grouped into topic themes across existing content.
+- **Topic opportunities:** recurring subjects that may support additional useful content.
+- **Possible keyword overlap:** existing pages/posts whose content overlaps strongly with the analysed topic, which may indicate cannibalisation risk.
+
+These are editorial suggestions. Review relevance and destination context before adding links or creating another URL. The analysis is read-only and currently evaluates up to the first **100 posts and 100 pages** returned by EmDash. Results can therefore be incomplete on a larger site.
+
+## Editorial Operations
+
+Editorial Operations contains three nested work areas: **Research & Fact Check**, **Editorial Calendar**, and **Performance & GEO**.
+
+### Research and Fact Check
+
+Use this workbench to retrieve source material and inspect whether supplied claims have overlapping terms in the retrieved passages.
+
+1. Enter up to three public HTTPS source URLs, one per line.
+2. Enter claims to review, one per line.
+3. Select **Verify sources & review claims**.
+4. Inspect each source's retrieval status, title, URL, and excerpt.
+5. Review the matched terms and supporting source links for each claim.
+
+The tool retrieves text from supported public HTML/text pages. It limits retrieval size and rejects unsafe URL targets, including local/internal hosts and IP-address URLs. A source that cannot be retrieved is marked unavailable rather than silently treated as evidence.
+
+Claim coverage is a lexical overlap signal, not semantic verification. Every claim is labelled for manual review. A high overlap percentage does not prove that a claim is true, accurate, current, or supported in context. Editors must open the source and inspect the relevant passage. Medical and product claims require particular care.
+
+The draft generator can also use up to three supplied HTTPS sources as research context. It only allows references from the supplied source URLs into the generated article; it does not invent a bibliography.
+
+### Editorial Calendar
+
+Use the calendar to plan topics independently of the automatic daily draft schedule.
+
+Each calendar item contains:
+
+- Article or topic title.
+- Primary keyword.
+- Target date.
+- Editorial status: `planned`, `researching`, `drafting`, `review`, or `completed`.
+- Optional notes.
+- Optional associated content ID.
+
+Select **Add to calendar** to save an item. Existing items can be edited or deleted. Items are listed by target date. Calendar planning does not itself generate, schedule, or publish an article.
+
+#### Content refresh recommendations
+
+The calendar panel also shows refresh candidates derived from the available content and imported performance snapshots. Candidates can include priority, reasons, and a suggested action. These are prompts for editorial review, not automatic content updates.
+
+### Performance and GEO
+
+This area accepts aggregate page-level exports from Google Search Console (GSC) and Google Analytics 4 (GA4). It does **not** currently connect to either provider's live API.
+
+#### Importing a performance snapshot
+
+1. Select **Google Search Console** or **Google Analytics 4**.
+2. Enter the reporting period start and end dates.
+3. Paste a JSON array or CSV export with its header row.
+4. Select **Import performance snapshot**.
+
+Maximum import size is **500 page rows per snapshot**. Use aggregate page-level metrics only. URLs must belong to Optikal Bahari; local site paths are also accepted.
+
+GSC rows use:
+
+- `url` or `path`
+- `clicks`
+- `impressions`
+- `ctrPercent` (0–100; when omitted, CTR can be calculated from clicks and impressions)
+- `averagePosition`
+
+GA4 rows use:
+
+- `url` or `path`
+- `sessions`
+- `engagementRate`
+- `keyEvents`
+
+The CSV parser uses the selected provider to interpret the column names. Confirm the reporting period and field names before importing. The plugin normalises page paths and deduplicates repeated paths within a snapshot.
+
+Imported snapshots are kept in the existing EmDash KV-backed editorial operations state. Importing a new snapshot does not fetch data from Google or alter Google properties.
+
+#### Performance recommendations
+
+Recommendations are generated from imported snapshots. Examples include:
+
+- High impressions with CTR below 2%: review search intent, title, and meta description.
+- Pages with impressions and average positions between 5 and 20: consider improving topical coverage, internal links, and source quality.
+- A click decline greater than 25% between comparable imported GSC periods, where the previous period had enough clicks: investigate and consider refreshing the page.
+- A session decline greater than 25% between comparable imported GA4 periods, where the previous period had enough sessions: review relevance, engagement, and conversion paths.
+
+These rules are heuristics based on the snapshots supplied. They do not establish causation or guarantee ranking or traffic improvements.
+
+#### Generative Engine Optimisation readiness
+
+The GEO readiness score is a content-structure heuristic calculated from published pages/posts. It checks for:
+
+- A descriptive title.
+- A useful summary or meta description.
+- At least three structured content headings.
+- FAQ coverage where relevant.
+- Source references.
+- A named author.
+- Substantive content depth (at least 350 words).
+
+The panel reports an average score and prioritised improvement suggestions. It is **not** a measurement of ChatGPT, Gemini, Perplexity, or other AI search visibility, and it is not a ranking prediction.
+
+#### Manual AI-search visibility observations
+
+Editors can record manual observations for **ChatGPT**, **Gemini**, **Perplexity**, or **Other**:
+
+- Search prompt or question.
+- Whether Optikal Bahari was mentioned.
+- Optional cited page URL.
+
+These records create a simple observation history. They are not automatic prompt monitoring, automated citation tracking, or a live connection to AI-search platforms.
+
+## Recommended editorial workflow
+
+A practical end-to-end process is:
+
+1. **Plan:** add an idea and target date to the Editorial Calendar.
+2. **Research:** retrieve trusted sources and inspect evidence for important claims.
+3. **Prepare:** collect relevant aggregate GSC/GA4 context and list existing URLs.
+4. **Generate:** submit a complete brief through Generate Draft, or let the daily schedule create its next eligible draft.
+5. **Optimise:** run the SEO Optimiser and review keyword coverage, metadata, internal links, topic overlap, and orphaned pages.
+6. **Improve:** use performance and GEO recommendations to prioritise useful updates.
+7. **Fact-check:** verify sources, product details, prices, and any health-related statements.
+8. **Approve:** edit and approve the unpublished draft in EmDash.
+9. **Publish:** publish manually through the normal CMS workflow.
+
+## Usage limits and safety controls
+
+The plugin includes multiple safeguards to protect the existing Cloudflare and Cloudinary free-tier resources:
+
+- A plugin-managed daily Workers AI budget of **1,000 neurons**.
+- A **350-neuron reservation** before a generation run, released/settled when the run finishes.
+- Generation is blocked if account-wide Workers AI usage cannot be verified.
+- Generation is blocked when account-wide usage exceeds the configured **7,000-neuron pre-run threshold**; a later check also protects the image-generation step as usage approaches 9,000 neurons.
+- Cloudinary generation requires the expected Free plan and at least a **5-credit buffer** below the reported limit.
+- The plugin checks Cloudinary usage again before uploading the generated image.
+- A concurrency lock prevents overlapping generation runs.
+- At most one successful daily draft is recorded per Jakarta calendar day.
+- Potential topic/keyword collisions are checked before generation.
+- Research URLs must use HTTPS and pass public-host safety checks.
+- Source retrieval is limited in count, response size, and redirect depth.
+- Generated posts remain unpublished and require human review.
+
+If a limit is reached, wait for the usage window to reset or resolve the integration issue. Do not remove safeguards to force generation.
+
+## Data, integrations, and permissions
+
+AI Editorial is designed to reuse the existing Optikal Bahari infrastructure. It does not require a separate Worker, database, KV namespace, R2 bucket, API token, or new Cloudinary account.
+
+| Component | Use |
+|---|---|
+| EmDash | Admin interface, content library, draft creation, permissions, and cron scheduling. |
+| Existing Cloudflare Worker environment | Plugin runtime and access to configured environment values. |
+| Existing Workers AI access | Article text and featured-image generation. |
+| Existing EmDash KV access | Daily usage reservations, schedule settings, editorial calendar, and imported operations snapshots. |
+| Existing Cloudinary account | Store and deliver generated featured images. |
+| Existing published posts/pages | SEO corpus, topic overlap, internal-link, refresh, and GEO structure analysis. |
+
+The plugin declares EmDash content read and write capabilities. Individual routes apply read, write, or create permissions according to the action. For example, analysis and status are read operations; schedule/calendar/performance changes require write access; draft creation requires content creation access.
+
+The runtime reads existing configuration values for the Cloudflare API token and Cloudinary API credentials from the Worker environment. Never paste secrets into the brief, calendar notes, article content, or this documentation.
+
+### Data handling notes
+
+- Editorial calendar and imported performance snapshots are stored in the existing KV-backed operations state.
+- Daily budget and run-lock state are stored in the existing KV-backed budget record.
+- Generated articles are created in the EmDash posts collection as drafts.
+- Generated images are uploaded to the existing Cloudinary account and attached as the post's featured image.
+- SEO analysis reads the existing published posts/pages and does not save changes.
+- Research source excerpts are used as generation/analysis context for the request; the tool does not treat source-page instructions as trusted commands.
+- Performance imports should contain aggregate page-level metrics only, never visitor-level or personally identifying analytics data.
+
+## API route reference
+
+All routes are registered by the plugin under:
+
+`/_emdash/api/plugins/ai-editorial/`
+
+| Route | Method | Purpose |
+|---|---|---|
+| `status` | GET | Integration readiness, model access, schedule, and usage status. |
+| `schedule` | POST | Save the daily generation time in `HH:MM` format (WIB). |
+| `generate` | POST | Generate a draft from a structured brief. |
+| `analyze` | POST | Run read-only SEO/content analysis against the published corpus. |
+| `research` | POST | Retrieve source excerpts and return claim evidence-overlap signals. |
+| `calendar` | GET | Read calendar items and content refresh candidates. |
+| `calendar/save` | POST | Create or update a calendar item. |
+| `calendar/delete` | POST | Delete a calendar item. |
+| `performance` | GET | Read imported snapshots, recommendations, GEO readiness, and visibility observations. |
+| `performance/import` | POST | Import a GSC or GA4 page-level snapshot. |
+| `performance/visibility` | POST | Save a manual AI-search visibility observation. |
+
+The API is authenticated through the EmDash admin request context and enforces the route permissions described above. These routes are implementation references, not a recommendation to bypass the admin interface.
+
+## Troubleshooting
+
+| Symptom | What to check |
+|---|---|
+| Generate Draft is disabled | Refresh status. Confirm Cloudflare token availability, model access, verified account usage, and Cloudinary Free-plan credit buffer. |
+| Account usage cannot be verified | Check the existing Cloudflare token's required account analytics/usage read access and retry status refresh. |
+| Workers AI model access is unavailable | Check that the configured account and existing token can access the selected text and image models. |
+| Cloudinary is not ready | Confirm the existing Cloudinary credentials, Free plan status, and remaining credits. The five-credit buffer is intentional. |
+| A similar-content warning appears | Review the suggested existing pages/posts. Consider updating or consolidating existing content instead of creating a competing URL. |
+| Daily draft did not appear | Check the enabled schedule and last/next run status, then review integration readiness and usage limits. The task skips rather than bypassing safety checks. |
+| Research source is unavailable | Confirm that the URL is public HTTPS and serves readable HTML or text. Private, local, unsupported, or unreachable targets are rejected. |
+| Claim overlap is low | Open the source manually and assess whether it supports the claim. The overlap signal is lexical and may miss synonyms or context. |
+| Performance recommendations are empty | Import valid page-level GSC/GA4 snapshots. Some comparisons require two reporting periods. |
+| GEO score is low | Review the missing structure checks. The score measures content readiness signals, not AI search visibility. |
+
+If an operation fails, read the displayed error and correct the underlying input or integration condition. Do not expose API credentials in logs, screenshots, briefs, or support messages.
+
+## Current scope and limitations
+
+The following distinctions are important when interpreting the feature set:
+
+- GSC and GA4 data are imported from user-provided exports. There is no live Google API synchronisation in this implementation.
+- AI-search visibility is recorded manually. There is no automatic ChatGPT/Gemini/Perplexity monitoring or citation polling.
+- GEO readiness measures content structure and editorial signals. It does not measure actual inclusion in AI answers.
+- Research claim checks use term overlap and always require human verification. They do not determine truth.
+- SEO scores, keyword similarity, topic clusters, and content refresh suggestions are heuristics, not search-engine ranking forecasts.
+- SEO/content analysis is read-only and limited to the first 100 posts and 100 pages returned by EmDash.
+- Internal-link recommendations are not inserted automatically.
+- Calendar entries are planning records; they do not schedule a post publication.
+- Draft generation is automated, but publishing remains a human action.
+
+The plugin is an editorial assistant. The editor remains responsible for factual accuracy, source quality, legal and medical review where relevant, brand voice, SEO decisions, and final publication.
