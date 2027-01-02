@@ -17,8 +17,8 @@ const exampleBrief = {
   secondaryKeywords: ["tips memilih frame kacamata", "kacamata sesuai bentuk wajah"],
   searchIntent: "Informational",
   audience: "Konsumen di Indonesia yang mencari kacamata pertama atau mengganti frame.",
-  gsc: { impressions: 0, clicks: 0, ctr: 0, averagePosition: 0, topQueries: [] },
-  ga4: { organicSessions: 0, engagementRate: 0, keyEvents: 0 },
+  gsc: {},
+  ga4: {},
   existingUrls: [],
   sourceUrls: [],
   editorialNotes: "Tambahkan insight GSC/GA4 dan URL sumber tepercaya yang sudah diperiksa."
@@ -58,7 +58,7 @@ export function EditorialPage() {
   });
   const [seoAnalysis, setSeoAnalysis] = React.useState<any>(null);
   const [analyzing, setAnalyzing] = React.useState(false);
-  const [articleOverrides, setArticleOverrides] = React.useState({wordCountMin:"",wordCountTarget:"",wordCountMax:"",toneOfVoice:"",audience:"",articleType:"",searchIntent:""});
+  const [articleOverrides, setArticleOverrides] = React.useState({wordCountMin:"",wordCountTarget:"",wordCountMax:"",toneOfVoice:"",audience:"",articleType:"",searchIntent:"",primaryKeyword:"",secondaryKeywords:""});
 
   async function loadStatus() {
     setRefreshing(true);
@@ -160,8 +160,9 @@ export function EditorialPage() {
     try {
       parsed = JSON.parse(brief);
       if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("The SEO brief must be a JSON object.");
-      const overrides = Object.fromEntries(Object.entries(articleOverrides).filter(([, value]) => value !== "").map(([key, value]) => [key, ["wordCountMin","wordCountTarget","wordCountMax"].includes(key) ? Number(value) : value]));
-      if (Object.keys(overrides).length) parsed = { ...(parsed as Record<string, unknown>), editorialSettings: { ...((parsed as any).editorialSettings ?? {}), ...overrides } };
+      const keywordOverrides = Object.fromEntries(Object.entries(articleOverrides).filter(([key, value]) => value !== "" && ["primaryKeyword","secondaryKeywords"].includes(key)).map(([key,value]) => [key,key==="secondaryKeywords"?value.split(",").map(item=>item.trim()).filter(Boolean):value]));
+      const overrides = Object.fromEntries(Object.entries(articleOverrides).filter(([key, value]) => value !== "" && !["primaryKeyword","secondaryKeywords"].includes(key)).map(([key, value]) => [key, ["wordCountMin","wordCountTarget","wordCountMax"].includes(key) ? Number(value) : value]));
+      if (Object.keys(overrides).length || Object.keys(keywordOverrides).length) parsed = { ...(parsed as Record<string, unknown>), ...keywordOverrides, editorialSettings: { ...((parsed as any).editorialSettings ?? {}), ...overrides } };
     } catch {
       setError("The SEO brief must be valid JSON.");
       return;
@@ -388,6 +389,8 @@ export function EditorialPage() {
           <div style={{ ...panel, display:"grid", gap:12 }}>
             <div><h3 style={{margin:"0 0 4px"}}>Per-article overrides</h3><p style={muted}>Optional. Leave any field blank to inherit your global Editorial Settings.</p></div>
             <div className="ai-seo-grid">
+              <Input label="Primary keyword" size="base" placeholder="Use the keyword in your SEO brief" value={articleOverrides.primaryKeyword} onChange={(event)=>setArticleOverrides(v=>({...v,primaryKeyword:event.target.value}))}/>
+              <Input label="Secondary keywords" size="base" placeholder="Comma-separated; optional override" value={articleOverrides.secondaryKeywords} onChange={(event)=>setArticleOverrides(v=>({...v,secondaryKeywords:event.target.value}))}/>
               <Input label="Minimum words" type="number" size="base" placeholder="Use global default" value={articleOverrides.wordCountMin} onChange={(event)=>setArticleOverrides(v=>({...v,wordCountMin:event.target.value}))}/>
               <Input label="Target words" type="number" size="base" placeholder="Use global default" value={articleOverrides.wordCountTarget} onChange={(event)=>setArticleOverrides(v=>({...v,wordCountTarget:event.target.value}))}/>
               <Input label="Maximum words" type="number" size="base" placeholder="Use global default" value={articleOverrides.wordCountMax} onChange={(event)=>setArticleOverrides(v=>({...v,wordCountMax:event.target.value}))}/>
