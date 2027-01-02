@@ -24,7 +24,7 @@ export function TopicIntelligencePage(){
    const [settings,topics,content]=await Promise.all([request("settings"),request("proposals"),request("inventory")]);
    const s={...emptyStrategy,...settings.settings};
    setStrategy(s);setCategoriesText(s.categories.join("\n"));setKeywordsText(s.focusKeywords.join("\n"));setSeedsText(s.seedTopics.map(x=>[x.title,x.primaryKeyword,x.category].join(" | ")).join("\n"));setSearchDemandText((s.searchDemand??[]).map(x=>[x.keyword,x.clicks,x.impressions,x.ctrPercent,x.averagePosition].join(" | ")).join("\n"));setExcludedText(s.excludedTopics.join("\n"));
-   setProposals(topics.proposals??[]);setInventory(content.items??[]);setInventoryCount(content.published??0);await syncApproved(topics.proposals??[]);
+   setProposals(topics.proposals??[]);setInventory(content.items??[]);setInventoryCount(content.published??0);
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setLoading(false);}
  }
  React.useEffect(()=>{void load();},[]);
@@ -38,7 +38,7 @@ export function TopicIntelligencePage(){
  }
  async function syncApproved(items:Proposal[]){
   const approved=items.filter(x=>x.status==="approved");
-  const data=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({replace:true,topics:approved.map(x=>({id:x.id,topic:x.title,primaryKeyword:x.primaryKeyword,secondaryKeywords:x.secondaryKeywords??[],category:x.category,opportunityScore:x.opportunityScore,rationale:x.rationale}))})});
+  const data=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/import",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({topics:approved.map(x=>({id:x.id,topic:x.title,primaryKeyword:x.primaryKeyword,secondaryKeywords:x.secondaryKeywords??[],category:x.category,opportunityScore:x.opportunityScore,rationale:x.rationale}))})});
   const payload=await data.json() as any,result=payload?.data??payload;
   if(!data.ok||payload?.success===false||result?.ok===false)throw new Error(result?.error||"Approved topics could not be transferred to AI Editorial.");
   return result.imported??0;
@@ -49,16 +49,22 @@ export function TopicIntelligencePage(){
    const saved=await saveStrategy();if(!saved)return;
    const data=await request("discover",{});
    setProposals(data.proposals??[]);
-   const count=await syncApproved(data.proposals??[]);
+   const count=await syncApproved(data.createdProposals??[]);
    setNotice((data.created??0)+" topic proposal(s) created from configured seed topics and focus keywords. "+(count??0)+" approved topic(s) synced to AI Editorial.");
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
+ }
+ async function removeFromEditorialQueue(id:string){
+  const response=await apiFetch("/_emdash/api/plugins/ai-editorial/topic-queue/remove",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+  const payload=await response.json() as any,data=payload?.data??payload;
+  if(!response.ok||payload?.success===false||data?.ok===false)throw new Error(data?.error||"The topic was updated, but its execution-queue entry could not be removed.");
  }
  async function updateProposal(item:Proposal,patch:Partial<Proposal>){
   setBusy(true);setError("");setNotice("");
   try{
    const data=await request("proposal/save",{...item,...patch});setProposals(data.proposals??[]);
-   await syncApproved(data.proposals??[]);
-   setNotice(patch.status==="approved"?"Topic approved and sent to the AI Editorial execution queue.":"Topic updated.");
+   if(data.proposal?.status==="approved")await syncApproved([data.proposal]);
+   else await removeFromEditorialQueue(data.proposal?.id??item.id);
+   setNotice(data.proposal?.status==="approved"?"Topic approved and sent to the AI Editorial execution queue.":"Topic updated.");
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setBusy(false);}
  }
  async function analyseExisting(item:any){
