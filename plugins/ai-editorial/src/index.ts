@@ -133,6 +133,7 @@ export function createPlugin(options: AiEditorialOptions) {
             catch (error) { modelCheck = {ready:false,error:safeError(error)}; }
           }
           return {
+            version: VERSION,
             ready: Boolean(options.accountId && token && cloudinarySafe && accountNeurons !== null && accountNeurons <= MAX_ACCOUNT_USAGE_BEFORE_RUN && modelCheck.ready),
             cloudflareTokenReady: Boolean(token),
             aiModelsReady: modelCheck.ready,
