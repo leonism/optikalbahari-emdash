@@ -101,6 +101,27 @@ jobs:
 
           echo "url=$DEV_STAGING_URL" >> "$GITHUB_OUTPUT"
 
+      - name: Wait for the expected SEO and Editorial staging build
+        if: steps.target.outputs.skip_smoke != 'true'
+        env:
+          PREVIEW_URL: ${{ steps.target.outputs.url }}
+          EMDASH_TOKEN: ${{ secrets.EMDASH_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 36); do
+            seo_status="$(curl --silent --show-error --fail --location --max-time 20 -H "Authorization: Bearer $EMDASH_TOKEN" -H "X-EmDash-Request: 1" -H "Accept: application/json" "$PREVIEW_URL/_emdash/api/plugins/seo-content-intelligence/status" 2>/dev/null || true)"
+            editorial_status="$(curl --silent --show-error --fail --location --max-time 20 -H "Authorization: Bearer $EMDASH_TOKEN" -H "X-EmDash-Request: 1" -H "Accept: application/json" "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/status" 2>/dev/null || true)"
+            if printf '%s' "$seo_status" | jq -e '(.data // .) as $d | $d.version == "1.0.0" and ($d.strategy.seedTopics | length) == 30' >/dev/null 2>&1 && printf '%s' "$editorial_status" | jq -e '(.data // .).version == "1.2.0"' >/dev/null 2>&1; then
+              echo "Confirmed SEO & Content Intelligence 1.0.0 with 30 starter seeds and AI Editorial 1.2.0 at $PREVIEW_URL."
+              exit 0
+            fi
+            echo "Waiting for the expected staging build (attempt $attempt/36)."
+            sleep 5
+          done
+          echo "The staging URL did not report SEO & Content Intelligence 1.0.0 with 30 starter seeds and AI Editorial 1.2.0." >&2
+          exit 1
+
       - name: Smoke test current Cloudflare preview or dev staging
         if: steps.target.outputs.skip_smoke != 'true'
         env:
