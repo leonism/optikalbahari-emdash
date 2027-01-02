@@ -712,6 +712,7 @@ async function generateDraft(ctx:any,options:AiEditorialOptions,rawBrief:unknown
       wordCount:article.wordCount,
       qualityScore:article.qualityScore,
       qualityChecks:article.qualityChecks,
+      needsFactCheck:article.needsFactCheck,
       imageAlt:article.imageAlt,
       schemaRecommendations:article.schemaRecommendations,
     }};
