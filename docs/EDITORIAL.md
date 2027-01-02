@@ -77,6 +77,10 @@ The schedule is a generation schedule, not a publishing schedule. A generated po
 
 A status of “not ready” is intentional protection. Resolve the underlying configuration or quota issue before trying to generate again.
 
+## Editorial settings
+
+The **Settings** tab stores reusable defaults in the existing plugin KV namespace. The interface exposes Indonesian-only language, daily automation enablement, article frequency, minimum/target/maximum word counts, article type, search intent, research depth, FAQ count, tone of voice, target audience, editorial guardrails, and SEO/research options. Defaults are 1,500 minimum, 2,000 target, and 2,500 maximum words. The target and range can be configured from 1,000 to 6,000 words. Tone, audience, article type, intent, FAQ count, and guardrails are editable. Per-article `editorialSettings` fields in a Generate Draft brief override the global defaults for that article only. Disabling daily automation pauses the existing minute-level runner without deleting or recreating Workers, bindings, or cron infrastructure. The articles-per-week control throttles eligible days within the existing runner.
+
 ## Generate Draft
 
 The **Generate Draft** tab accepts a structured JSON SEO brief. It is intended for a deliberate, editor-directed article rather than an unstructured one-line prompt.
@@ -150,7 +154,7 @@ After the brief is submitted, the plugin:
 9. Creates a post in EmDash with Indonesian language metadata, SEO fields, Open Graph/Twitter metadata, the featured image, article body, FAQs, and allowed source references.
 10. Records actual usage against the plugin's daily budget and returns a link to the new draft.
 
-The generation prompt targets approximately **900–1,200 words**, with **5–7 useful sections** and relevant FAQs. The output is capped at 8,192 tokens, and malformed or incomplete JSON receives one automatic generation retry. This is a target, not a guarantee of exact length or editorial quality.
+The generation prompt uses the configurable word-count minimum, target, and maximum, with a deeper multi-section structure and non-repetitive practical detail. The default is **1,500–2,500 words** with a **2,000-word target**. The writing tone, audience, article type, search intent, research depth, FAQ count, and editorial guardrails come from Settings unless overridden in the article brief. The output is capped at 8,192 tokens, and malformed or incomplete JSON receives one automatic generation retry. This is a target, not a guarantee of exact length or editorial quality.
 
 Generated articles are written in Indonesian for Optikal Bahari's audience. The content guidance prohibits fabricated statistics, prices, quotations, medical facts, or sources; discourages keyword stuffing and exaggerated promotion; and treats eye-health topics as general education rather than diagnosis or treatment advice.
 
