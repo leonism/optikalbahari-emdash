@@ -62,7 +62,7 @@ function escapeExpression(value: string): string {
 }
 
 function buildAssetExpression(input: Record<string, unknown>): string {
-  const parts = ["resource_type:image", "type:upload", "-asset_folder:google-reviews/*", "-folder:google-reviews/*"];
+  const parts = ["resource_type:image", "type:upload", "-asset_folder=google-reviews", "-asset_folder:google-reviews/*", "-folder=google-reviews", "-folder:google-reviews/*"];
   const folder = typeof input.folder === "string" ? input.folder.trim() : "";
   const tag = typeof input.tag === "string" ? input.tag.trim() : "";
   const search = typeof input.search === "string" ? input.search.trim() : "";
