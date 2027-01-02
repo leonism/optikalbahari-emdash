@@ -123,11 +123,7 @@ export function createPlugin(options: CloudinaryMediaToolsOptions = {
         methods: ["GET"],
         handler: async (ctx) => {
           try {
-            const body = await cloudinaryRequest(ctx, "/folders/search", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ max_results: 500 }),
-            });
+            const body = await cloudinaryRequest(ctx, "/folders/search?max_results=500");
             return { ok: true, folders: (body.folders ?? []).filter((folder) => { const path = String(folder.path ?? ""); return path !== "google-reviews" && !path.startsWith("google-reviews/"); }), nextCursor: body.next_cursor };
           } catch (error) {
             ctx.log?.error?.({ err: error }, "Cloudinary folder listing failed");
