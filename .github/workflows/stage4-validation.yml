@@ -161,7 +161,7 @@ jobs:
             --data-binary @/tmp/ai-editorial-schedule-save.json \
             "$PREVIEW_URL/_emdash/api/plugins/ai-editorial/schedule" \
             --output /tmp/ai-editorial-schedule-save-result.json
-          jq -e '(.data // .) as $d | $d.ok == true and $d.dailyAutomation.enabled == true and $d.dailyAutomation.time == env.DAILY_TIME' /tmp/ai-editorial-schedule-save-result.json >/dev/null
+          jq -e --arg time "$DAILY_TIME" '(.data // .) as $d | $d.ok == true and $d.dailyAutomation.enabled == true and $d.dailyAutomation.time == $time' /tmp/ai-editorial-schedule-save-result.json >/dev/null
 
           # Verify calendar create, read-back, and delete without leaving test data behind.
           SMOKE_ID="ai-editorial-smoke-$(date +%s)"
