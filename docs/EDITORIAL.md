@@ -370,7 +370,8 @@ All routes are registered by the plugin under:
 | `status` | GET | Integration readiness, model access, schedule, and usage status. |
 | `daily-schedule` | POST | Save the daily generation time in `HH:MM` format (WIB). |
 | `daily-retry` | POST | Manually start the one remaining retry for a failed generation on the current Jakarta day. It respects pause and daily retry limits. |
-| `topic-queue` | GET | Read the actual approved execution queue. |\n| `topic-queue/import` | POST | Add or update an approved topic transferred from SEO & Content Intelligence without replacing manually managed queue items or editor overrides. |\n| `topic-queue/update` | POST | Edit a queued title and primary keyword; the item becomes an AI Editorial override. |\n| `topic-queue/reorder` | POST | Save the exact queue order; every queued topic ID must be supplied once. |\n| `topic-queue/remove` | POST | Remove a topic from the execution queue. |
+| `topic-queue` | GET | Read the actual approved execution queue. |\n| `topic-queue/import` | POST | Add or update an approved topic transferred from SEO & Content Intelligence without replacing manually managed queue items or editor overrides. |\n| `topic-queue/update` | POST | Edit a queued title and primary keyword; the item becomes an AI Editorial override. |
+| `topic-queue/reorder` | POST | Save the exact queue order; every queued topic ID must be supplied once. |\n| `topic-queue/remove` | POST | Remove a topic from the execution queue. |
 | `settings` | GET | Read persistent global editorial settings. |
 | `settings/save` | POST | Save and verify persistent global editorial settings. |
 | `generate` | POST | Generate a draft from a structured brief. |
