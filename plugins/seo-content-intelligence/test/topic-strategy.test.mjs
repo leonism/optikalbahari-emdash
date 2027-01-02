@@ -29,3 +29,9 @@ test("matching editor-supplied Search Console evidence is attached to the propos
  assert.equal(proposal.evidence.searchSignals.impressions,1500);
  assert.ok(proposal.rationale.some(item=>item.includes("Search Console metrics were supplied")));
 });
+
+test("very large Search Console volumes cannot push an opportunity score above 100",()=>{
+ const strategy={...DEFAULT_TOPIC_STRATEGY,seedTopics:[],focusKeywords:["kacamata premium titanium"],minimumOpportunityScore:0,searchDemand:[{keyword:"kacamata premium titanium",clicks:500000,impressions:10000000,ctrPercent:100,averagePosition:1}]};
+ const proposal=discoverTopicProposals(strategy,[])[0];
+ assert.ok(proposal.opportunityScore<=100);
+});
