@@ -67,6 +67,33 @@ jobs:
 
           if [[ "$EVENT_NAME" == "pull_request" ]]; then
             attempts=6
+
+            # Prefer the exact deployment URL reported by Cloudflare for this
+            # commit. Some branch names intentionally have no predictable alias.
+            for attempt in $(seq 1 "$attempts"); do
+              comments="$(curl --silent --show-error --fail --location --max-time 15 \
+                -H "Authorization: Bearer $GH_TOKEN" \
+                -H "Accept: application/vnd.github+json" \
+                "https://api.github.com/repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments?per_page=100" 2>/dev/null || true)"
+              blob="$(printf '%s' "$comments" | jq -r '.[] | select(.user.login=="cloudflare-workers-and-pages[bot]") | .body | try capture("\\[cloudflare-bot-data\\]: #(?<payload>[A-Za-z0-9+/=]+)").payload catch empty' | head -n1)"
+              if [[ -n "$blob" ]]; then
+                deployment="$(printf '%s' "$blob" | base64 --decode 2>/dev/null || true)"
+                url="$(printf '%s' "$deployment" | jq -r --arg sha "$PR_HEAD_SHA" '.rows[]? | select(.commit_hash==$sha and .status=="Deployed") | .deployment_urls[]? | select(startswith("https://"))' | head -n1)"
+                if [[ -n "$url" ]]; then
+                  status="$(curl --silent --show-error --fail --location --max-time 15 \
+                    -H "Authorization: Bearer $EMDASH_TOKEN" \
+                    -H "X-EmDash-Request: 1" \
+                    -H "Accept: application/json" \
+                    "$url/_emdash/api/plugins/ai-editorial/status" 2>/dev/null || true)"
+                  if printf '%s' "$status" | jq -e '(.data // .).dailyAutomation != null' >/dev/null 2>&1; then
+                    echo "Confirmed Cloudflare deployment for commit $PR_HEAD_SHA: $url"
+                    echo "url=$url" >> "$GITHUB_OUTPUT"
+                    exit 0
+                  fi
+                fi
+              fi
+              [[ "$attempt" -eq "$attempts" ]] || sleep 10
+            done
             if [[ "$PR_HEAD_REF" == "feat/ai-editorial-quality-controls" ]]; then
               # This stable branch alias was confirmed from the Cloudflare preview build log.
               # Wait for the branch alias to serve this exact plugin version before smoke testing.
