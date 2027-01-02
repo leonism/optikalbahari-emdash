@@ -730,7 +730,7 @@ function parseBrief(value: unknown): Brief {
 }
 
 function isUnsafeResearchHost(hostname:string):boolean{
-  const host=hostname.toLowerCase().replace(/^\[|\]$/g,"");
+  const host=hostname.toLowerCase().replace(/^\[|\]$/g,"").replace(/\.$/,"");
   if(host==="localhost"||host.endsWith(".localhost")||host.endsWith(".local")||host.endsWith(".internal")||host==="metadata.google.internal")return true;
   const octets=host.split(".").map(Number);
   if(octets.length===4&&octets.every((part)=>Number.isInteger(part)&&part>=0&&part<=255)){
@@ -969,7 +969,7 @@ async function fetchPublicSource(rawUrl: string): Promise<{url:string;title:stri
 }
 
 function isSafeResearchUrl(url: URL): boolean {
-  const host = url.hostname.toLowerCase();
+  const host = url.hostname.toLowerCase().replace(/\.$/,"");
   if (url.protocol !== "https:" || url.username || url.password) return false;
   if (host==="localhost" || host.endsWith(".local") || host.endsWith(".internal") || host.endsWith(".localhost")) return false;
   if (host==="metadata.google.internal" || host==="169.254.169.254") return false;
