@@ -4,7 +4,7 @@ import { Badge, Button, Input, InputArea, Tabs } from "@cloudflare/kumo";
 import { ArrowsClockwiseIcon, MagnifyingGlassIcon, FloppyDiskIcon, CheckCircleIcon, FileTextIcon, SparkleIcon } from "@phosphor-icons/react";
 
 type Proposal={id:string;title:string;primaryKeyword:string;category:string;status:"proposed"|"approved"|"rejected";opportunityScore:number;rationale:string[];evidence:{analysedContent:number;closestMatches:Array<{title:string;slug:string;similarity:number}>;demandEvidence:string}};
-type Strategy={businessFocus:string;audience:string;categories:string[];focusKeywords:string[];seedTopics:Array<{title:string;primaryKeyword:string;category:string}>;excludedTopics:string[];approvalMode:"manual"|"automatic";minimumOpportunityScore:number;maximumProposals:number};
+type Strategy={businessFocus:string;audience:string;categories:string[];focusKeywords:string[];seedTopics:Array<{title:string;primaryKeyword:string;category:string}>;searchDemand:Array<{keyword:string;clicks:number;impressions:number;ctrPercent:number;averagePosition:number}>;excludedTopics:string[];approvalMode:"manual"|"automatic";minimumOpportunityScore:number;maximumProposals:number};
 const muted:React.CSSProperties={color:"var(--color-kumo-subtle)",fontSize:13};
 const panel:React.CSSProperties={border:"1px solid var(--color-kumo-line)",borderRadius:10,padding:16,background:"var(--color-kumo-elevated)",minWidth:0};
 async function request(path:string,body?:unknown){
@@ -13,17 +13,17 @@ async function request(path:string,body?:unknown){
  if(!response.ok||payload?.success===false||data?.ok===false)throw new Error(data?.error||payload?.error?.message||"Request failed.");
  return data;
 }
-const emptyStrategy:Strategy={businessFocus:"",audience:"",categories:[],focusKeywords:[],seedTopics:[],excludedTopics:[],approvalMode:"manual",minimumOpportunityScore:55,maximumProposals:20};
+const emptyStrategy:Strategy={businessFocus:"",audience:"",categories:[],focusKeywords:[],seedTopics:[],searchDemand:[],excludedTopics:[],approvalMode:"manual",minimumOpportunityScore:55,maximumProposals:20};
 export function TopicIntelligencePage(){
  const [tab,setTab]=React.useState("existing"),[strategy,setStrategy]=React.useState<Strategy>(emptyStrategy),[proposals,setProposals]=React.useState<Proposal[]>([]),[inventory,setInventory]=React.useState<any[]>([]),[inventoryCount,setInventoryCount]=React.useState(0),[loading,setLoading]=React.useState(true),[busy,setBusy]=React.useState(false),[error,setError]=React.useState(""),[notice,setNotice]=React.useState(""),[analysis,setAnalysis]=React.useState<any>(null),[selected,setSelected]=React.useState<any>(null);
- const [categoriesText,setCategoriesText]=React.useState(""),[keywordsText,setKeywordsText]=React.useState(""),[seedsText,setSeedsText]=React.useState(""),[excludedText,setExcludedText]=React.useState("");
+ const [categoriesText,setCategoriesText]=React.useState(""),[keywordsText,setKeywordsText]=React.useState(""),[seedsText,setSeedsText]=React.useState(""),[searchDemandText,setSearchDemandText]=React.useState(""),[excludedText,setExcludedText]=React.useState("");
  const [editing,setEditing]=React.useState<string|null>(null);
  async function load(){
   setLoading(true);setError("");
   try{
    const [settings,topics,content]=await Promise.all([request("settings"),request("proposals"),request("inventory")]);
    const s={...emptyStrategy,...settings.settings};
-   setStrategy(s);setCategoriesText(s.categories.join("\n"));setKeywordsText(s.focusKeywords.join("\n"));setSeedsText(s.seedTopics.map(x=>[x.title,x.primaryKeyword,x.category].join(" | ")).join("\n"));setExcludedText(s.excludedTopics.join("\n"));
+   setStrategy(s);setCategoriesText(s.categories.join("\n"));setKeywordsText(s.focusKeywords.join("\n"));setSeedsText(s.seedTopics.map(x=>[x.title,x.primaryKeyword,x.category].join(" | ")).join("\n"));setSearchDemandText((s.searchDemand??[]).map(x=>[x.keyword,x.clicks,x.impressions,x.ctrPercent,x.averagePosition].join(" | ")).join("\n"));setExcludedText(s.excludedTopics.join("\n"));
    setProposals(topics.proposals??[]);setInventory(content.items??[]);setInventoryCount(content.published??0);await syncApproved(topics.proposals??[]);
   }catch(e){setError(e instanceof Error?e.message:String(e));}finally{setLoading(false);}
  }
@@ -32,7 +32,7 @@ export function TopicIntelligencePage(){
   setBusy(true);setError("");setNotice("");
   try{
    const seeds=seedsText.split("\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x[0]&&x[1]).map(x=>({title:x[0],primaryKeyword:x[1],category:x[2]||"Umum"}));
-   const data=await request("settings/save",{...strategy,categories:categoriesText.split("\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\n").map(x=>x.trim()).filter(Boolean),seedTopics:seeds,excludedTopics:excludedText.split("\n").map(x=>x.trim()).filter(Boolean)});
+   const data=await request("settings/save",{...strategy,categories:categoriesText.split("\n").map(x=>x.trim()).filter(Boolean),focusKeywords:keywordsText.split("\n").map(x=>x.trim()).filter(Boolean),seedTopics:seeds,searchDemand:searchDemandText.split("\n").map(line=>line.split("|").map(x=>x.trim())).filter(x=>x[0]&&x.length>=5).map(x=>({keyword:x[0],clicks:Number(x[1]),impressions:Number(x[2]),ctrPercent:Number(x[3]),averagePosition:Number(x[4])})),excludedTopics:excludedText.split("\n").map(x=>x.trim()).filter(Boolean)});
    setStrategy(data.settings);setNotice("Topic strategy saved and verified.");return true;
   }catch(e){setError(e instanceof Error?e.message:String(e));return false;}finally{setBusy(false);}
  }
@@ -89,7 +89,7 @@ export function TopicIntelligencePage(){
      {field("Target audience","Who should benefit from this content?",strategy.audience,v=>setStrategy({...strategy,audience:v}),4)}
      {field("Topic categories","One category per line.",categoriesText,setCategoriesText,4)}
      {field("Focus keywords","One keyword per line. These become candidate topics.",keywordsText,setKeywordsText,5)}
-     {field("Seed topics","One per line: Article title | primary keyword | category.",seedsText,setSeedsText,5)}
+     {field("Seed topics","One per line: Article title | primary keyword | category.",seedsText,setSeedsText,5)}\n     {field("Search Console query evidence","Optional manual paste from a Search Console export. One per line: query | clicks | impressions | CTR percent | average position. Use one consistent reporting period.",searchDemandText,setSearchDemandText,5)}
      {field("Excluded topics","Topics or phrases the discovery process must not propose.",excludedText,setExcludedText,4)}
     </div>
     <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(180px,1fr))",gap:16,alignItems:"end"}}>
@@ -101,7 +101,7 @@ export function TopicIntelligencePage(){
    </div>
    <div style={panel}><h2 style={{margin:"0 0 6px"}}>Topic proposals</h2><p style={muted}>Review the reason, closest existing-content matches and evidence limitations before approving a topic. Approval sends it to AI Editorial's execution queue.</p>
     {proposals.length===0?<p style={muted}>No proposals yet. Configure your focus keywords or seed topics, then run discovery.</p>:proposals.map(item=><article key={item.id} style={{borderTop:"1px solid var(--color-kumo-line)",padding:"14px 0",display:"grid",gap:8}}>
-     {editing===item.id?<><Input value={item.title} onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,title:e.target.value}:x))}/><Input value={item.primaryKeyword} onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,primaryKeyword:e.target.value}:x))}/><div style={{display:"flex",gap:8}}><Button size="sm" onClick={()=>{void updateProposal(item,{});setEditing(null)}}>Save</Button><Button size="sm" variant="secondary" onClick={()=>setEditing(null)}>Cancel</Button></div></>:<><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{item.title}</strong><Badge variant={item.status==="approved"?"success":item.status==="rejected"?"error":"secondary"}>{item.status}</Badge></div><div style={muted}>Keyword: {item.primaryKeyword} · {item.category} · Opportunity score: {item.opportunityScore}/100</div><ul style={{margin:"4px 0",paddingLeft:20}}>{item.rationale.map((reason,i)=><li key={i} style={muted}>{reason}</li>)}</ul>{item.evidence.closestMatches?.length>0&&<div style={muted}>Closest existing content: {item.evidence.closestMatches.map(x=>x.title+" ("+x.similarity+"%)").join("; ")}</div>}<div style={muted}>Demand evidence: not connected. This score does not represent search volume, traffic potential or ranking probability.</div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Button size="sm" variant="secondary" onClick={()=>setEditing(item.id)}>Edit</Button>{item.status!=="approved"&&<Button size="sm" icon={CheckCircleIcon} onClick={()=>void updateProposal(item,{status:"approved"})}>Approve and queue</Button>}{item.status!=="rejected"&&<Button size="sm" variant="secondary" onClick={()=>void updateProposal(item,{status:"rejected"})}>Reject</Button>}</div></>}
+     {editing===item.id?<><Input value={item.title} onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,title:e.target.value}:x))}/><Input value={item.primaryKeyword} onChange={(e:any)=>setProposals(current=>current.map(x=>x.id===item.id?{...x,primaryKeyword:e.target.value}:x))}/><div style={{display:"flex",gap:8}}><Button size="sm" onClick={()=>{void updateProposal(item,{});setEditing(null)}}>Save</Button><Button size="sm" variant="secondary" onClick={()=>setEditing(null)}>Cancel</Button></div></>:<><div style={{display:"flex",justifyContent:"space-between",gap:12,flexWrap:"wrap"}}><strong>{item.title}</strong><Badge variant={item.status==="approved"?"success":item.status==="rejected"?"error":"secondary"}>{item.status}</Badge></div><div style={muted}>Keyword: {item.primaryKeyword} · {item.category} · Opportunity score: {item.opportunityScore}/100</div><ul style={{margin:"4px 0",paddingLeft:20}}>{item.rationale.map((reason,i)=><li key={i} style={muted}>{reason}</li>)}</ul>{item.evidence.closestMatches?.length>0&&<div style={muted}>Closest existing content: {item.evidence.closestMatches.map(x=>x.title+" ("+x.similarity+"%)").join("; ")}</div>}<div style={muted}>{item.evidence.searchSignals?`Search Console evidence: ${item.evidence.searchSignals.clicks} clicks · ${item.evidence.searchSignals.impressions} impressions · ${item.evidence.searchSignals.ctrPercent}% CTR · average position ${item.evidence.searchSignals.averagePosition}.`:"No matching Search Console evidence supplied. This score does not represent search volume, traffic potential or ranking probability."}</div><div style={{display:"flex",gap:8,flexWrap:"wrap"}}><Button size="sm" variant="secondary" onClick={()=>setEditing(item.id)}>Edit</Button>{item.status!=="approved"&&<Button size="sm" icon={CheckCircleIcon} onClick={()=>void updateProposal(item,{status:"approved"})}>Approve and queue</Button>}{item.status!=="rejected"&&<Button size="sm" variant="secondary" onClick={()=>void updateProposal(item,{status:"rejected"})}>Reject</Button>}</div></>}
     </article>)}
    </div>
   </div>}
