@@ -88,7 +88,7 @@ export function createPlugin(_options:SeoContentIntelligenceOptions={}) {
         const body=(ctx.input&&typeof ctx.input==="object"?ctx.input:{}) as Record<string,unknown>;
         const [strategy,existing,records]=await Promise.all([readStrategy(ctx),readProposals(ctx),listContent(ctx)]);
         const webResearch=Array.isArray(body.webResearch)?body.webResearch as any[]:[];
-        const webSeeds=webResearch.flatMap(group=>Array.isArray(group?.sources)?group.sources.slice(0,1).map((source:any)=>({title:String(source.title??"").slice(0,180),primaryKeyword:String(group.query??"").slice(0,120),category:strategy.categories[0]??"Umum"})).filter(item=>item.title&&item.primaryKeyword):[]);
+        const configuredKeywords=new Set(strategy.focusKeywords.map(value=>value.toLocaleLowerCase("id")));\n        const webSeeds=webResearch.flatMap(group=>configuredKeywords.has(String(group?.query??"").toLocaleLowerCase("id"))?[]:Array.isArray(group?.sources)?group.sources.slice(0,1).map((source:any)=>({title:String(source.title??"").slice(0,180),primaryKeyword:String(group.query??"").slice(0,120),category:strategy.categories[0]??"Umum"})).filter(item=>item.title&&item.primaryKeyword):[]);
         const researchStrategy=webSeeds.length?{...strategy,seedTopics:[...strategy.seedTopics,...webSeeds].slice(0,50)}:strategy;
         const found=discoverTopicProposals(researchStrategy,records,existing);
         for(const proposal of found){const matches=webResearch.filter(group=>String(group.query??"").toLocaleLowerCase("id")===proposal.primaryKeyword.toLocaleLowerCase("id"));proposal.webSources=matches.flatMap(group=>(group.sources??[]).slice(0,5)).slice(0,10);}
