@@ -85,7 +85,7 @@ Each proposal includes:
 - Closest matching published content.
 - A clear notice when external demand evidence is not connected.
 
-Editors can edit the title and keyword, approve or reject a proposal. The approval policy is configurable:
+Editors can edit the title, primary keyword, category and secondary keyword cluster, then approve or reject a proposal. The approval policy is configurable:
 
 - **Require editorial approval** is the default. Proposals remain proposed until an editor approves them.
 - **Automatically approve** marks eligible proposals approved when discovery runs. This is an explicit opt-in setting.
