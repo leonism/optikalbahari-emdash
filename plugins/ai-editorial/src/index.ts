@@ -35,7 +35,7 @@ type Brief = {
   sourceUrls?: string[];
   [key: string]: unknown;
 };
-type TopicQueueItem = { id:string; topic:string; primaryKeyword:string; secondaryKeywords?:string[]; category?:string; opportunityScore?:number; rationale?:string[]; source?:"seo-content-intelligence"|"manual"|"manual-override"; };
+type TopicQueueItem = { id:string; topic:string; primaryKeyword:string; secondaryKeywords?:string[]; category?:string; opportunityScore?:number; rationale?:string[]; sourceUrls?:string[]; contentBrief?:Record<string,unknown>; source?:"seo-content-intelligence"|"manual"|"manual-override"; };
 type Article = {
   title: string;
   subtitle?: string;
@@ -214,7 +214,7 @@ export function createPlugin(options: AiEditorialOptions) {
             if(!topic||!primaryKeyword)continue;
             const id=typeof row.id==="string"?row.id.slice(0,80):primaryKeyword.toLocaleLowerCase("id");
             const index=next.findIndex(item=>item.id===id||item.primaryKeyword.toLocaleLowerCase("id")===primaryKeyword.toLocaleLowerCase("id"));
-            const item:TopicQueueItem={id,topic,primaryKeyword,secondaryKeywords:Array.isArray(row.secondaryKeywords)?row.secondaryKeywords.filter((v):v is string=>typeof v==="string").slice(0,10):[],category:typeof row.category==="string"?row.category.slice(0,80):"",opportunityScore:Number.isFinite(Number(row.opportunityScore))?Number(row.opportunityScore):undefined,rationale:Array.isArray(row.rationale)?row.rationale.filter((v):v is string=>typeof v==="string").slice(0,5):[],source:"seo-content-intelligence"};
+            const item:TopicQueueItem={id,topic,primaryKeyword,secondaryKeywords:Array.isArray(row.secondaryKeywords)?row.secondaryKeywords.filter((v):v is string=>typeof v==="string").slice(0,10):[],category:typeof row.category==="string"?row.category.slice(0,80):"",opportunityScore:Number.isFinite(Number(row.opportunityScore))?Number(row.opportunityScore):undefined,rationale:Array.isArray(row.rationale)?row.rationale.filter((v):v is string=>typeof v==="string").slice(0,5):[],sourceUrls:Array.isArray(row.sourceUrls)?row.sourceUrls.filter((v):v is string=>typeof v==="string").slice(0,5):[],contentBrief:row.contentBrief&&typeof row.contentBrief==="object"&&!Array.isArray(row.contentBrief)?row.contentBrief as Record<string,unknown>:undefined,source:"seo-content-intelligence"};
             if(index>=0){
               if(next[index].source==="seo-content-intelligence"){next[index]=item;updated++;}
               continue;
