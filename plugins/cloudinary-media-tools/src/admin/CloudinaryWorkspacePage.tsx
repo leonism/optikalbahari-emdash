@@ -45,7 +45,10 @@ function formatBytes(value?: number): string {
   return (value / (1024 * 1024)).toFixed(1) + " MB";
 }
 function contextValue(asset: CloudinaryAsset, key: string): string {
-  const value = asset.context?.[key];
+  const context = asset.context?.custom && typeof asset.context.custom === "object"
+    ? asset.context.custom as Record<string, unknown>
+    : asset.context;
+  const value = context?.[key];
   return typeof value === "string" ? value : "";
 }
 function slugify(value: string): string {
