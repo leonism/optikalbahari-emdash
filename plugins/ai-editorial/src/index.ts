@@ -176,10 +176,16 @@ export function createPlugin(options: AiEditorialOptions) {
           const body = (ctx.input && typeof ctx.input === "object" ? ctx.input : {}) as Record<string,unknown>;
           const time = typeof body.time === "string" ? body.time.trim() : "";
           if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return { ok: false, error: "Time must use the 24-hour HH:MM format." };
-          const task = await ensureDailySchedule(ctx, time);
-          if (!task) return { ok: false, error: "The EmDash scheduler is unavailable. The schedule was not changed." };
-          await saveDailyTime(ctx, time);
-          return { ok: true, dailyAutomation: { enabled: true, time, timezone: SCHEDULE_TIMEZONE, nextRunAt: task.nextRunAt, lastRunAt: task.lastRunAt, scheduleUtc: task.schedule } };
+          try {
+            const task = await ensureDailySchedule(ctx, time);
+            if (!task) return { ok: false, error: "The EmDash scheduler is unavailable. The schedule was not changed." };
+            await saveDailyTime(ctx, time);
+            return { ok: true, dailyAutomation: { enabled: true, time, timezone: SCHEDULE_TIMEZONE, nextRunAt: task.nextRunAt, lastRunAt: task.lastRunAt, scheduleUtc: task.schedule } };
+          } catch (error) {
+            const message = safeError(error);
+            ctx.log?.error?.("AI editorial schedule save failed", { error: message, stack: error instanceof Error ? error.stack : undefined });
+            return { ok: false, error: message };
+          }
         },
       },
       generate: {
