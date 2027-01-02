@@ -58,7 +58,7 @@ The Overview panel reports text-generation readiness, optional featured-image av
 2. Enable or pause **daily draft automation**.
 3. Choose the number of articles per week (1–7) and a generation time using the 24-hour clock.
 4. Select **Save schedule and automation**.
-5. Confirm the saved settings, upcoming run, topic queue size, latest outcome, and recent generation history. Failed attempts display their reason and scheduled automatic retry. When the daily retry remains available, an editor can trigger it immediately from the Schedule card.
+5. Confirm the saved settings, upcoming run, topic queue size, latest outcome, and recent generation history. Failed attempts display their reason and scheduled automatic retry. When the daily retry remains available, an editor can trigger it immediately from the Schedule card. The same screen now includes a **Next draft configuration** panel showing the actual global language, tone, audience, article type, search intent, word-count range, research depth, FAQ/schema/internal-link controls, source-research options, GSC/analytics context, guardrails and trusted research URLs. Use **Edit writing defaults** to change them. The approved topic card also shows the exact primary and secondary keywords, category, opportunity score and proposal rationale that will be passed to generation.
 
 The schedule uses **Asia/Jakarta (WIB)**. The default time is **08:00 WIB**. The time can be changed from the interface; it is not hard-coded as an unchangeable 08:00 appointment.
 
