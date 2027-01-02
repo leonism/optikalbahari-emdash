@@ -43,13 +43,13 @@ The workspace groups the work into six areas:
 | SEO Optimiser | Analyse a draft or existing article and review on-page SEO and content opportunities. |
 | Editorial Operations | Research sources, review claims, and plan topics in the editorial calendar. |
 | Performance & GEO | Import page-level analytics, review SEO opportunities, assess GEO content readiness, and record manual AI-search observations. |
-| Generate Draft | Submit a structured editorial brief and create an unpublished article draft with a generated featured image. |
+| Generate Draft | Submit a structured editorial brief and create an unpublished article draft, with a featured image when image generation and Cloudinary are available. |
 
 Use **Refresh status** to reload integration health, model access, and usage information shown in Overview.
 
 ## Integration status and daily schedule
 
-The Overview panel reports whether the existing Cloudflare and Cloudinary integrations are ready for generation. It also displays model access and usage safeguards. The daily schedule is managed separately in the Schedule tab.
+The Overview panel reports text-generation readiness, optional featured-image availability, model access, and usage safeguards. Cloudinary and image-model availability do not block article generation. The daily schedule is managed separately in the Schedule tab.
 
 ### Configure the daily draft
 
@@ -61,7 +61,7 @@ The Overview panel reports whether the existing Cloudflare and Cloudinary integr
 
 The schedule uses **Asia/Jakarta (WIB)**. The default time is **08:00 WIB**. The time can be changed from the interface; it is not hard-coded as an unchangeable 08:00 appointment.
 
-The daily task uses a dedicated `daily-editorial-runner` task on EmDash's existing minute-level cron dispatcher and checks the configured Asia/Jakarta time before generating. On upgrade, it cancels the legacy `daily-editorial` task and creates a fresh runner so a stale next-run timestamp cannot postpone catch-up until the following day. It does not generate before the selected time. Once that time has passed, it attempts one eligible topic from the built-in evergreen topic queue, checks for keyword/topic overlap, and attempts to create one draft. If generation fails, it makes one further daily-run attempt 15 minutes later. The AI response parser also retries malformed JSON once within each attempt. Featured-image generation is optional: a Workers AI image or Cloudinary failure is recorded as a warning and does not prevent the text article from being saved as an unpublished draft. The scheduler allows at most two overall generation attempts per Jakarta calendar day, with the second attempt 15 minutes after the first failure. A successful draft ends further attempts for that Jakarta calendar day. The queue rotates through educational topics relevant to eyewear, lenses, frames, optical measurements, product care, and general eye-care literacy.
+The daily task uses a dedicated `daily-editorial-runner` task on EmDash's existing minute-level cron dispatcher and checks the configured Asia/Jakarta time before generating. On upgrade, it cancels the legacy `daily-editorial` task and creates a fresh runner so a stale next-run timestamp cannot postpone catch-up until the following day. It does not generate before the selected time. Once that time has passed, it attempts one eligible topic from the built-in evergreen topic queue, checks for keyword/topic overlap, and attempts to create one draft. If generation fails, it makes one further daily-run attempt 15 minutes later. The AI response parser also retries malformed JSON once within each attempt. Featured-image generation is optional: a Workers AI image or Cloudinary failure is recorded as a warning and does not prevent the text article from being saved as an unpublished draft. The scheduler allows at most two overall generation attempts per Jakarta calendar day, with the second attempt 15 minutes after the first failure. A successful draft ends further attempts for that Jakarta calendar day. If image generation or Cloudinary upload fails, the article is still saved as a draft and the Schedule panel displays the featured-image warning. The queue rotates through educational topics relevant to eyewear, lenses, frames, optical measurements, product care, and general eye-care literacy.
 
 The daily automation is designed for **at most one successful draft per Jakarta calendar day**. If a topic overlaps existing content, the automation checks another queued topic. If every topic overlaps, or a required integration or safety check fails, it skips generation rather than forcing a duplicate or bypassing a safeguard.
 
